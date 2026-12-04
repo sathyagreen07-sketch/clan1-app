@@ -1,0 +1,1284 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { Pause, Play, Maximize2, Loader2, X, User } from 'lucide-react';
+import type { Person } from '../types/clan';
+
+interface FamilyTree3DProps {
+  people: Person[];
+  currentUserId: string;
+  onSelectPerson: (person: Person) => void;
+}
+
+type TierFilter = 'all' | 'root' | 'trunk' | 'flower';
+type TreeThemeKey = 'emerald' | 'autumn' | 'blossom' | 'mystic';
+
+const TREE_THEMES: Record<
+  TreeThemeKey,
+  {
+    label: string;
+    swatch: string;
+    leafTint: string;
+    leafMix: number;
+    bg: string;
+    pedestal: string;
+  }
+> = {
+  emerald: {
+    label: 'Emerald',
+    swatch: '#2E7D32',
+    leafTint: '#2E7D32',
+    leafMix: 0.0,
+    bg: '#F5F2EA',
+    pedestal: '#EAE4D5',
+  },
+  autumn: {
+    label: 'Autumn',
+    swatch: '#F59E0B',
+    leafTint: '#F59E0B',
+    leafMix: 0.92,
+    bg: '#FAF3EA',
+    pedestal: '#EADBC8',
+  },
+  blossom: {
+    label: 'Blossom',
+    swatch: '#F472B6',
+    leafTint: '#FF8FB8',
+    leafMix: 0.94,
+    bg: '#FBF2F4',
+    pedestal: '#EEDCE0',
+  },
+  mystic: {
+    label: 'Teal',
+    swatch: '#2DD4BF',
+    leafTint: '#2DD4BF',
+    leafMix: 0.9,
+    bg: '#EEF6F5',
+    pedestal: '#D6E6E3',
+  },
+};
+
+interface TargetNode {
+  person: Person;
+  tier: 'elder' | 'root' | 'trunk' | 'flower';
+  angle: number;
+  yRatio: number;
+  fallbackRadius: number;
+}
+
+function createCompactMedallionSprite(
+  person: Person,
+  isCurrentUser: boolean,
+  tier: TargetNode['tier']
+): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  const dpr = 2;
+  canvas.width = 96 * dpr;
+  canvas.height = 96 * dpr;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(dpr, dpr);
+
+  const ringColor =
+    tier === 'flower'
+      ? '#E76F51'
+      : tier === 'root' || tier === 'elder'
+      ? '#8D6E63'
+      : '#1B4D2B';
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(48, 48, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = isCurrentUser ? '#F4A261' : ringColor;
+  ctx.lineWidth = isCurrentUser ? 4.5 : 3.5;
+  ctx.stroke();
+
+  ctx.fillStyle = person.avatarBg;
+  ctx.beginPath();
+  ctx.arc(48, 48, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 20px Plus Jakarta Sans, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(person.initials, 48, 49);
+
+  if (person.birthOrder && tier === 'trunk') {
+    ctx.fillStyle = '#1B4D2B';
+    ctx.beginPath();
+    ctx.arc(74, 22, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 11px Plus Jakarta Sans, sans-serif';
+    ctx.fillText(String(person.birthOrder), 74, 22.5);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    alphaTest: 0.15,
+    depthTest: true,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(0.68, 0.68, 1);
+  return sprite;
+}
+
+export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
+  people,
+  currentUserId,
+  onSelectPerson,
+}) => {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const [autoRotate, setAutoRotate] = useState(true);
+  const autoRotateRef = useRef(true);
+  const [tierFilter, setTierFilter] = useState<TierFilter>('all');
+  const tierFilterRef = useRef<TierFilter>('all');
+  const [themeKey, setThemeKey] = useState<TreeThemeKey>('emerald');
+  const leafUniformsRef = useRef<{
+    uLeafTint: { value: THREE.Color };
+    uLeafMix: { value: number };
+  }>({
+    uLeafTint: { value: new THREE.Color('#2E7D32') },
+    uLeafMix: { value: 0.0 },
+  });
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const selectedPersonIdRef = useRef<string | null>(null);
+  const [hoveredPerson, setHoveredPerson] = useState<Person | null>(null);
+  const [loadProgress, setLoadProgress] = useState<number>(0);
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
+
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const dynamicGroupRef = useRef<THREE.Group | null>(null);
+  const treeMeshesRef = useRef<THREE.Mesh[]>([]);
+  const treeHeightRef = useRef<number>(6.5);
+  const flowerModelRef = useRef<THREE.Object3D | null>(null);
+  const clickableTargetsRef = useRef<THREE.Object3D[]>([]);
+  const objToPersonRef = useRef<Map<THREE.Object3D, Person>>(new Map());
+
+  const pedestalRef = useRef<THREE.Mesh | null>(null);
+  const hemiLightRef = useRef<THREE.HemisphereLight | null>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const fillLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const tierSpotRef = useRef<THREE.SpotLight | null>(null);
+  const zoneRingRef = useRef<THREE.Mesh | null>(null);
+  const targetYRef = useRef<number>(3.0);
+
+  const nodeVisualsRef = useRef<
+    {
+      person: Person;
+      tier: TargetNode['tier'];
+      sprite: THREE.Sprite;
+      halo: THREE.Mesh;
+      anchor: THREE.Mesh;
+      baseSpriteY: number;
+      phase: number;
+    }[]
+  >([]);
+
+  const flowerInstancesRef = useRef<
+    { obj: THREE.Object3D; baseRotZ: number; baseY: number; phase: number }[]
+  >([]);
+
+  const linkVisualsRef = useRef<
+    {
+      fromId: string;
+      toId: string;
+      mesh: THREE.Mesh;
+    }[]
+  >([]);
+
+  const applySelectionAndFilter = useCallback(
+    (selId: string | null, filter: TierFilter) => {
+      const connectedIds = new Set<string>();
+      if (selId) connectedIds.add(selId);
+
+      linkVisualsRef.current.forEach(({ fromId, toId, mesh }) => {
+        const isConnected =
+          selId !== null && (fromId === selId || toId === selId);
+        mesh.visible = isConnected;
+        if (isConnected) {
+          connectedIds.add(fromId);
+          connectedIds.add(toId);
+          (mesh.material as THREE.MeshBasicMaterial).opacity = 0.95;
+        }
+      });
+
+      nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor }) => {
+        const matchesTier =
+          filter === 'all' ||
+          (filter === 'root' && (tier === 'root' || tier === 'elder')) ||
+          tier === filter;
+
+        const isRelevant = selId ? connectedIds.has(person.id) : matchesTier;
+        (sprite.material as THREE.SpriteMaterial).opacity = isRelevant ? 1.0 : 0.24;
+        (anchor.material as THREE.MeshStandardMaterial).opacity = isRelevant ? 1.0 : 0.25;
+        (anchor.material as THREE.MeshStandardMaterial).transparent = !isRelevant;
+        sprite.scale.setScalar(person.id === selId ? 0.9 : 0.68);
+        halo.visible =
+          person.id === selId || (matchesTier && filter !== 'all');
+      });
+    },
+    []
+  );
+
+  // Build / rebuild all roots, hanging aerial roots, twigs, medallions, and leylines dynamically whenever `people` changes!
+  const rebuildTreeMembers = useCallback(() => {
+    const group = dynamicGroupRef.current;
+    if (!group) return;
+
+    // Clear previous dynamic stems, medallions, and leylines
+    while (group.children.length > 0) {
+      group.remove(group.children[0]);
+    }
+    clickableTargetsRef.current = [];
+    objToPersonRef.current.clear();
+    nodeVisualsRef.current = [];
+    linkVisualsRef.current = [];
+    flowerInstancesRef.current = [];
+
+    const treeMeshes = treeMeshesRef.current;
+    const treeHeight = treeHeightRef.current;
+
+    // Group ALL people cleanly by generation so newly added members always render!
+    const targetNodes: TargetNode[] = [];
+    const raj = people.find((p) => p.id === 'p-raj');
+    const vidhya = people.find((p) => p.id === 'p-vidhya');
+
+    // 1. Roots (Gen 0 & Gen 1)
+    const rootPeople = people.filter((p) => p.generation <= 1);
+    rootPeople.forEach((person, idx) => {
+      const angle = (idx / Math.max(1, rootPeople.length)) * Math.PI * 2;
+      targetNodes.push({
+        person,
+        tier: person.generation === 0 ? 'elder' : 'root',
+        angle,
+        yRatio: person.generation === 0 ? 0.08 : 0.15,
+        fallbackRadius: 1.25,
+      });
+    });
+
+    // 2. Trunk (Gen 2, sorted by birthOrder)
+    const trunkPeople = people
+      .filter((p) => p.generation === 2)
+      .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || a.birthYear - b.birthYear);
+    const trunkPhase = Math.PI / Math.max(2, trunkPeople.length);
+    const trunkAngleById = new Map<string, number>();
+
+    trunkPeople.forEach((person, idx) => {
+      const angle = (idx / Math.max(1, trunkPeople.length)) * Math.PI * 2 + trunkPhase;
+      trunkAngleById.set(person.id, angle);
+      targetNodes.push({
+        person,
+        tier: 'trunk',
+        angle,
+        yRatio: 0.44 + (idx % 2) * 0.04,
+        fallbackRadius: 1.2,
+      });
+    });
+
+    // 3. Flowers (Gen 3+, grouped near their parent's sector if available)
+    const flowerPeople = people.filter((p) => p.generation >= 3);
+    flowerPeople.forEach((person, idx) => {
+      const parentAngle = person.parentIds
+        .map((pid) => trunkAngleById.get(pid))
+        .find((a) => a !== undefined);
+      const baseAngle =
+        parentAngle !== undefined
+          ? parentAngle + ((idx % 3) - 1) * 0.42 + 0.22
+          : (idx / Math.max(1, flowerPeople.length)) * Math.PI * 2 + 0.35;
+
+      targetNodes.push({
+        person,
+        tier: 'flower',
+        angle: baseAngle,
+        yRatio: 0.72 + (idx % 2) * 0.05,
+        fallbackRadius: 1.75,
+      });
+    });
+
+    const surfaceRaycaster = new THREE.Raycaster();
+    const posById = new Map<string, { pos: THREE.Vector3; tier: TargetNode['tier'] }>();
+
+    const banyanBarkMat = new THREE.MeshStandardMaterial({
+      color: '#5A3E32',
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+
+    const addOrganicStem = (
+      start: THREE.Vector3,
+      end: THREE.Vector3,
+      radius: number,
+      sway = 0.08,
+      stemMat: THREE.Material = banyanBarkMat
+    ) => {
+      const mid = new THREE.Vector3().lerpVectors(start, end, 0.5);
+      mid.x += sway;
+      mid.z += sway * 0.5;
+      const curve = new THREE.CatmullRomCurve3([start, mid, end]);
+      const geo = new THREE.TubeGeometry(curve, 18, radius, 8, false);
+      const mesh = new THREE.Mesh(geo, stemMat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+
+    const flowerStemMat = new THREE.MeshStandardMaterial({
+      color: '#4E6E44',
+      roughness: 0.75,
+    });
+
+    // Procedural veined gradient petal texture (rich coral-rose throat -> luminous blush tip)
+    const createPetalTexture = () => {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d')!;
+      const grad = ctx.createLinearGradient(0, 128, 0, 0);
+      grad.addColorStop(0, '#D6456B');
+      grad.addColorStop(0.45, '#F2849E');
+      grad.addColorStop(1, '#FFF0F4');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+
+      // Delicate radial petal veins
+      ctx.strokeStyle = 'rgba(180, 40, 80, 0.22)';
+      ctx.lineWidth = 1.5;
+      for (let v = -3; v <= 3; v++) {
+        ctx.beginPath();
+        ctx.moveTo(64, 126);
+        ctx.quadraticCurveTo(64 + v * 12, 68, 64 + v * 18, 8);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    const petalTex = createPetalTexture();
+    const petalMat = new THREE.MeshStandardMaterial({
+      map: petalTex,
+      emissive: '#E05780',
+      emissiveIntensity: 0.16,
+      roughness: 0.36,
+      side: THREE.DoubleSide,
+    });
+    const sepalMat = new THREE.MeshStandardMaterial({
+      color: '#2E7D32',
+      roughness: 0.65,
+      side: THREE.DoubleSide,
+    });
+    const stamenMat = new THREE.MeshStandardMaterial({
+      color: '#FFD54F',
+      emissive: '#F59E0B',
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+    });
+
+    // Create a single cupped organic petal geometry
+    const createCuppedPetalGeo = (width: number, length: number) => {
+      const geo = new THREE.PlaneGeometry(width, length, 8, 10);
+      geo.translate(0, length / 2, 0);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const ny = Math.max(0, Math.min(1, y / length)); // Clamp to avoid NaN in Math.pow(ny, 0.65)
+        // Taper width into a teardrop/lotus petal silhouette
+        const silhouette = Math.sin(Math.pow(ny, 0.65) * Math.PI);
+        pos.setX(i, x * silhouette);
+        // Gentle cupped bowl curve + soft outward tip curl
+        const cup = -Math.pow(x / (width * 0.5), 2) * 0.035 + Math.sin(ny * Math.PI) * 0.055;
+        const curl = ny > 0.7 ? -Math.pow(ny - 0.7, 2) * 0.35 : 0;
+        pos.setZ(i, cup + curl);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const outerPetalGeo = createCuppedPetalGeo(0.22, 0.3);
+    const innerPetalGeo = createCuppedPetalGeo(0.17, 0.23);
+    const sepalGeo = createCuppedPetalGeo(0.1, 0.18);
+
+    const createBlossomFruitCluster = (pos: THREE.Vector3, outDir: THREE.Vector3) => {
+      // Use custom Meshy 3D flower .glb if loaded!
+      if (flowerModelRef.current) {
+        const flowerClone = flowerModelRef.current.clone(true);
+        flowerClone.position.copy(pos);
+        // Gently tilt outward from the canopy edge
+        const tiltAxis = new THREE.Vector3(-outDir.z, 0, outDir.x).normalize();
+        if (tiltAxis.lengthSq() > 0.001) {
+          flowerClone.rotateOnWorldAxis(tiltAxis, 0.35);
+        }
+        flowerClone.rotation.y = Math.atan2(outDir.x, outDir.z);
+        group.add(flowerClone);
+        flowerInstancesRef.current.push({
+          obj: flowerClone,
+          baseRotZ: flowerClone.rotation.z,
+          baseY: flowerClone.position.y,
+          phase: flowerInstancesRef.current.length * 1.3,
+        });
+        return;
+      }
+
+      const cluster = new THREE.Group();
+      cluster.position.copy(pos);
+      const lookTarget = pos.clone().add(new THREE.Vector3(outDir.x, 0.55, outDir.z));
+      cluster.lookAt(lookTarget);
+
+      // Green calyx sepals cradling the back
+      for (let s = 0; s < 5; s++) {
+        const a = (s / 5) * Math.PI * 2 + 0.3;
+        const sepal = new THREE.Mesh(sepalGeo, sepalMat);
+        sepal.rotation.z = a;
+        sepal.rotation.x = 0.85;
+        sepal.position.z = -0.02;
+        cluster.add(sepal);
+      }
+
+      // Outer ring of 5 large cupped petals
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        const petal = new THREE.Mesh(outerPetalGeo, petalMat);
+        petal.rotation.z = a;
+        petal.rotation.x = 0.58;
+        petal.castShadow = true;
+        cluster.add(petal);
+      }
+
+      // Inner staggered ring of 5 upturned petals
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2 + Math.PI / 5;
+        const petal = new THREE.Mesh(innerPetalGeo, petalMat);
+        petal.rotation.z = a;
+        petal.rotation.x = 0.32;
+        petal.position.z = 0.02;
+        petal.castShadow = true;
+        cluster.add(petal);
+      }
+
+      // Golden stamen crown
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), stamenMat);
+      core.position.z = 0.05;
+      cluster.add(core);
+
+      const filamentGeo = new THREE.CylinderGeometry(0.006, 0.008, 0.09, 6);
+      const tipGeo = new THREE.SphereGeometry(0.016, 8, 8);
+      for (let f = 0; f < 7; f++) {
+        const a = (f / 7) * Math.PI * 2;
+        const filGroup = new THREE.Group();
+        filGroup.rotation.z = a;
+        filGroup.rotation.x = 0.35;
+        filGroup.position.z = 0.05;
+
+        const fil = new THREE.Mesh(filamentGeo, stamenMat);
+        fil.position.y = 0.045;
+        fil.rotation.x = Math.PI / 2;
+        const tip = new THREE.Mesh(tipGeo, stamenMat);
+        tip.position.set(0, 0.03, 0.075);
+        filGroup.add(fil, tip);
+        cluster.add(filGroup);
+      }
+
+      // Glossy ripe fruit bud nestled beside the calyx
+      const fruitGeo = new THREE.SphereGeometry(0.085, 16, 16);
+      const fruitMat = new THREE.MeshStandardMaterial({
+        color: '#E76F51',
+        emissive: '#C84B31',
+        emissiveIntensity: 0.16,
+        roughness: 0.18,
+        metalness: 0.08,
+      });
+      const fruitMesh = new THREE.Mesh(fruitGeo, fruitMat);
+      fruitMesh.position.set(0.16, -0.14, -0.04);
+      fruitMesh.castShadow = true;
+      cluster.add(fruitMesh);
+
+      group.add(cluster);
+      flowerInstancesRef.current.push({
+        obj: cluster,
+        baseRotZ: cluster.rotation.z,
+        baseY: cluster.position.y,
+        phase: flowerInstancesRef.current.length * 1.3,
+      });
+    };
+
+    targetNodes.forEach(({ person, tier, angle, yRatio, fallbackRadius }, idx) => {
+      const dirX = Math.sin(angle);
+      const dirZ = Math.cos(angle);
+      const sway = idx % 2 === 0 ? 0.09 : -0.09;
+
+      let tipPos: THREE.Vector3;
+
+      if (tier === 'root' || tier === 'elder') {
+        // Place EVERY Root user uniformly at the outermost END of the .glb tree's spreading roots!
+        const rootEndY = 0.17;
+        tipPos = new THREE.Vector3(dirX * 1.55, rootEndY, dirZ * 1.55);
+        if (treeMeshes.length > 0) {
+          const origin = new THREE.Vector3(dirX * 4.5, rootEndY, dirZ * 4.5);
+          const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
+          surfaceRaycaster.set(origin, direction);
+          const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
+          if (hits.length > 0) {
+            const hit = hits[0].point.clone();
+            const radialDist = Math.hypot(hit.x, hit.z);
+            if (radialDist >= 1.38) {
+              tipPos = hit;
+            }
+          }
+        }
+      } else if (tier === 'trunk') {
+        // Raycast onto upper .glb bough and drop a half-branched Banyan aerial root
+        const sampleY = treeHeight * 0.58;
+        let branchOrigin = new THREE.Vector3(
+          dirX * fallbackRadius * 0.6,
+          sampleY,
+          dirZ * fallbackRadius * 0.6
+        );
+        if (treeMeshes.length > 0) {
+          const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
+          const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
+          surfaceRaycaster.set(origin, direction);
+          const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
+          if (hits.length > 0) {
+            branchOrigin = hits[0].point.clone();
+          }
+        }
+        const hangDrop = 1.25 + (idx % 2) * 0.25;
+        tipPos = new THREE.Vector3(
+          branchOrigin.x + dirX * 0.38,
+          Math.max(1.85, branchOrigin.y - hangDrop),
+          branchOrigin.z + dirZ * 0.38
+        );
+        addOrganicStem(branchOrigin, tipPos, 0.036, sway);
+      } else {
+        // Flower/Grandchild: extend cleanly onto the OUTER EDGE of the upper canopy with a real 3D blossom & fruit!
+        const sampleY = treeHeight * (yRatio + 0.04);
+        let canopyEdge = new THREE.Vector3(
+          dirX * fallbackRadius,
+          sampleY,
+          dirZ * fallbackRadius
+        );
+        if (treeMeshes.length > 0) {
+          const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
+          const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
+          surfaceRaycaster.set(origin, direction);
+          const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
+          if (hits.length > 0) {
+            canopyEdge = hits[0].point.clone();
+          }
+        }
+        // Push outward onto the clear outer edge so leaves never clip the flower or medallion
+        tipPos = new THREE.Vector3(
+          canopyEdge.x + dirX * 0.34,
+          canopyEdge.y + 0.22,
+          canopyEdge.z + dirZ * 0.34
+        );
+        addOrganicStem(canopyEdge, tipPos, 0.022, sway * 0.5, flowerStemMat);
+        createBlossomFruitCluster(tipPos, new THREE.Vector3(dirX, 0, dirZ));
+      }
+
+      posById.set(person.id, { pos: tipPos.clone(), tier });
+
+      const nodeColor =
+        tier === 'flower'
+          ? '#E76F51'
+          : tier === 'root' || tier === 'elder'
+          ? '#8D6E63'
+          : '#1B4D2B';
+
+      const anchorGeo = new THREE.SphereGeometry(0.1, 16, 16);
+      const anchorMat = new THREE.MeshStandardMaterial({
+        color: nodeColor,
+        roughness: 0.25,
+        metalness: 0.2,
+      });
+      const anchor = new THREE.Mesh(anchorGeo, anchorMat);
+      anchor.position.copy(tipPos);
+      group.add(anchor);
+
+      const haloGeo = new THREE.TorusGeometry(tier === 'flower' ? 0.28 : 0.22, 0.025, 12, 32);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: '#F4A261',
+        transparent: true,
+        opacity: 0.9,
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      halo.position.set(tipPos.x, tier === 'flower' ? tipPos.y - 0.16 : tipPos.y, tipPos.z);
+      halo.rotation.x = Math.PI / 2;
+      halo.visible = false;
+      group.add(halo);
+
+      const sprite = createCompactMedallionSprite(person, person.id === currentUserId, tier);
+      const baseSpriteY =
+        tier === 'trunk' ? tipPos.y - 0.32 : tier === 'flower' ? tipPos.y + 0.42 : tipPos.y + 0.34;
+      sprite.position.set(
+        tier === 'flower' ? tipPos.x + dirX * 0.14 : tipPos.x,
+        baseSpriteY,
+        tier === 'flower' ? tipPos.z + dirZ * 0.14 : tipPos.z
+      );
+      group.add(sprite);
+
+      nodeVisualsRef.current.push({
+        person,
+        tier,
+        sprite,
+        halo,
+        anchor,
+        baseSpriteY,
+        phase: idx * 0.85,
+      });
+      clickableTargetsRef.current.push(anchor, sprite);
+      objToPersonRef.current.set(anchor, person);
+      objToPersonRef.current.set(sprite, person);
+    });
+
+    const addHierarchyLeyline = (fromId: string, toId: string, color: string) => {
+      const from = posById.get(fromId);
+      const to = posById.get(toId);
+      if (!from || !to) return;
+
+      const mid = new THREE.Vector3().lerpVectors(from.pos, to.pos, 0.5);
+      const outward = new THREE.Vector3(mid.x, 0, mid.z);
+      if (outward.lengthSq() > 0.001) {
+        outward.normalize().multiplyScalar(0.28);
+        mid.add(outward);
+      }
+      mid.y += 0.14;
+
+      const curve = new THREE.CatmullRomCurve3([from.pos, mid, to.pos]);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.026, 8, false);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.95,
+      });
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      mesh.visible = false;
+      group.add(mesh);
+      linkVisualsRef.current.push({ fromId, toId, mesh });
+    };
+
+    if (raj && vidhya) {
+      addHierarchyLeyline(raj.id, vidhya.id, '#EF4444');
+    }
+
+    targetNodes.forEach(({ person, tier }) => {
+      person.parentIds.forEach((pid) => {
+        if (!posById.has(pid)) return;
+        const color =
+          tier === 'flower'
+            ? '#F4A261'
+            : tier === 'trunk'
+            ? '#4ADE80'
+            : '#D4A373';
+        addHierarchyLeyline(pid, person.id, color);
+      });
+    });
+
+    applySelectionAndFilter(selectedPersonIdRef.current, tierFilterRef.current);
+  }, [people, currentUserId, applySelectionAndFilter]);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+    if (controlsRef.current) {
+      controlsRef.current.autoRotate = autoRotate;
+    }
+  }, [autoRotate]);
+
+  useEffect(() => {
+    const t = TREE_THEMES[themeKey];
+    leafUniformsRef.current.uLeafTint.value.set(t.leafTint);
+    leafUniformsRef.current.uLeafMix.value = t.leafMix;
+
+    if (sceneRef.current) {
+      sceneRef.current.background = new THREE.Color(t.bg);
+      sceneRef.current.fog = new THREE.Fog(t.bg, 20, 38);
+    }
+    if (pedestalRef.current) {
+      (pedestalRef.current.material as THREE.MeshStandardMaterial).color.set(t.pedestal);
+    }
+  }, [themeKey]);
+
+  useEffect(() => {
+    selectedPersonIdRef.current = selectedPersonId;
+    applySelectionAndFilter(selectedPersonId, tierFilter);
+  }, [selectedPersonId, tierFilter, applySelectionAndFilter]);
+
+  useEffect(() => {
+    tierFilterRef.current = tierFilter;
+    const spot = tierSpotRef.current;
+    const hemi = hemiLightRef.current;
+    const zoneRing = zoneRingRef.current;
+
+    if (tierFilter === 'all') {
+      targetYRef.current = 3.0;
+      if (hemi) hemi.intensity = 1.25;
+      if (spot) spot.intensity = 0;
+      if (zoneRing) zoneRing.visible = false;
+    } else {
+      const zoneConfig =
+        tierFilter === 'root'
+          ? { y: 0.75, radius: 1.75, color: '#D4A373' }
+          : tierFilter === 'trunk'
+          ? { y: 2.95, radius: 1.65, color: '#43A047' }
+          : { y: 4.85, radius: 2.15, color: '#E76F51' };
+
+      targetYRef.current = zoneConfig.y;
+      if (hemi) hemi.intensity = 0.58;
+      if (spot) {
+        spot.intensity = 6.5;
+        spot.color.set(zoneConfig.color);
+        spot.position.set(0, zoneConfig.y + 3.8, 6.2);
+        spot.target.position.set(0, zoneConfig.y, 0);
+        spot.target.updateMatrixWorld();
+      }
+      if (zoneRing) {
+        zoneRing.visible = true;
+        zoneRing.position.y = zoneConfig.y;
+        zoneRing.scale.setScalar(zoneConfig.radius);
+        (zoneRing.material as THREE.MeshBasicMaterial).color.set(zoneConfig.color);
+      }
+    }
+  }, [tierFilter]);
+
+  // Load .glb ONCE on mount
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 380;
+    const height = container.clientHeight || 520;
+    const initTheme = TREE_THEMES[themeKey];
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(initTheme.bg);
+    scene.fog = new THREE.Fog(initTheme.bg, 20, 38);
+    sceneRef.current = scene;
+
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.set(0, 4.2, 13.8);
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 3.0, 0);
+    controls.minDistance = 5.5;
+    controls.maxDistance = 22;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minPolarAngle = Math.PI * 0.16;
+    controls.autoRotate = autoRotateRef.current;
+    controls.autoRotateSpeed = 0.45;
+    controlsRef.current = controls;
+
+    const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#8D6E63', 1.25);
+    scene.add(hemiLight);
+    hemiLightRef.current = hemiLight;
+
+    const keyLight = new THREE.DirectionalLight('#FFF6E5', 1.8);
+    keyLight.position.set(7, 15, 10);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    scene.add(keyLight);
+    keyLightRef.current = keyLight;
+
+    const fillLight = new THREE.DirectionalLight('#DCECDF', 0.85);
+    fillLight.position.set(-8, 7, -6);
+    scene.add(fillLight);
+    fillLightRef.current = fillLight;
+
+    const tierSpot = new THREE.SpotLight('#F4A261', 0, 18, Math.PI / 4, 0.6, 1.2);
+    tierSpot.position.set(0, 6, 6);
+    scene.add(tierSpot);
+    scene.add(tierSpot.target);
+    tierSpotRef.current = tierSpot;
+
+    const zoneRingGeo = new THREE.TorusGeometry(1, 0.025, 12, 64);
+    const zoneRingMat = new THREE.MeshBasicMaterial({
+      color: '#F4A261',
+      transparent: true,
+      opacity: 0.45,
+    });
+    const zoneRing = new THREE.Mesh(zoneRingGeo, zoneRingMat);
+    zoneRing.rotation.x = Math.PI / 2;
+    zoneRing.visible = false;
+    scene.add(zoneRing);
+    zoneRingRef.current = zoneRing;
+
+    const baseGeo = new THREE.CylinderGeometry(4.2, 4.4, 0.12, 64);
+    const baseMat = new THREE.MeshStandardMaterial({
+      color: initTheme.pedestal,
+      roughness: 0.9,
+      metalness: 0.02,
+    });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.y = -0.06;
+    base.receiveShadow = true;
+    scene.add(base);
+    pedestalRef.current = base;
+
+    const dynamicGroup = new THREE.Group();
+    scene.add(dynamicGroup);
+    dynamicGroupRef.current = dynamicGroup;
+
+    // Floating Sunlit Pollen / Firefly Particles around the canopy
+    const particleCount = 85;
+    const particlePositions = new Float32Array(particleCount * 3);
+    const particlePhases = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.8 + Math.random() * 2.8;
+      particlePositions[i * 3] = Math.cos(a) * r;
+      particlePositions[i * 3 + 1] = 0.6 + Math.random() * 5.8;
+      particlePositions[i * 3 + 2] = Math.sin(a) * r;
+      particlePhases[i] = Math.random() * Math.PI * 2;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 32;
+    pCanvas.height = 32;
+    const pCtx = pCanvas.getContext('2d')!;
+    const pGrad = pCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    pGrad.addColorStop(0, 'rgba(255, 240, 175, 1)');
+    pGrad.addColorStop(0.5, 'rgba(244, 162, 97, 0.55)');
+    pGrad.addColorStop(1, 'rgba(244, 162, 97, 0)');
+    pCtx.fillStyle = pGrad;
+    pCtx.fillRect(0, 0, 32, 32);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    const particleMat = new THREE.PointsMaterial({
+      size: 0.16,
+      map: pTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+    // Load custom Meshy 3D flower .glb (non-blocking)
+    loader.load(
+      '/models/clan1-flower.glb',
+      (gltf) => {
+        const flower = gltf.scene;
+        const box = new THREE.Box3().setFromObject(flower);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scale = 0.62 / maxDim;
+        flower.scale.setScalar(scale);
+
+        const scaledBox = new THREE.Box3().setFromObject(flower);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        flower.position.x -= center.x;
+        flower.position.z -= center.z;
+        flower.position.y -= scaledBox.min.y + 0.08;
+
+        flower.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+
+        const wrapper = new THREE.Group();
+        wrapper.add(flower);
+        flowerModelRef.current = wrapper;
+        if (treeMeshesRef.current.length > 0) {
+          rebuildTreeMembers();
+        }
+      },
+      undefined,
+      () => {
+        // Fallback to procedural 2-layer flower if unavailable
+      }
+    );
+
+    loader.load(
+      '/models/clan1-tree.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scale = 6.5 / maxDim;
+        model.scale.setScalar(scale);
+
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= scaledBox.min.y;
+
+        const treeMeshes: THREE.Mesh[] = [];
+        model.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const mesh = child as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            treeMeshes.push(mesh);
+
+            // Inject GPU shader hook to recolor ONLY green leaves while keeping walnut bark & stone intact!
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            mats.forEach((mat) => {
+              if (mat && mat instanceof THREE.MeshStandardMaterial) {
+                mat.onBeforeCompile = (shader) => {
+                  shader.uniforms.uLeafTint = leafUniformsRef.current.uLeafTint;
+                  shader.uniforms.uLeafMix = leafUniformsRef.current.uLeafMix;
+                  shader.fragmentShader =
+                    'uniform vec3 uLeafTint;\nuniform float uLeafMix;\n' +
+                    shader.fragmentShader;
+                  shader.fragmentShader = shader.fragmentShader.replace(
+                    '#include <map_fragment>',
+                    `#include <map_fragment>
+                    float isLeaf = smoothstep(0.015, 0.10, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+                    float leafLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                    vec3 themedLeaf = uLeafTint * (0.72 + leafLum * 1.65);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, themedLeaf, isLeaf * uLeafMix);`
+                  );
+                };
+                mat.needsUpdate = true;
+              }
+            });
+          }
+        });
+
+        scene.add(model);
+        model.updateMatrixWorld(true);
+        const finalBox = new THREE.Box3().setFromObject(model);
+        treeMeshesRef.current = treeMeshes;
+        treeHeightRef.current = finalBox.max.y - finalBox.min.y || 6.5;
+        rebuildTreeMembers();
+        setIsLoaded(true);
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          setLoadProgress(Math.round((xhr.loaded / xhr.total) * 100));
+        }
+      },
+      () => {
+        treeMeshesRef.current = [];
+        treeHeightRef.current = 6.5;
+        rebuildTreeMembers();
+        setIsLoaded(true);
+      }
+    );
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const updatePointer = (e: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableTargetsRef.current, false);
+      if (hits.length > 0) {
+        const p = objToPersonRef.current.get(hits[0].object) ?? null;
+        renderer.domElement.style.cursor = 'pointer';
+        setHoveredPerson(p);
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        setHoveredPerson(null);
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return;
+
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableTargetsRef.current, false);
+      if (hits.length > 0) {
+        const p = objToPersonRef.current.get(hits[0].object);
+        if (p) {
+          setSelectedPersonId((prev) => (prev === p.id ? null : p.id));
+        }
+      } else {
+        setSelectedPersonId(null);
+      }
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+    const handleResize = () => {
+      if (!container) return;
+      const w = container.clientWidth || 380;
+      const h = container.clientHeight || 520;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener('resize', handleResize);
+
+    let animId = 0;
+    const clock = new THREE.Clock();
+    const animate = () => {
+      animId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Living motion: gentle float on medallions + halo pulse
+      nodeVisualsRef.current.forEach(({ halo, sprite, baseSpriteY, phase }) => {
+        sprite.position.y = baseSpriteY + Math.sin(t * 1.4 + phase) * 0.035;
+        if (halo.visible) {
+          const s = 1 + Math.sin(t * 4) * 0.12;
+          halo.scale.set(s, s, 1);
+        }
+      });
+
+      // Gentle breeze sway on 3D flowers
+      flowerInstancesRef.current.forEach(({ obj, baseRotZ, baseY, phase }) => {
+        obj.rotation.z = baseRotZ + Math.sin(t * 1.7 + phase) * 0.06;
+        obj.position.y = baseY + Math.cos(t * 1.3 + phase) * 0.02;
+      });
+
+      // Drifting sunlit pollen particles
+      const pAttr = particleGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < particleCount; i++) {
+        let py = pAttr.getY(i) + 0.004;
+        if (py > 6.5) py = 0.5;
+        pAttr.setY(i, py);
+        pAttr.setX(i, pAttr.getX(i) + Math.sin(t * 0.8 + particlePhases[i]) * 0.0018);
+      }
+      pAttr.needsUpdate = true;
+
+      controls.target.y += (targetYRef.current - controls.target.y) * 0.08;
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', handleResize);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      controls.dispose();
+      dracoLoader.dispose();
+      // Full WebGL memory cleanup to prevent GPU leaks across tab switches
+      scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).geometry) {
+          (obj as THREE.Mesh).geometry.dispose();
+        }
+        const mat = (obj as THREE.Mesh).material;
+        if (mat) {
+          const mats = Array.isArray(mat) ? mat : [mat];
+          mats.forEach((m) => {
+            Object.values(m).forEach((val) => {
+              if (val && typeof (val as THREE.Texture).dispose === 'function') {
+                (val as THREE.Texture).dispose();
+              }
+            });
+            m.dispose();
+          });
+        }
+      });
+      renderer.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Instantly re-render roots, hanging branches, twigs & leylines when `people` changes!
+  useEffect(() => {
+    if (isLoaded) {
+      rebuildTreeMembers();
+    }
+  }, [people, isLoaded, rebuildTreeMembers]);
+
+  const handleResetCamera = () => {
+    if (cameraRef.current && controlsRef.current) {
+      cameraRef.current.position.set(0, 4.2, 13.8);
+      controlsRef.current.target.set(0, 3.0, 0);
+      controlsRef.current.update();
+    }
+  };
+
+  const selectedPerson = selectedPersonId
+    ? people.find((p) => p.id === selectedPersonId) ?? null
+    : null;
+  const activeFocusPerson = selectedPerson ?? hoveredPerson;
+  const activeTheme = TREE_THEMES[themeKey];
+
+  return (
+    <div className="space-y-2.5">
+      <div
+        className="relative rounded-3xl border border-[#DFD8C8] overflow-hidden shadow-inner transition-colors"
+        style={{ backgroundColor: activeTheme.bg }}
+      >
+        <div ref={mountRef} className="w-full h-[460px] sm:h-[520px] touch-none" />
+
+        {!isLoaded && (
+          <div className="absolute inset-0 bg-[#F5F2EA]/85 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-none">
+            <Loader2 className="w-6 h-6 text-[#1B4D2B] animate-spin" />
+            <span className="text-xs font-semibold text-[#1B2A1E]">
+              Loading 3D Living Tree{loadProgress > 0 ? ` (${loadProgress}%)` : '...'}
+            </span>
+          </div>
+        )}
+
+        {/* Top Generation Focus Filter + Orbit Controls */}
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/95 border border-[#E5E0D5] shadow-xs">
+            {(
+              [
+                ['all', 'All'],
+                ['root', 'Roots'],
+                ['trunk', 'Trunk'],
+                ['flower', 'Flowers'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setTierFilter(key)}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
+                  tierFilter === key
+                    ? 'bg-[#1B4D2B] text-white'
+                    : 'text-[#5C6B5E] hover:text-[#1B2A1E]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setAutoRotate((v) => !v)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs"
+            >
+              {autoRotate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              <span>{autoRotate ? 'Pause' : 'Orbit'}</span>
+            </button>
+            <button
+              onClick={handleResetCamera}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs"
+              title="Reset 3D camera"
+            >
+              <Maximize2 className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Selected / Hover Focus Card */}
+        {activeFocusPerson ? (
+          <div className="absolute bottom-3 left-3 right-3 mx-auto max-w-xs px-3 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#1B4D2B]/30 shadow-lg flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[#1B2A1E] truncate">
+                {activeFocusPerson.name}
+              </div>
+              <div className="text-[10px] text-[#6D4C41] font-medium truncate">
+                {activeFocusPerson.roleLabel} • {activeFocusPerson.birthYear} •{' '}
+                {activeFocusPerson.city}
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={() => onSelectPerson(activeFocusPerson)}
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20]"
+              >
+                <User className="w-3 h-3" />
+                <span>Profile</span>
+              </button>
+              {selectedPerson && (
+                <button
+                  onClick={() => {
+                    setSelectedPersonId(null);
+                    setHoveredPerson(null);
+                  }}
+                  aria-label="Clear selection"
+                  className="p-1 rounded-full bg-[#EFEBE2] text-[#4A584C] hover:bg-[#E2DDD1] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/90 border border-[#E5E0D5] text-[10px] font-medium text-[#5C6B5E] pointer-events-none whitespace-nowrap shadow-2xs">
+            Tap any user to reveal their leylines • Drag to orbit
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Tree Leaves Theme Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#E5E0D5] shadow-2xs">
+        <span className="text-[11px] font-bold text-[#5C6B5E]">Tree Leaves</span>
+        <div className="flex flex-wrap items-center gap-1">
+          {(Object.keys(TREE_THEMES) as TreeThemeKey[]).map((key) => {
+            const theme = TREE_THEMES[key];
+            const active = themeKey === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setThemeKey(key)}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer border ${
+                  active
+                    ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                    : 'bg-[#FAF8F2] text-[#4A584C] border-[#E5E0D5] hover:border-[#1B4D2B]/40'
+                }`}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-black/15"
+                  style={{ backgroundColor: theme.swatch }}
+                />
+                <span>{theme.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
