@@ -35,6 +35,46 @@ public class MainActivity extends BridgeActivity {
     @CapacitorPlugin(name = "ApkUpdater")
     public static class ApkUpdaterPlugin extends Plugin {
         @PluginMethod
+        public void fetchManifest(PluginCall call) {
+            String targetUrl = call.getString("url");
+            if (targetUrl == null || targetUrl.isEmpty()) {
+                call.reject("Missing URL");
+                return;
+            }
+            Executors.newSingleThreadExecutor().execute(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    URL u = new URL(targetUrl);
+                    conn = (HttpURLConnection) u.openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("Accept", "application/json");
+                    conn.setRequestProperty("User-Agent", "Clan1-Android");
+                    int code = conn.getResponseCode();
+                    if (code < 200 || code >= 300) {
+                        call.reject("HTTP " + code);
+                        return;
+                    }
+                    StringBuilder sb = new StringBuilder();
+                    try (java.io.BufferedReader br = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(conn.getInputStream()))) {
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            sb.append(line);
+                        }
+                    }
+                    JSObject res = new JSObject();
+                    res.put("body", sb.toString());
+                    call.resolve(res);
+                } catch (Exception e) {
+                    call.reject("Fetch failed: " + e.getMessage());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            });
+        }
+
+        @PluginMethod
         public void downloadAndInstall(PluginCall call) {
             String apkUrl = call.getString("url");
             if (apkUrl == null || apkUrl.isEmpty()) {

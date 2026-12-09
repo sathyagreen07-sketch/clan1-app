@@ -7,12 +7,32 @@ const ApkUpdater = registerPlugin('ApkUpdater');
 export const APP_VERSION_CODE = 4;
 export const APP_VERSION_NAME = '1.3';
 
-const VERSION_MANIFEST_URL =
-  'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json';
-const GITHUB_LATEST_RELEASE_URL =
-  'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/latest';
+const MANIFEST_ENDPOINTS = [
+  'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
+  'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json',
+];
+const GITHUB_RELEASE_TAG_URL =
+  'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/tags/v1.0.0';
 const DEFAULT_APK_URL =
   'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk';
+
+async function fetchJsonSmart(url) {
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // Fall back to native Android HttpURLConnection (bypasses WebView CORS/network quirks)
+  }
+  if (Capacitor.getPlatform() === 'android') {
+    const nativeRes = await ApkUpdater.fetchManifest({ url });
+    if (nativeRes?.body) {
+      return JSON.parse(nativeRes.body);
+    }
+  }
+  throw new Error('Unreachable');
+}
 
 /**
  * Resolves the installed app version and build number from Capacitor on native
@@ -38,57 +58,52 @@ export async function getInstalledAppVersion() {
 }
 
 /**
- * Checks the remote version manifest (with GitHub Releases fallback) and
- * returns whether a newer APK build is available for installation.
+ * Checks multiple remote manifest mirrors (jsDelivr CDN, GitHub raw, and
+ * GitHub Releases API) using WebView fetch with native Android fallback.
  */
 export async function checkForAppUpdate() {
   const local = await getInstalledAppVersion();
 
-  try {
-    const res = await fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`, {
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const remoteCode = Number(data.versionCode) || 0;
-      const remoteName = String(data.versionName || '');
-      const hasUpdate =
-        remoteCode > local.versionCode ||
-        (remoteCode === local.versionCode &&
-          Boolean(remoteName) &&
-          remoteName !== local.versionName);
+  for (const baseUrl of MANIFEST_ENDPOINTS) {
+    try {
+      const data = await fetchJsonSmart(`${baseUrl}?t=${Date.now()}`);
+      if (data && (data.versionCode || data.versionName)) {
+        const remoteCode = Number(data.versionCode) || 0;
+        const remoteName = String(data.versionName || '');
+        const hasUpdate =
+          remoteCode > local.versionCode ||
+          (remoteCode === local.versionCode &&
+            Boolean(remoteName) &&
+            remoteName !== local.versionName);
 
-      return {
-        hasUpdate,
-        localVersion: local.versionName,
-        localBuild: local.versionCode,
-        remoteVersion: remoteName || local.versionName,
-        remoteBuild: remoteCode || local.versionCode,
-        apkUrl: data.apkUrl || DEFAULT_APK_URL,
-        releaseNotes:
-          data.releaseNotes ||
-          'A newer version of Clan1 is ready to install.',
-      };
+        return {
+          hasUpdate,
+          localVersion: local.versionName,
+          localBuild: local.versionCode,
+          remoteVersion: remoteName || local.versionName,
+          remoteBuild: remoteCode || local.versionCode,
+          apkUrl: data.apkUrl || DEFAULT_APK_URL,
+          releaseNotes:
+            data.releaseNotes ||
+            'A newer version of Clan1 is ready to install.',
+        };
+      }
+    } catch {
+      // Try next mirror
     }
-  } catch {
-    // Fall through to GitHub Releases API fallback
   }
 
   try {
-    const relRes = await fetch(GITHUB_LATEST_RELEASE_URL, {
-      cache: 'no-store',
-    });
-    if (relRes.ok) {
-      const rel = await relRes.json();
+    const rel = await fetchJsonSmart(GITHUB_RELEASE_TAG_URL);
+    if (rel) {
       const apkAsset = Array.isArray(rel.assets)
         ? rel.assets.find((a) => a.name && a.name.endsWith('.apk'))
         : null;
-      const tagVersion = String(rel.tag_name || '').replace(/^v/i, '');
       return {
         hasUpdate: false,
         localVersion: local.versionName,
         localBuild: local.versionCode,
-        remoteVersion: tagVersion || local.versionName,
+        remoteVersion: local.versionName,
         remoteBuild: local.versionCode,
         apkUrl: apkAsset?.browser_download_url || DEFAULT_APK_URL,
         releaseNotes:
