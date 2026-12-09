@@ -60,77 +60,96 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
         setIsEditing(false);
     };
 
-    return (<div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div role="dialog" aria-modal="true" aria-label={`${person.name} profile`} className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto bg-[#FAF8F2] rounded-t-3xl sm:rounded-3xl border border-[#E5E0D5] shadow-2xl p-5 space-y-4 animate-tab-enter">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Avatar person={person} size="lg" showOrder/>
-            <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
-                  {person.name}
-                </h2>
-                {person.isVerified ? (<span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">
-                    <CheckCircle2 className="w-3 h-3"/> Verified
-                  </span>) : (<span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                    Pending Invite
-                  </span>)}
-              </div>
-              <div className="text-xs font-semibold text-[#1B4D2B] flex items-center gap-1.5 flex-wrap mt-0.5">
-                {person.username && (
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold">
-                    <AtSign className="w-3 h-3" />
-                    {person.username}
-                  </span>
-                )}
-                <span>{person.relationToCurrentUser} • {person.roleLabel}</span>
-              </div>
-              <div className="text-[11px] text-[#5C6B5E] flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3 h-3"/>
-                {person.city}, {person.country} • Born {person.birthYear}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {onStartDirectMessage && !isSelf && !person.isPlaceholder && person.isVerified && (
-              <button
-                type="button"
-                onClick={() => {
-                  onStartDirectMessage(person);
-                  onClose();
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-semibold hover:bg-[#143B20] cursor-pointer"
-                title="Message directly"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>DM</span>
-              </button>
-            )}
-            {onViewTree && !isSelf && !person.isPlaceholder && (
-              <button
-                type="button"
-                onClick={() => {
-                  onViewTree(person);
-                  onClose();
-                }}
-                className="px-2.5 py-1.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-semibold hover:bg-[#D5E6D6] cursor-pointer"
-                title="View their 3D family tree (Read-Only)"
-              >
-                View 3D Tree
-              </button>
-            )}
-            {canEditProfile && (
-              <button onClick={() => setIsEditing((v) => !v)} aria-label="Edit my profile" className={`p-1.5 rounded-full border cursor-pointer ${isEditing
-              ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-              : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Edit my profile">
-                <Pencil className="w-4 h-4"/>
-              </button>
-            )}
-            <button onClick={onClose} aria-label="Close modal" className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C] hover:bg-[#EFEBE2] cursor-pointer">
-              <X className="w-4 h-4"/>
+    const COVER_BG = {
+      botanical: 'from-[#1B4D2B] via-[#245C36] to-[#347D4C]',
+      sunset: 'from-[#9A3412] via-[#C2410C] to-[#D97706]',
+      indigo: 'from-[#1E1B4B] via-[#312E81] to-[#4338CA]',
+      ocean: 'from-[#0C4A6E] via-[#0369A1] to-[#0284C7]',
+    }[extProfile?.cover_theme || 'botanical'] || 'from-[#1B4D2B] via-[#245C36] to-[#347D4C]';
+
+    const hasRelations = parents.length > 0 || person.spouseIds.length > 0 || children.length > 0;
+
+    return (<div onClick={onClose} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`${person.name} profile`} className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-[#FAF8F2] rounded-t-[28px] sm:rounded-[28px] border border-[#E5E0D5] shadow-2xl animate-tab-enter">
+        {/* Hero Cover Banner */}
+        <div className={`relative h-24 bg-gradient-to-br ${COVER_BG} px-4 pt-3 flex items-start justify-end gap-1.5`}>
+          {canEditProfile && (
+            <button onClick={() => setIsEditing((v) => !v)} aria-label="Edit my profile" className={`p-2 rounded-full backdrop-blur-md border cursor-pointer transition ${isEditing
+              ? 'bg-white text-[#1B4D2B] border-white'
+              : 'bg-black/25 border-white/25 text-white hover:bg-black/40'}`} title="Edit my profile">
+              <Pencil className="w-4 h-4"/>
             </button>
-          </div>
+          )}
+          <button onClick={onClose} aria-label="Close modal" className="p-2 rounded-full bg-black/25 backdrop-blur-md border border-white/25 text-white hover:bg-black/40 cursor-pointer transition">
+            <X className="w-4 h-4"/>
+          </button>
         </div>
+
+        {/* Overlapping Avatar & Centered Identity */}
+        <div className="px-5 pb-5 -mt-10 space-y-4">
+          <div className="flex flex-col items-center text-center">
+            <div className="p-1 rounded-full bg-[#FAF8F2] shadow-md">
+              <Avatar person={person} size="lg" showOrder/>
+            </div>
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
+              <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
+                {person.name}
+              </h2>
+              {person.isVerified ? (
+                <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" title="Verified Clan1 Member" />
+              ) : (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  Pending
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
+              {person.username && (
+                <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold">
+                  <AtSign className="w-3 h-3" />
+                  {person.username}
+                </span>
+              )}
+              <span className="text-xs font-medium text-[#4A584C]">
+                {person.relationToCurrentUser || person.roleLabel}
+              </span>
+            </div>
+            <div className="text-[11px] text-[#6B7A6D] flex items-center justify-center gap-1 mt-1">
+              <MapPin className="w-3 h-3 text-[#1B4D2B]" />
+              <span>{person.city}, {person.country} • Born {person.birthYear}</span>
+            </div>
+
+            {/* Clean Apple Action Pills */}
+            {!isEditing && (
+              <div className="w-full flex items-center justify-center gap-2 mt-3.5">
+                {onStartDirectMessage && !isSelf && !person.isPlaceholder && person.isVerified && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onStartDirectMessage(person);
+                      onClose();
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-xs hover:bg-[#143B20] active:scale-[0.98] transition cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Message</span>
+                  </button>
+                )}
+                {onViewTree && !isSelf && !person.isPlaceholder && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onViewTree(person);
+                      onClose();
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-2xl bg-[#E6EFE6] text-[#1B4D2B] text-xs font-bold hover:bg-[#D5E6D6] active:scale-[0.98] transition cursor-pointer"
+                  >
+                    <span>View 3D Tree</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
         {canEditProfile && isEditing ? (<form onSubmit={handleSaveEdit} className="space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#E5E0D5]">
             <div className="text-xs font-bold text-[#1B4D2B]">Edit Member Details &amp; Relationships</div>
@@ -348,8 +367,9 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
               </div>
             )}
 
-            {/* Relationships */}
-            <div className="space-y-2 bg-white p-3 rounded-2xl border border-[#E5E0D5]">
+            {/* Relationships (only shown when linked) */}
+            {hasRelations && (
+            <div className="space-y-2 bg-white p-3.5 rounded-2xl border border-[#E5E0D5]">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B7A6D] flex items-center gap-1">
                 <Users className="w-3.5 h-3.5"/>
                 Relationships
@@ -391,6 +411,7 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
                     </React.Fragment>))}
                 </div>)}
             </div>
+            )}
 
             {/* Life Timeline */}
             <div className="space-y-2">
@@ -442,6 +463,7 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
                 </button>))}
           </div>
         )}
+        </div>
       </div>
     </div>);
 };
