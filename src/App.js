@@ -619,6 +619,16 @@ export function App() {
         // Real-time multi-user sync & spontaneous DMs + notifications across all Clan1 pages
         const channel = supabase
             ?.channel('clan1-realtime')
+            .on('broadcast', { event: 'feed_post' }, ({ payload }) => {
+            if (!payload?.id)
+                return;
+            setPosts((prev) => {
+                const exists = prev.some((p) => p.id === payload.id);
+                return exists
+                    ? prev.map((p) => (p.id === payload.id ? payload : p))
+                    : [payload, ...prev];
+            });
+        })
             .on('broadcast', { event: 'dm_msg' }, async ({ payload }) => {
             if (!payload?.id || payload.senderId === currentUserIdRef.current)
                 return;
@@ -1427,7 +1437,7 @@ export function App() {
             void syncEventToSupabase(newEv);
     };
 
-    const handleCreatePost = (circleId, text, place, isVoice, mediaItems) => {
+    const handleCreatePost = (circleId, text, place, isVoice, mediaItems, deferSync = false) => {
         const newPost = {
             id: `fp-${Date.now()}`,
             authorId: currentUser.id,
@@ -1444,8 +1454,32 @@ export function App() {
             isSavedToTimeline: false,
         };
         setPosts((prev) => [newPost, ...prev]);
-        if (appMode === 'production')
+        if (appMode === 'production' && !deferSync) {
+            void realtimeChannelRef.current?.send({
+                type: 'broadcast',
+                event: 'feed_post',
+                payload: newPost,
+            });
             void syncPostToSupabase(newPost);
+        }
+        return newPost.id;
+    };
+
+    const handleFinalizePostMedia = (postId, finalMediaItems) => {
+        setPosts((prev) => prev.map((p) => {
+            if (p.id !== postId)
+                return p;
+            const updated = { ...p, mediaItems: finalMediaItems };
+            if (appMode === 'production') {
+                void realtimeChannelRef.current?.send({
+                    type: 'broadcast',
+                    event: 'feed_post',
+                    payload: updated,
+                });
+                void syncPostToSupabase(updated);
+            }
+            return updated;
+        }));
     };
 
     const handleToggleLike = (postId) => {
@@ -1816,7 +1850,7 @@ export function App() {
             {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline}/>)}
             {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson}/>)}
-            {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
+            {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
             {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')}/>)}
             {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')}/>)}

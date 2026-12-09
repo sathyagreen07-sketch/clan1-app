@@ -39,6 +39,7 @@ export const FeedMemoriesView = ({
   currentUserId,
   onNavigate,
   onCreatePost,
+  onFinalizePostMedia,
   onToggleLike,
   onAddComment,
   onSaveToTimeline,
@@ -79,10 +80,13 @@ export const FeedMemoriesView = ({
   const getPerson = (id) => people.find((p) => p.id === id);
   const getCircle = (id) => circles.find((c) => c.id === id);
   const effectiveCircleId =
-    myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
+    myCircles.find((c) => c.id === composerCircle)?.id ??
+    myCircles[0]?.id ??
+    circles[0]?.id ??
+    'c-family';
 
   const visiblePosts = posts.filter((p) => p.authorId !== currentUserId);
-  const reelPosts = visiblePosts.filter((p) =>
+  const reelPosts = posts.filter((p) =>
     (p.mediaItems || []).some((m) => m.type === 'video')
   );
   const mediaPosts = visiblePosts.filter((p) => (p.mediaItems || []).length > 0);
@@ -299,19 +303,28 @@ export const FeedMemoriesView = ({
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f || !effectiveCircleId) return;
+              const localUrl = URL.createObjectURL(f);
+              const tempItem = {
+                id: `reel-${Date.now()}`,
+                type: 'video',
+                url: localUrl,
+                name: f.name,
+              };
+              const createdPostId = onCreatePost(
+                effectiveCircleId,
+                'Shared a Family Reel 🎬',
+                composerPlace.trim(),
+                false,
+                [tempItem],
+                true
+              );
+              e.target.value = '';
               setIsUploadingMedia(true);
               try {
                 const uploaded = await uploadMediaToSupabase(f, 'video');
-                onCreatePost(
-                  effectiveCircleId,
-                  'Shared a Family Reel 🎬',
-                  composerPlace.trim(),
-                  false,
-                  [uploaded]
-                );
+                onFinalizePostMedia?.(createdPostId, [uploaded]);
               } finally {
                 setIsUploadingMedia(false);
-                e.target.value = '';
               }
             }}
           />
@@ -324,7 +337,7 @@ export const FeedMemoriesView = ({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
             >
               <Video className="w-3.5 h-3.5" />
-              <span>{isUploadingMedia ? 'Uploading...' : '+ Post Reel'}</span>
+              <span>{isUploadingMedia ? 'Syncing...' : '+ Post Reel'}</span>
             </button>
           </div>
 
