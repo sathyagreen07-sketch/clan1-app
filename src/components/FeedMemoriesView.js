@@ -663,11 +663,14 @@ export const FeedMemoriesView = ({
                 </div>
               </div>
 
-              <div className="flex-1 flex flex-col items-center justify-center gap-4 my-4 overflow-hidden">
+              <div
+                onClick={() => setActiveStatusIdx(null)}
+                className="flex-1 flex flex-col items-center justify-center gap-4 my-4 overflow-hidden cursor-pointer"
+                title="Tap to close status"
+              >
                 {stMedia?.type === 'video' ? (
                   <video
                     src={stMedia.url}
-                    controls
                     autoPlay
                     playsInline
                     className="max-h-[62vh] w-full rounded-2xl object-contain"
