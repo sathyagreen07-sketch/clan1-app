@@ -135,7 +135,7 @@ export const DirectMessagesPage = ({
                 <button
                   key={circle.id}
                   type="button"
-                  onClick={() => onStartDirectMessage(partner.id)}
+                  onClick={() => onStartDirectMessage(partner)}
                   className="w-full p-3.5 rounded-3xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] active:scale-[0.99] transition flex items-center justify-between gap-3 text-left cursor-pointer shadow-2xs"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -210,7 +210,7 @@ export const DirectMessagesPage = ({
               </button>
               <button
                 type="button"
-                onClick={() => onStartDirectMessage(person.id)}
+                onClick={() => onStartDirectMessage(person)}
                 className="px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-semibold hover:bg-[#143B20] active:scale-95 transition cursor-pointer inline-flex items-center gap-1 shrink-0"
               >
                 <Send className="w-3 h-3" />
