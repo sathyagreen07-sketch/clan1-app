@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Home, Trees, Clock, MessageCircle, Camera, Globe2, } from 'lucide-react';
+import { Home, Trees, CalendarCheck, MessageCircle, Camera, Globe2, } from 'lucide-react';
 import { CURRENT_USER_ID, } from './data/seedData';
 import { ClanLogo } from './components/ClanLogo';
 import { Avatar } from './components/Avatar';
@@ -9,10 +9,12 @@ import { TimelineView } from './components/TimelineView';
 import { CirclesMessagesView } from './components/CirclesMessagesView';
 import { FeedMemoriesView } from './components/FeedMemoriesView';
 import { NetworkView } from './components/NetworkView';
+import { EventsView } from './components/EventsView';
+import { SettingsView } from './components/SettingsView';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, X, Check, Download, Smartphone } from 'lucide-react';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -23,6 +25,7 @@ const APP_THEMES = [
     { id: 'terracotta', name: 'Terracotta Heritage', desc: 'Sunlit sandstone & sienna', bg: '#FAF1E8', accent: '#9A3412' },
     { id: 'indigo', name: 'Royal Indigo Slate', desc: 'Cool alabaster & deep indigo', bg: '#F1F5FA', accent: '#312E81' },
     { id: 'monochrome', name: 'Classic Ink Paper', desc: 'Minimalist editorial charcoal', bg: '#F4F4F5', accent: '#18181B' },
+    { id: 'ocean', name: 'Ocean Breeze', desc: 'Crisp coastal sky & slate', bg: '#EFF6FF', accent: '#0369A1' },
 ];
 
 const INVITATIONS_STORAGE_KEY = 'clan1_invitations_v2';
@@ -47,7 +50,7 @@ export function App() {
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
     const [activeDmPartnerId, setActiveDmPartnerId] = useState(null);
-    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [prevTab, setPrevTab] = useState('home');
     const [appTheme, setAppTheme] = useState(() => {
         try {
             const saved = localStorage.getItem('clan1_theme_v1');
@@ -57,15 +60,48 @@ export function App() {
         catch { }
         return 'botanical';
     });
+    const [uiStyle, setUiStyle] = useState(() => {
+        try { return localStorage.getItem('clan1_ui_style_v1') || 'apple-glass'; } catch { return 'apple-glass'; }
+    });
+    const [fontScale, setFontScale] = useState(() => {
+        try { return localStorage.getItem('clan1_font_scale_v1') || 'md'; } catch { return 'md'; }
+    });
+    const [fontStyle, setFontStyle] = useState(() => {
+        try { return localStorage.getItem('clan1_font_style_v1') || 'serif'; } catch { return 'serif'; }
+    });
+    const [navStyle, setNavStyle] = useState(() => {
+        try { return localStorage.getItem('clan1_nav_style_v1') || 'floating'; } catch { return 'floating'; }
+    });
+    const [showNavLabels, setShowNavLabels] = useState(() => {
+        try { return localStorage.getItem('clan1_nav_labels_v1') !== 'false'; } catch { return true; }
+    });
+    const [reduceMotion, setReduceMotion] = useState(() => {
+        try { return localStorage.getItem('clan1_reduce_motion_v1') === 'true'; } catch { return false; }
+    });
+    const [defaultPrivacy, setDefaultPrivacy] = useState(() => {
+        try { return localStorage.getItem('clan1_default_privacy_v1') || 'clan'; } catch { return 'clan'; }
+    });
     const mainRef = useRef(null);
 
     useEffect(() => {
-        document.documentElement.dataset.theme = appTheme;
+        const root = document.documentElement;
+        root.dataset.theme = appTheme;
+        root.dataset.uiStyle = uiStyle;
+        root.dataset.fontScale = fontScale;
+        root.dataset.fontStyle = fontStyle;
+        root.dataset.reduceMotion = String(reduceMotion);
         try {
             localStorage.setItem('clan1_theme_v1', appTheme);
+            localStorage.setItem('clan1_ui_style_v1', uiStyle);
+            localStorage.setItem('clan1_font_scale_v1', fontScale);
+            localStorage.setItem('clan1_font_style_v1', fontStyle);
+            localStorage.setItem('clan1_nav_style_v1', navStyle);
+            localStorage.setItem('clan1_nav_labels_v1', String(showNavLabels));
+            localStorage.setItem('clan1_reduce_motion_v1', String(reduceMotion));
+            localStorage.setItem('clan1_default_privacy_v1', defaultPrivacy);
         }
         catch { }
-    }, [appTheme]);
+    }, [appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
 
     // Native Android Deep-Link Callback (closes Chrome Custom Tab and returns to APK!)
     useEffect(() => {
@@ -1207,11 +1243,41 @@ export function App() {
     const navItems = [
         { id: 'home', label: 'Home', icon: <Home className="w-4 h-4"/> },
         { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4"/> },
-        { id: 'timeline', label: 'Timeline', icon: <Clock className="w-4 h-4"/> },
+        { id: 'events', label: 'Events', icon: <CalendarCheck className="w-4 h-4"/> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4"/> },
         { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4"/> },
         { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4"/> },
     ];
+
+    const handleOpenSettings = () => {
+        if (activeTab !== 'settings') {
+            setPrevTab(activeTab);
+            setActiveTab('settings');
+        }
+        else {
+            setActiveTab(prevTab || 'home');
+        }
+    };
+
+    const handleExportFamilyData = () => {
+        try {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                people: treePeople,
+                events,
+                circles,
+                posts,
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `clan1-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        catch { }
+    };
 
     const activeDmCircle = selectedDmCircleId
         ? circles.find((c) => c.id === selectedDmCircleId) ?? null
@@ -1237,7 +1303,7 @@ export function App() {
                   <span>iOS</span>
                 </a>
               </>)}
-            <button onClick={() => setIsSettingsOpen(true)} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B] cursor-pointer" title="Settings & Theme" aria-label="Settings">
+            <button onClick={handleOpenSettings} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'settings' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Settings & UI Studio" aria-label="Settings">
               <Settings className="w-3.5 h-3.5"/>
             </button>
             {appMode === 'production' && authUserEmail && (<button onClick={() => void signOutSupabase()} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#6D4C41] hover:border-[#6D4C41] cursor-pointer" title={`Signed in as ${authUserEmail} — Sign out`}>
@@ -1347,18 +1413,24 @@ export function App() {
         {/* Scrollable Content with Smooth Tab Transition */}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
           <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
-            {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} circles={circles} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onRsvp={handleRsvp} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
+            {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab}/>)}
+            {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)}/>)}
             {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline}/>)}
             {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
+            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onBack={() => setActiveTab(prevTab || 'home')}/>)}
           </div>
         </main>
 
-        {/* Apple-Inspired Floating Glass Navigation Bar */}
-        <div className="px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent">
-          <nav className="apple-glass-nav rounded-[24px] p-1 grid grid-cols-6 gap-0.5">
+        {/* Apple-Inspired Floating Glass or Classic Docked Navigation Bar */}
+        <div className={navStyle === 'floating'
+                ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
+                : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
+          <nav className={navStyle === 'floating'
+                ? 'apple-glass-nav rounded-[24px] p-1 grid grid-cols-6 gap-0.5'
+                : 'grid grid-cols-6 gap-1'}>
             {navItems.map((item) => {
                 const active = activeTab === item.id;
                 return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 cursor-pointer ${active
@@ -1367,9 +1439,9 @@ export function App() {
                   <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
                     {item.icon}
                   </span>
-                  <span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
-                    {item.label}
-                  </span>
+                  {showNavLabels && (<span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
+                      {item.label}
+                    </span>)}
                 </button>);
             })}
           </nav>
@@ -1384,47 +1456,6 @@ export function App() {
       <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson}/>
       <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation}/>
       <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent}/>
-
-      {/* Settings & Theme Picker Modal */}
-      {isSettingsOpen && (<div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md bg-[#FAF8F2] rounded-t-3xl sm:rounded-3xl border border-[#E5E0D5] shadow-2xl p-5 space-y-4 animate-tab-enter">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
-                  Settings &amp; Themes
-                </h2>
-                <p className="text-[11px] text-[#5C6B5E]">
-                  Choose your preferred app theme &amp; appearance.
-                </p>
-              </div>
-              <button type="button" onClick={() => setIsSettingsOpen(false)} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] cursor-pointer">
-                <X className="w-4 h-4"/>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {APP_THEMES.map((theme) => {
-                const active = appTheme === theme.id;
-                return (<button key={theme.id} type="button" onClick={() => setAppTheme(theme.id)} className={`w-full flex items-center justify-between gap-3 p-3 rounded-2xl border text-left cursor-pointer transition ${active
-                        ? 'bg-white border-[#1B4D2B] ring-2 ring-[#1B4D2B]/20'
-                        : 'bg-white/80 border-[#E5E0D5] hover:border-[#1B4D2B]/40'}`}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center shrink-0" style={{ backgroundColor: theme.bg }}>
-                        <span className="w-4 h-4 rounded-full" style={{ backgroundColor: theme.accent }}/>
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#1B2A1E]">{theme.name}</div>
-                        <div className="text-[10px] text-[#5C6B5E]">{theme.desc}</div>
-                      </div>
-                    </div>
-                    {active && (<span className="w-6 h-6 rounded-full bg-[#1B4D2B] text-white flex items-center justify-center shrink-0">
-                        <Check className="w-3.5 h-3.5"/>
-                      </span>)}
-                  </button>);
-            })}
-            </div>
-          </div>
-        </div>)}
     </div>);
 }
 

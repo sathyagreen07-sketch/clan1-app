@@ -52,6 +52,60 @@
     --app-text: #18181B;
     --app-accent: #18181B;
   }
+  :root[data-theme='ocean'] {
+    --app-bg: #EFF6FF;
+    --app-surface: #FFFFFF;
+    --app-text: #0F172A;
+    --app-accent: #0369A1;
+  }
+
+  /* UI Layout & Card Style overrides */
+  :root[data-ui-style='apple-glass'] .rounded-2xl {
+    border-radius: 1.35rem;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  :root[data-ui-style='editorial'] .rounded-2xl {
+    border-radius: 0.65rem;
+    box-shadow: none !important;
+  }
+  :root[data-ui-style='minimal'] .rounded-2xl {
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  :root[data-ui-style='compact'] main {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  :root[data-ui-style='compact'] .space-y-5 > :not(:last-child) {
+    margin-bottom: 0.75rem;
+  }
+
+  /* Typography scale & font family overrides */
+  :root[data-font-scale='sm'] {
+    font-size: 14px;
+  }
+  :root[data-font-scale='md'] {
+    font-size: 16px;
+  }
+  :root[data-font-scale='lg'] {
+    font-size: 17.5px;
+  }
+  :root[data-font-style='sans'] h1,
+  :root[data-font-style='sans'] h2,
+  :root[data-font-style='sans'] h3,
+  :root[data-font-style='sans'] .font-serif-display {
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+  }
+
+  /* Reduce motion */
+  :root[data-reduce-motion='true'] *,
+  :root[data-reduce-motion='true'] *::before,
+  :root[data-reduce-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 
   :root[data-theme='midnight'] .bg-white,
   :root[data-theme='midnight'] .bg-\[\#FAF8F2\],

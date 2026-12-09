@@ -1,0 +1,323 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  Eye,
+  Layout,
+  LogOut,
+  Palette,
+  Shield,
+  Sparkles,
+  Type,
+  Zap,
+} from 'lucide-react';
+
+export const SettingsView = ({
+  themes,
+  appTheme,
+  onChangeTheme,
+  uiStyle,
+  onChangeUiStyle,
+  fontScale,
+  onChangeFontScale,
+  fontStyle,
+  onChangeFontStyle,
+  navStyle,
+  onChangeNavStyle,
+  showNavLabels,
+  onToggleNavLabels,
+  reduceMotion,
+  onToggleReduceMotion,
+  defaultPrivacy,
+  onChangeDefaultPrivacy,
+  authUserEmail,
+  appMode,
+  onSignOut,
+  onExportData,
+  onBack,
+}) => {
+  const [exported, setExported] = useState(false);
+
+  const uiStyles = [
+    { id: 'apple-glass', label: 'Apple Glass', desc: 'Frosted translucency & soft depth' },
+    { id: 'editorial', label: 'Editorial Paper', desc: 'Crisp borders & classic print contrast' },
+    { id: 'minimal', label: 'Minimalist Flat', desc: 'Ultra-clean, low-chrome surfaces' },
+    { id: 'compact', label: 'Compact Dense', desc: 'Tighter spacing to see more at once' },
+  ];
+
+  const handleExport = () => {
+    onExportData();
+    setExported(true);
+    setTimeout(() => setExported(false), 2500);
+  };
+
+  return (
+    <div className="space-y-5 pb-8">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="p-2 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <div>
+          <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
+            Settings &amp; Studio
+          </h1>
+          <p className="text-xs text-[#5C6B5E]">
+            Customize the entire app UI, typography, privacy &amp; data.
+          </p>
+        </div>
+      </div>
+
+      {/* 1. Complete Color Theme */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette className="w-4 h-4 text-[#1B4D2B]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+            Color Theme &amp; Surface
+          </h2>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {themes.map((theme) => {
+            const active = appTheme === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={() => onChangeTheme(theme.id)}
+                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left cursor-pointer transition ${
+                  active
+                    ? 'border-[#1B4D2B] ring-2 ring-[#1B4D2B]/20 bg-[#F6F3EB]/60'
+                    : 'border-[#E5E0D5] hover:border-[#1B4D2B]/40'
+                }`}
+              >
+                <div
+                  className="w-8 h-8 rounded-lg border border-black/10 flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: theme.bg }}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{ backgroundColor: theme.accent }}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-bold text-[#1B2A1E] truncate">
+                    {theme.name}
+                  </div>
+                  <div className="text-[9px] text-[#5C6B5E] truncate">{theme.desc}</div>
+                </div>
+                {active && <Check className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. UI Layout & Visual Style */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
+        <div className="flex items-center gap-2">
+          <Layout className="w-4 h-4 text-[#1B4D2B]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+            UI Layout &amp; Card Style
+          </h2>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {uiStyles.map((style) => {
+            const active = uiStyle === style.id;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => onChangeUiStyle(style.id)}
+                className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                  active
+                    ? 'bg-[#E6EFE6]/60 border-[#1B4D2B] ring-2 ring-[#1B4D2B]/20'
+                    : 'border-[#E5E0D5] hover:border-[#1B4D2B]/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-[#1B2A1E]">{style.label}</span>
+                  {active && <Check className="w-3.5 h-3.5 text-[#1B4D2B]" />}
+                </div>
+                <div className="text-[10px] text-[#5C6B5E] mt-0.5">{style.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. Navigation Bar Customization */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#1B4D2B]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+            Navigation Bar Style
+          </h2>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { id: 'floating', label: 'Apple Floating Pill' },
+            { id: 'classic', label: 'Classic Docked Bar' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChangeNavStyle(opt.id)}
+              className={`py-2.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+                navStyle === opt.id
+                  ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                  : 'bg-[#FAF8F2] text-[#1B2A1E] border-[#E5E0D5]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="flex items-center justify-between pt-1 cursor-pointer">
+          <span className="text-xs font-medium text-[#1B2A1E]">Show navigation labels</span>
+          <input
+            type="checkbox"
+            checked={showNavLabels}
+            onChange={(e) => onToggleNavLabels(e.target.checked)}
+            className="w-4 h-4 accent-[#1B4D2B] cursor-pointer"
+          />
+        </label>
+      </section>
+
+      {/* 4. Typography & Readability */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
+        <div className="flex items-center gap-2">
+          <Type className="w-4 h-4 text-[#1B4D2B]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+            Typography &amp; Text Size
+          </h2>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { id: 'sm', label: 'Compact' },
+            { id: 'md', label: 'Default' },
+            { id: 'lg', label: 'Large' },
+          ].map((sz) => (
+            <button
+              key={sz.id}
+              type="button"
+              onClick={() => onChangeFontScale(sz.id)}
+              className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+                fontScale === sz.id
+                  ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                  : 'bg-[#FAF8F2] text-[#1B2A1E] border-[#E5E0D5]'
+              }`}
+            >
+              {sz.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { id: 'serif', label: 'Botanical Serif' },
+            { id: 'sans', label: 'Modern Apple Sans' },
+          ].map((fs) => (
+            <button
+              key={fs.id}
+              type="button"
+              onClick={() => onChangeFontStyle(fs.id)}
+              className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+                fontStyle === fs.id
+                  ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                  : 'bg-[#FAF8F2] text-[#1B2A1E] border-[#E5E0D5]'
+              }`}
+            >
+              {fs.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Privacy, Motion & Data Features */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
+        <div className="flex items-center gap-2">
+          <Shield className="w-4 h-4 text-[#1B4D2B]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+            Privacy, Motion &amp; Backup
+          </h2>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
+            <Eye className="w-3.5 h-3.5" /> Default Memory Visibility
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: 'immediate', label: 'Immediate' },
+              { id: 'extended', label: 'Extended' },
+              { id: 'clan', label: 'All Clan' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onChangeDefaultPrivacy(p.id)}
+                className={`py-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+                  defaultPrivacy === p.id
+                    ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                    : 'bg-[#FAF8F2] text-[#1B2A1E] border-[#E5E0D5]'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="flex items-center justify-between pt-1 cursor-pointer">
+          <span className="text-xs font-medium text-[#1B2A1E] inline-flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-[#D97706]" />
+            Reduce animations &amp; motion
+          </span>
+          <input
+            type="checkbox"
+            checked={reduceMotion}
+            onChange={(e) => onToggleReduceMotion(e.target.checked)}
+            className="w-4 h-4 accent-[#1B4D2B] cursor-pointer"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={handleExport}
+          className="w-full py-2.5 px-3 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] flex items-center justify-center gap-2 cursor-pointer transition"
+        >
+          <Download className="w-3.5 h-3.5 text-[#1B4D2B]" />
+          <span>{exported ? 'Family Backup Exported!' : 'Export Family Data (JSON)'}</span>
+        </button>
+      </section>
+
+      {/* Account Summary */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#1B2A1E] truncate">
+            {authUserEmail || 'Demo Family Workspace'}
+          </div>
+          <div className="text-[10px] text-[#5C6B5E] capitalize">
+            Mode: {appMode} • Clan1 App
+          </div>
+        </div>
+        {appMode === 'production' && authUserEmail && (
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        )}
+      </section>
+    </div>
+  );
+};

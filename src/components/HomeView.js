@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Trees, Clock, Users, MessageCircle, Camera, Globe2, UserPlus, CalendarCheck, Sparkles, CheckCircle2, MapPin, Send, } from 'lucide-react';
+import { Trees, Clock, MessageCircle, Camera, Globe2, UserPlus, CalendarCheck, Sparkles, CheckCircle2, MapPin, Send, Heart, MessageSquare, } from 'lucide-react';
 import { getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
-export const HomeView = ({ currentUser, people, circles, prompts, onNavigate, onOpenAddMember, onRsvp, onAnswerPrompt, onSelectPerson, }) => {
+export const HomeView = ({ currentUser, people, circles, posts = [], prompts, onNavigate, onOpenAddMember, onAnswerPrompt, onSelectPerson, }) => {
     const [answeringId, setAnsweringId] = useState(null);
     const [answerDraft, setAnswerDraft] = useState('');
 
     const breakdown = getCountryBreakdown(people);
-    const upcomingEvents = circles.filter((c) => c.isEventCircle && !c.isFrozenToTimeline);
+    const latestPosts = posts.slice(0, 3);
 
     const quickActions = [
         {
@@ -47,10 +47,10 @@ export const HomeView = ({ currentUser, people, circles, prompts, onNavigate, on
             bg: 'bg-[#E4F0EA]',
         },
         {
-            id: 'circles',
-            label: 'All Circles',
-            sub: `${circles.length} active circles`,
-            icon: <Users className="w-5 h-5 text-[#6D4C41]"/>,
+            id: 'events',
+            label: 'Events & RSVP',
+            sub: `${circles.filter((c) => c.isEventCircle && !c.isFrozenToTimeline).length} upcoming gatherings`,
+            icon: <CalendarCheck className="w-5 h-5 text-[#6D4C41]"/>,
             bg: 'bg-[#EFEBE9]',
         },
     ];
@@ -138,50 +138,61 @@ export const HomeView = ({ currentUser, people, circles, prompts, onNavigate, on
         </div>
       </div>
 
-      {/* Upcoming Events with RSVP */}
+      {/* Latest Feed on Home Screen */}
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <h2 className="text-sm font-bold text-[#1B2A1E] uppercase tracking-wider flex items-center gap-1.5">
-            <CalendarCheck className="w-4 h-4 text-[#1B4D2B]"/>
-            Upcoming Events &amp; RSVP
+            <Camera className="w-4 h-4 text-[#9E2A2B]"/>
+            Latest Family Feed
           </h2>
-          <button onClick={() => onNavigate('circles')} className="text-xs font-semibold text-[#1B4D2B] hover:underline cursor-pointer">
-            View all
+          <button onClick={() => onNavigate('feed')} className="text-xs font-semibold text-[#1B4D2B] hover:underline cursor-pointer">
+            View all →
           </button>
         </div>
 
         <div className="space-y-2.5">
-          {upcomingEvents.map((ev) => {
-            const myStatus = ev.rsvps[currentUser.id];
-            const goingCount = Object.values(ev.rsvps).filter((s) => s === 'going').length;
-            return (<div key={ev.id} className="p-3.5 rounded-2xl bg-white border border-[#E5E0D5] shadow-xs space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-sm font-bold text-[#1B2A1E]">{ev.name}</div>
-                    <div className="text-[11px] text-[#5C6B5E] mt-0.5">
-                      {ev.eventDate} • {ev.eventPlace}
+          {latestPosts.length === 0 ? (<div className="p-4 rounded-2xl bg-white border border-[#E5E0D5] text-center space-y-2">
+              <div className="text-xs font-semibold text-[#1B2A1E]">No family memories posted yet</div>
+              <button onClick={() => onNavigate('feed')} className="text-[11px] font-semibold text-[#1B4D2B] bg-[#E6EFE6] px-3 py-1.5 rounded-xl cursor-pointer">
+                Share First Memory
+              </button>
+            </div>) : latestPosts.map((post) => {
+            const author = people.find((p) => p.id === post.authorId) || currentUser;
+            const circle = circles.find((c) => c.id === post.circleId);
+            const firstMedia = post.mediaItems?.[0];
+            return (<div key={post.id} onClick={() => onNavigate('feed')} className="p-3.5 rounded-2xl bg-white border border-[#E5E0D5] shadow-xs hover:border-[#1B4D2B]/40 transition space-y-2.5 cursor-pointer">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar person={author} size="sm"/>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#1B2A1E] truncate">{author.name}</div>
+                      <div className="text-[10px] text-[#5C6B5E] truncate">
+                        {circle ? circle.name : 'Family Feed'} • {post.createdAt}
+                      </div>
                     </div>
                   </div>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] font-semibold shrink-0">
-                    {goingCount} Going
-                  </span>
+                  {post.place && (<span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F3EFE6] text-[#5C6B5E] shrink-0">
+                      {post.place}
+                    </span>)}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <div className="flex items-center gap-1.5">
-                    {['going', 'maybe', 'declined'].map((status) => (<button key={status} onClick={() => onRsvp(ev.id, status)} className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize transition cursor-pointer ${myStatus === status
-                        ? status === 'going'
-                            ? 'bg-[#1B4D2B] text-white'
-                            : status === 'maybe'
-                                ? 'bg-amber-600 text-white'
-                                : 'bg-stone-600 text-white'
-                        : 'bg-[#F3EFE6] text-[#4A584C] hover:bg-[#E7E1D3]'}`}>
-                        {status === 'declined' ? "Can't Go" : status}
-                      </button>))}
-                  </div>
-                  <button onClick={() => onNavigate('circles')} className="text-[11px] font-semibold text-[#1D6FA5] hover:underline cursor-pointer">
-                    Open Circle →
-                  </button>
+                {post.text && (<p className="text-xs text-[#1B2A1E] leading-relaxed line-clamp-3">
+                    {post.text}
+                  </p>)}
+
+                {firstMedia && firstMedia.type === 'image' && (<div className="overflow-hidden rounded-xl border border-[#E5E0D5] max-h-44">
+                    <img src={firstMedia.url} alt={firstMedia.name || 'Memory'} className="w-full h-40 object-cover"/>
+                  </div>)}
+
+                <div className="flex items-center gap-4 pt-1 text-[11px] text-[#5C6B5E]">
+                  <span className="inline-flex items-center gap-1">
+                    <Heart className="w-3.5 h-3.5 text-[#9E2A2B]"/>
+                    {post.likes?.length || 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#1D6FA5]"/>
+                    {post.comments?.length || 0}
+                  </span>
                 </div>
               </div>);
         })}
