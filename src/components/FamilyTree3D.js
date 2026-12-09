@@ -173,7 +173,7 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
         depthWrite: false,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.76, 0.76, 1);
+    sprite.scale.set(0.48, 0.48, 1);
     return sprite;
 }
 
@@ -400,7 +400,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             }
         });
 
-        nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor, baseScaleX = 0.76, baseScaleY = 0.76 }) => {
+        nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor, baseScaleX = 0.48, baseScaleY = 0.48 }) => {
             const matchesTier = filter === 'all' ||
                 (filter === 'root' && (tier === 'root' || tier === 'elder')) ||
                 tier === filter;
@@ -846,15 +846,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const sprite = isOakTree2
                 ? createHangingSignMedallion(person, person.id === currentUserId, tier)
                 : createCompactMedallionSprite(person, person.id === currentUserId, tier);
-            const useExactSlot = prebuiltSlots.length > 0 || isOakTree2;
-            const baseSpriteY = useExactSlot
-                ? tipPos.y
-                : tier === 'trunk'
-                    ? tipPos.y - 0.32
-                    : tier === 'flower'
-                        ? tipPos.y + 0.42
-                        : tipPos.y + 0.34;
-            sprite.position.set(!useExactSlot && tier === 'flower' ? tipPos.x + dirX * 0.14 : tipPos.x, baseSpriteY, !useExactSlot && tier === 'flower' ? tipPos.z + dirZ * 0.14 : tipPos.z);
+            // Attach icon directly at tipPos so there is zero floating gap from branches/roots
+            const baseSpriteY = tipPos.y;
+            sprite.position.set(tipPos.x, baseSpriteY, tipPos.z);
             group.add(sprite);
 
             nodeVisualsRef.current.push({
@@ -1134,7 +1128,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const size = new THREE.Vector3();
             box.getSize(size);
             const maxDim = Math.max(size.x, size.y, size.z) || 1;
-            const scale = 6.5 / maxDim;
+            const scale = 8.4 / maxDim;
             model.scale.setScalar(scale);
 
             const scaledBox = new THREE.Box3().setFromObject(model);

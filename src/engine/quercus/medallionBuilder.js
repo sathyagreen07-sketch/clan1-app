@@ -46,17 +46,17 @@ export function buildMedallionRig(
   const hitProxies = [];
   const byMemberId = new Map();
 
-  // Shared geometries across all medallions for lean memory & draw efficiency
-  const woodRingGeo = new THREE.TorusGeometry(0.36, 0.044, 14, 36);
-  const brassRimGeo = new THREE.TorusGeometry(0.315, 0.018, 12, 36);
-  const portraitGeo = new THREE.CircleGeometry(0.31, 32);
-  const backDiscGeo = new THREE.CircleGeometry(0.355, 28);
-  const bailRingGeo = new THREE.TorusGeometry(0.042, 0.011, 10, 20);
-  const pegGeo = new THREE.CylinderGeometry(0.028, 0.036, 0.07, 10);
-  const plaqueBackGeo = new THREE.BoxGeometry(0.86, 0.25, 0.032);
-  const plaqueFrontGeo = new THREE.PlaneGeometry(0.82, 0.22);
-  const hitSphereGeo = new THREE.SphereGeometry(0.49, 12, 10);
-  const memoryOrbGeo = new THREE.OctahedronGeometry(0.042, 1);
+  // Shared geometries across all medallions (compact & well-proportioned to the oak)
+  const woodRingGeo = new THREE.TorusGeometry(0.24, 0.03, 14, 36);
+  const brassRimGeo = new THREE.TorusGeometry(0.21, 0.012, 12, 36);
+  const portraitGeo = new THREE.CircleGeometry(0.205, 32);
+  const backDiscGeo = new THREE.CircleGeometry(0.235, 28);
+  const bailRingGeo = new THREE.TorusGeometry(0.03, 0.008, 10, 20);
+  const pegGeo = new THREE.CylinderGeometry(0.022, 0.028, 0.055, 10);
+  const plaqueBackGeo = new THREE.BoxGeometry(0.56, 0.16, 0.024);
+  const plaqueFrontGeo = new THREE.PlaneGeometry(0.53, 0.14);
+  const hitSphereGeo = new THREE.SphereGeometry(0.34, 12, 10);
+  const memoryOrbGeo = new THREE.OctahedronGeometry(0.03, 1);
 
   const sharedHitMat = new THREE.MeshBasicMaterial({ visible: false });
   const sharedOakBackMat = new THREE.MeshStandardMaterial({
@@ -79,17 +79,17 @@ export function buildMedallionRig(
     const rootGroup = new THREE.Group();
     rootGroup.position.copy(socket.hangPosition);
 
-    // 1. Twig socket cord & oak peg connecting twigTip -> hangPosition
+    // 1. Twig socket cord & oak peg connecting twigTip -> hangPosition cleanly
     const cordVec = new THREE.Vector3().subVectors(socket.twigEnd, socket.hangPosition);
-    const cordLen = Math.max(0.18, cordVec.length() - 0.36);
-    const cordGeo = new THREE.CylinderGeometry(0.011, 0.011, cordLen, 8);
+    const cordLen = Math.max(0.12, cordVec.length() - 0.24);
+    const cordGeo = new THREE.CylinderGeometry(0.009, 0.009, cordLen, 8);
     const cordMat = new THREE.MeshStandardMaterial({
       color: 0x9c7b41,
       metalness: 0.85,
       roughness: 0.28,
     });
     const cordMesh = new THREE.Mesh(cordGeo, cordMat);
-    const cordMid = cordVec.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.18, 0));
+    const cordMid = cordVec.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.12, 0));
     cordMesh.position.copy(cordMid);
     const upAxis = new THREE.Vector3(0, 1, 0);
     const dirNorm = cordVec.clone().normalize();
@@ -150,7 +150,7 @@ export function buildMedallionRig(
 
     // Top Brass Bail Ring
     const bail = new THREE.Mesh(bailRingGeo, brassMaterial);
-    bail.position.set(0, 0.4, 0);
+    bail.position.set(0, 0.265, 0);
     billboardPivot.add(bail);
 
     // Portrait Disc
@@ -166,7 +166,7 @@ export function buildMedallionRig(
 
     // Hanging Nameplate Plaque below medallion
     const plaqueGroup = new THREE.Group();
-    plaqueGroup.position.set(0, -0.52, 0.02);
+    plaqueGroup.position.set(0, -0.35, 0.02);
 
     const plaqueBack = new THREE.Mesh(plaqueBackGeo, oakFrameMaterial);
     plaqueBack.castShadow = true;

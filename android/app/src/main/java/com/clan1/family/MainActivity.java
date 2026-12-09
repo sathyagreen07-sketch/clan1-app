@@ -124,6 +124,11 @@ public class MainActivity extends BridgeActivity {
                         call.reject("Failed to open connection");
                         return;
                     }
+                    int finalCode = conn.getResponseCode();
+                    if (finalCode < 200 || finalCode >= 300) {
+                        call.reject("Download HTTP error: " + finalCode);
+                        return;
+                    }
 
                     int totalBytes = conn.getContentLength();
                     File outFile = new File(getContext().getCacheDir(), "clan1-update.apk");
@@ -149,14 +154,21 @@ public class MainActivity extends BridgeActivity {
                         out.flush();
                     }
 
+                    if (!outFile.exists() || outFile.length() < 100000) {
+                        call.reject("Downloaded file is invalid or incomplete");
+                        return;
+                    }
+
                     Uri apkUri = FileProvider.getUriForFile(
                             getContext(),
                             getContext().getPackageName() + ".fileprovider",
                             outFile
                     );
-                    Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                    Intent installIntent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
                     installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                    installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    installIntent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                    installIntent.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+                    installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     getContext().startActivity(installIntent);
 
                     JSObject res = new JSObject();
