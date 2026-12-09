@@ -1220,7 +1220,7 @@ export function App() {
       {/* Full-Screen Native Mobile App Shell */}
       <div className="w-full h-full max-w-lg mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
         {/* Top App Bar */}
-        <header className="px-4 py-3 bg-[#FAF8F2]/95 backdrop-blur-xs border-b border-[#E5E0D5] flex items-center justify-between shrink-0">
+        <header className="px-4 py-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
           <ClanLogo />
           <div className="flex items-center gap-2">
             <button onClick={() => setIsSettingsOpen(true)} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B] cursor-pointer" title="Settings & Theme" aria-label="Settings">
@@ -1321,8 +1321,8 @@ export function App() {
             </form>
           </main>) : (<>
         {/* Scrollable Content with Smooth Tab Transition */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto px-4 pt-4">
-          <div key={activeTab} className="animate-tab-enter">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
+          <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
             {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} circles={circles} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onRsvp={handleRsvp} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab}/>)}
             {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onSelectPerson={setSelectedPerson}/>)}
@@ -1332,18 +1332,24 @@ export function App() {
           </div>
         </main>
 
-        {/* Bottom Navigation Bar */}
-        <nav className="px-2 py-2 bg-[#FAF8F2] border-t border-[#E5E0D5] grid grid-cols-6 gap-1 shrink-0">
-          {navItems.map((item) => {
+        {/* Apple-Inspired Floating Glass Navigation Bar */}
+        <div className="px-3 pb-2.5 pt-1.5 shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent">
+          <nav className="apple-glass-nav rounded-[24px] p-1 grid grid-cols-6 gap-0.5">
+            {navItems.map((item) => {
                 const active = activeTab === item.id;
-                return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer ${active
-                        ? 'text-[#1B4D2B] bg-[#E6EFE6] font-bold'
+                return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 cursor-pointer ${active
+                        ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
                         : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
-                {item.icon}
-                <span className="text-[10px] mt-0.5">{item.label}</span>
-              </button>);
+                  <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
+                    {item.icon}
+                  </span>
+                  <span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
+                    {item.label}
+                  </span>
+                </button>);
             })}
-        </nav>
+          </nav>
+        </div>
         </>)}
       </div>
 
