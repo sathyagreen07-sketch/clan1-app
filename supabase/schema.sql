@@ -38,6 +38,19 @@ CREATE TABLE IF NOT EXISTS public.people (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.people
+  ADD COLUMN IF NOT EXISTS email text,
+  ADD COLUMN IF NOT EXISTS username text,
+  ADD COLUMN IF NOT EXISTS phone text,
+  ADD COLUMN IF NOT EXISTS "avatarUrl" text,
+  ADD COLUMN IF NOT EXISTS "isVerified" boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "isPlaceholder" boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "ownerUserId" text,
+  ADD COLUMN IF NOT EXISTS "linkedUserId" text,
+  ADD COLUMN IF NOT EXISTS "birthDate" text,
+  ADD COLUMN IF NOT EXISTS occupation text,
+  ADD COLUMN IF NOT EXISTS "networkTags" jsonb NOT NULL DEFAULT '["Family"]'::jsonb;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_people_username_unique
   ON public.people (lower(username))
   WHERE username IS NOT NULL AND username <> '';
@@ -156,6 +169,19 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
   languages text[] NOT NULL DEFAULT '{}'::text[],
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.user_profiles
+  ADD COLUMN IF NOT EXISTS auth_uid uuid DEFAULT auth.uid(),
+  ADD COLUMN IF NOT EXISTS email text,
+  ADD COLUMN IF NOT EXISTS cover_theme text NOT NULL DEFAULT 'botanical',
+  ADD COLUMN IF NOT EXISTS hobbies text[] NOT NULL DEFAULT '{}'::text[],
+  ADD COLUMN IF NOT EXISTS education text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS workplace text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS favorite_memory text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS website text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS languages text[] NOT NULL DEFAULT '{}'::text[],
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 CREATE INDEX IF NOT EXISTS idx_user_profiles_email
   ON public.user_profiles (lower(email));
