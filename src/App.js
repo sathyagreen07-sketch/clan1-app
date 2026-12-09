@@ -1486,45 +1486,6 @@ export function App() {
           </div>
         </header>
 
-        {/* In-App APK Update Notification (shown on all installed APK devices when a newer build exists) */}
-        {updateInfo?.hasUpdate && !updateDismissed && (
-          <div className="mx-3 mt-2.5 p-3 rounded-2xl bg-[#1B4D2B] text-white shadow-lg flex items-center justify-between gap-3 shrink-0 animate-fade-in">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-[#C6E8CB]"/>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-bold leading-tight truncate">
-                  Clan1 v{updateInfo.remoteVersion} Update Available
-                </div>
-                <div className="text-[10px] text-white/80 leading-snug line-clamp-2 mt-0.5">
-                  {updateNotice || updateInfo.releaseNotes}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                disabled={updateDownloading}
-                onClick={() => void handleInstallApkUpdate()}
-                className="px-3 py-1.5 rounded-full bg-white text-[#1B4D2B] text-[11px] font-bold shadow-sm hover:bg-[#FAF8F2] active:scale-95 transition cursor-pointer inline-flex items-center gap-1 disabled:opacity-80"
-              >
-                <Download className={`w-3 h-3 ${updateDownloading ? 'animate-bounce' : ''}`}/>
-                <span>{updateDownloading ? `${updateProgress}%` : 'Update'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setUpdateDismissed(true)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 cursor-pointer transition"
-                aria-label="Dismiss update notification"
-                title="Later"
-              >
-                <X className="w-3.5 h-3.5"/>
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Production Auth Gate: Google OAuth Only */}
         {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
             <div className="w-16 h-16 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-sm">
@@ -1750,6 +1711,69 @@ export function App() {
       <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation}/>
       <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent}/>
       <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)}/>
+
+      {/* Apple-Inspired In-App APK Update Pop-Up Modal */}
+      {updateInfo?.hasUpdate && !updateDismissed && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
+          <div className="w-full max-w-sm rounded-[28px] bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-5 space-y-4 text-center">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setUpdateDismissed(true)}
+                className="p-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#5C6B5E] cursor-pointer transition"
+                aria-label="Close update pop-up"
+              >
+                <X className="w-4 h-4"/>
+              </button>
+            </div>
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1B4D2B] text-white flex items-center justify-center shadow-md -mt-4">
+              <Sparkles className="w-7 h-7 text-[#C6E8CB]"/>
+            </div>
+            <div className="space-y-1">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold uppercase tracking-wider">
+                New Update Available
+              </span>
+              <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
+                Clan1 v{updateInfo.remoteVersion}
+              </h2>
+              <p className="text-[11px] text-[#5C6B5E]">
+                Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → New: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
+              </p>
+            </div>
+            <div className="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-left text-xs text-[#4A584C] leading-relaxed">
+              {updateNotice || updateInfo.releaseNotes}
+            </div>
+            {updateDownloading && (
+              <div className="space-y-1.5">
+                <div className="w-full h-2 rounded-full bg-[#E5E0D5] overflow-hidden">
+                  <div className="h-full bg-[#1B4D2B] transition-all duration-200" style={{ width: `${updateProgress}%` }}/>
+                </div>
+                <div className="text-[11px] font-semibold text-[#1B4D2B]">
+                  Downloading update... {updateProgress}%
+                </div>
+              </div>
+            )}
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                disabled={updateDownloading}
+                onClick={() => void handleInstallApkUpdate()}
+                className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-75"
+              >
+                <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`}/>
+                <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setUpdateDismissed(true)}
+                className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
+              >
+                Remind Me Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>);
 }
 

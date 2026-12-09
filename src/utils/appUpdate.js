@@ -4,8 +4,8 @@ import { Browser } from '@capacitor/browser';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 3;
-export const APP_VERSION_NAME = '1.2';
+export const APP_VERSION_CODE = 4;
+export const APP_VERSION_NAME = '1.3';
 
 const VERSION_MANIFEST_URL =
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json';

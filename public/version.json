@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
+  "versionCode": 4,
+  "versionName": "1.3",
   "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk",
-  "releaseNotes": "Apple-inspired Family Tree UI, in-app APK update notifications, and enhanced mobile layout.",
-  "updatedAt": "2026-12-09T14:00:00+05:30"
+  "releaseNotes": "In-app update pop-up modal, redesigned full-bleed photo bubbles, and full Supabase persistence.",
+  "updatedAt": "2026-12-09T14:30:00+05:30"
 }
