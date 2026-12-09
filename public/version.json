@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "2.3",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.3.0/clan1-v2.3.apk",
-  "releaseNotes": "Clan1 v2.3: Strict own-profile-only editing, updated 3D Tree 2 oak model with hanging brass-and-walnut nameplate signs connected by small branches.",
-  "updatedAt": "2026-12-09T16:36:00+05:30"
+  "versionCode": 10,
+  "versionName": "2.4",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.4.0/clan1-v2.4.apk",
+  "releaseNotes": "Clan1 v2.4: Quercus 3D Oak Family Tree engine integrated as 3D Tree 2 with Full Oak/Roots/Canopy camera presets & Golden/Dew/Ember atmospheres.",
+  "updatedAt": "2026-12-09T17:10:00+05:30"
 }
