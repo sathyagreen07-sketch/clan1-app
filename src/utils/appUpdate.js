@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 4;
-export const APP_VERSION_NAME = '1.3';
+export const APP_VERSION_CODE = 5;
+export const APP_VERSION_NAME = '1.4';
 
 const MANIFEST_ENDPOINTS = [
   'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',

@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk",
-  "releaseNotes": "In-app update pop-up modal, redesigned full-bleed photo bubbles, and full Supabase persistence.",
-  "updatedAt": "2026-12-09T14:30:00+05:30"
+  "releaseNotes": "v1.4: DM unsend/delete, timed one-time view photos, bottom nav DMs, personal Timeline with delete, and Reel comments & share.",
+  "updatedAt": "2026-12-09T15:05:00+05:30"
 }
