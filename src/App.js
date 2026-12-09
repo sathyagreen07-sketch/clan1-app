@@ -15,7 +15,7 @@ import { ProfileView } from './components/ProfileView';
 import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
-import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -125,6 +125,24 @@ export function App() {
         }
         catch { }
     }, [appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
+
+    useEffect(() => {
+        if (appMode !== 'production' || !prodDataLoaded || !authUserEmail)
+            return;
+        const me = people.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
+        if (me?.id) {
+            void syncUserPreferencesToSupabase(me.id, {
+                appTheme,
+                uiStyle,
+                fontScale,
+                fontStyle,
+                navStyle,
+                showNavLabels,
+                reduceMotion,
+                defaultPrivacy,
+            });
+        }
+    }, [appMode, prodDataLoaded, authUserEmail, people, appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
 
     // Check for APK updates on launch & resume across all installed APK devices
     const runUpdateCheck = async (manual = false) => {
@@ -539,6 +557,24 @@ export function App() {
             setPosts(data?.posts ?? []);
             setPrompts(data?.prompts ?? []);
             setConnections(data?.connections ?? []);
+            if (data?.invitations)
+                setInvitations(data.invitations);
+
+            const meInDb = nextPeople.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
+            if (meInDb?.id) {
+                const userProf = await fetchUserProfileFromSupabase(meInDb.id);
+                const prefs = userProf?.ui_preferences;
+                if (prefs && typeof prefs === 'object') {
+                    if (prefs.appTheme) setAppTheme(prefs.appTheme);
+                    if (prefs.uiStyle) setUiStyle(prefs.uiStyle);
+                    if (prefs.fontScale) setFontScale(prefs.fontScale);
+                    if (prefs.fontStyle) setFontStyle(prefs.fontStyle);
+                    if (prefs.navStyle) setNavStyle(prefs.navStyle);
+                    if (typeof prefs.showNavLabels === 'boolean') setShowNavLabels(prefs.showNavLabels);
+                    if (typeof prefs.reduceMotion === 'boolean') setReduceMotion(prefs.reduceMotion);
+                    if (prefs.defaultPrivacy) setDefaultPrivacy(prefs.defaultPrivacy);
+                }
+            }
             setProdDataLoaded(true);
         };
         void initProd();
@@ -970,6 +1006,8 @@ export function App() {
             expiresAt: expires.toISOString(),
         };
         setInvitations((prev) => [inv, ...prev]);
+        if (appMode === 'production')
+            void syncInvitationToSupabase(inv);
         return inv;
     };
 
@@ -977,9 +1015,10 @@ export function App() {
         const target = invitations.find((i) => i.id === inviteId);
         if (!target || target.status !== 'Pending')
             return;
-        setInvitations((prev) => prev.map((inv) => inv.id === inviteId
-            ? { ...inv, status: 'Accepted', acceptedAt: new Date().toISOString() }
-            : inv));
+        const acceptedInv = { ...target, status: 'Accepted', acceptedAt: new Date().toISOString() };
+        setInvitations((prev) => prev.map((inv) => inv.id === inviteId ? acceptedInv : inv));
+        if (appMode === 'production')
+            void syncInvitationToSupabase(acceptedInv);
         const alreadyExists = people.some((p) => p.email?.toLowerCase() === target.email.toLowerCase());
         if (!alreadyExists) {
             const parts = target.inviteeName.trim().split(/\s+/);
@@ -1021,12 +1060,26 @@ export function App() {
     };
 
     const handleExpireInvitation = (inviteId) => {
-        setInvitations((prev) => prev.map((inv) => (inv.id === inviteId ? { ...inv, status: 'Expired' } : inv)));
+        setInvitations((prev) => prev.map((inv) => {
+            if (inv.id !== inviteId)
+                return inv;
+            const updated = { ...inv, status: 'Expired' };
+            if (appMode === 'production')
+                void syncInvitationToSupabase(updated);
+            return updated;
+        }));
     };
 
     const handleResendInvitation = (inviteId) => {
         const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-        setInvitations((prev) => prev.map((inv) => inv.id === inviteId ? { ...inv, status: 'Pending', expiresAt: expires } : inv));
+        setInvitations((prev) => prev.map((inv) => {
+            if (inv.id !== inviteId)
+                return inv;
+            const updated = { ...inv, status: 'Pending', expiresAt: expires };
+            if (appMode === 'production')
+                void syncInvitationToSupabase(updated);
+            return updated;
+        }));
     };
 
     const handleUpdatePerson = (updated) => {
@@ -1118,10 +1171,13 @@ export function App() {
             const nextUsers = hasReacted
                 ? users.filter((id) => id !== currentUser.id)
                 : [...users, currentUser.id];
-            return {
+            const updated = {
                 ...m,
                 reactions: { ...currentReactions, [emoji]: nextUsers },
             };
+            if (appMode === 'production')
+                void syncMessageToSupabase(updated);
+            return updated;
         }));
     };
 

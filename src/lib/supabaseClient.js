@@ -73,7 +73,7 @@ export async function fetchProductionClanData() {
     if (!supabase)
         return null;
 
-    const [peopleRes, eventsRes, circlesRes, messagesRes, postsRes, promptsRes, connRes] = await Promise.all([
+    const [peopleRes, eventsRes, circlesRes, messagesRes, postsRes, promptsRes, connRes, invRes] = await Promise.all([
         supabase.from('people').select('*').order('generation', { ascending: true }),
         supabase.from('timeline_events').select('*').order('year', { ascending: false }),
         supabase.from('circles').select('*'),
@@ -81,6 +81,7 @@ export async function fetchProductionClanData() {
         supabase.from('feed_posts').select('*').order('created_at', { ascending: false }),
         supabase.from('family_prompts').select('*'),
         supabase.from('clan_connections').select('*'),
+        supabase.from('family_invitations').select('*').order('created_at', { ascending: false }),
     ]);
 
     if (peopleRes.error) {
@@ -104,6 +105,7 @@ export async function fetchProductionClanData() {
         posts: postsRes.data ?? [],
         prompts: promptsRes.data ?? [],
         connections: connRes.error ? [] : (connRes.data ?? []),
+        invitations: invRes.error ? [] : (invRes.data ?? []),
     };
 }
 
@@ -212,7 +214,14 @@ export async function syncMessageToSupabase(message) {
     if (!supabase)
         return;
     const encryptedText = await encryptMessageText(message.text, message.circleId);
-    await supabase.from('messages').insert({ ...message, text: encryptedText });
+    await supabase.from('messages').upsert({ ...message, text: encryptedText }, { onConflict: 'id' });
+}
+
+export async function syncInvitationToSupabase(invitation) {
+    if (!supabase || !invitation?.id)
+        return;
+    const cleanPayload = Object.fromEntries(Object.entries(invitation).filter(([, v]) => v !== undefined));
+    await supabase.from('family_invitations').upsert(cleanPayload, { onConflict: 'id' });
 }
 
 export async function syncPostToSupabase(post) {
@@ -271,5 +280,20 @@ export async function syncUserProfileToSupabase(profile) {
         return { ok: false, error: error.message };
     }
     return { ok: true };
+}
+
+export async function syncUserPreferencesToSupabase(personId, uiPreferences) {
+    if (!supabase || !personId)
+        return;
+    const { data: userData } = await supabase.auth.getUser();
+    await supabase.from('user_profiles').upsert(
+        {
+            person_id: personId,
+            auth_uid: userData?.user?.id ?? undefined,
+            ui_preferences: uiPreferences,
+            updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'person_id' }
+    );
 }
 

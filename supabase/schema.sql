@@ -167,6 +167,7 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
   website text DEFAULT '',
   social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
   languages text[] NOT NULL DEFAULT '{}'::text[],
+  ui_preferences jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -181,10 +182,33 @@ ALTER TABLE public.user_profiles
   ADD COLUMN IF NOT EXISTS website text DEFAULT '',
   ADD COLUMN IF NOT EXISTS social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS languages text[] NOT NULL DEFAULT '{}'::text[],
+  ADD COLUMN IF NOT EXISTS ui_preferences jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 CREATE INDEX IF NOT EXISTS idx_user_profiles_email
   ON public.user_profiles (lower(email));
+
+-- 9. FAMILY INVITATIONS
+CREATE TABLE IF NOT EXISTS public.family_invitations (
+  id text PRIMARY KEY,
+  token text NOT NULL,
+  "inviteeName" text NOT NULL,
+  email text NOT NULL,
+  relation text NOT NULL DEFAULT 'Family',
+  gender text NOT NULL DEFAULT 'M',
+  "birthYear" integer NOT NULL DEFAULT 1995,
+  generation integer NOT NULL DEFAULT 2,
+  city text NOT NULL DEFAULT 'India',
+  country text NOT NULL DEFAULT 'India',
+  "parentId" text,
+  status text NOT NULL DEFAULT 'Pending',
+  "invitedById" text NOT NULL,
+  "invitedByName" text NOT NULL,
+  "createdAt" text NOT NULL,
+  "expiresAt" text NOT NULL,
+  "acceptedAt" text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
 -- 9. GRANTS
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
@@ -196,7 +220,8 @@ GRANT ALL ON TABLE
   public.feed_posts,
   public.family_prompts,
   public.clan_connections,
-  public.user_profiles
+  public.user_profiles,
+  public.family_invitations
 TO authenticated;
 
 GRANT SELECT ON TABLE
@@ -213,6 +238,7 @@ ALTER TABLE public.feed_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.family_prompts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clan_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.family_invitations ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Authenticated people access" ON public.people;
 CREATE POLICY "Authenticated people access" ON public.people
@@ -259,6 +285,10 @@ CREATE POLICY "Users update own user_profiles" ON public.user_profiles
 DROP POLICY IF EXISTS "Users delete own user_profiles" ON public.user_profiles;
 CREATE POLICY "Users delete own user_profiles" ON public.user_profiles
   FOR DELETE TO authenticated USING (auth.uid() = auth_uid);
+
+DROP POLICY IF EXISTS "Authenticated family_invitations access" ON public.family_invitations;
+CREATE POLICY "Authenticated family_invitations access" ON public.family_invitations
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- 11. STORAGE BUCKET 'clan-media' (Photos, Videos, Voice Notes & Avatars)
 INSERT INTO storage.buckets (id, name, public)
