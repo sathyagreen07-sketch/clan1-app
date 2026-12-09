@@ -9,6 +9,7 @@ import type { Person } from '../types/clan';
 interface FamilyTree3DProps {
   people: Person[];
   currentUserId: string;
+  fullPage?: boolean;
   onSelectPerson: (person: Person) => void;
 }
 
@@ -126,8 +127,67 @@ function createCompactMedallionSprite(
     ctx.fillText(String(person.birthOrder), 74, 22.5);
   }
 
+  // Verified checkmark badge (bottom-right of 3D medallion)
+  if (person.isVerified) {
+    ctx.fillStyle = '#0EA5E9';
+    ctx.beginPath();
+    ctx.arc(73, 73, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(67.5, 73);
+    ctx.lineTo(71.5, 77);
+    ctx.lineTo(78.5, 69);
+    ctx.stroke();
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
+
+  // Draw custom profile picture into medallion when available
+  if (person.avatarUrl) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(48, 48, 30, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(img, 18, 18, 60, 60);
+      ctx.restore();
+
+      if (person.isVerified) {
+        ctx.fillStyle = '#0EA5E9';
+        ctx.beginPath();
+        ctx.arc(73, 73, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(67.5, 73);
+        ctx.lineTo(71.5, 77);
+        ctx.lineTo(78.5, 69);
+        ctx.stroke();
+      }
+      texture.needsUpdate = true;
+    };
+    img.src = person.avatarUrl;
+  }
+
   const material = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
@@ -140,9 +200,14 @@ function createCompactMedallionSprite(
   return sprite;
 }
 
+// Module-level GLB scene cache so switching tabs reloads in <0.1s
+let cachedTreeScene: THREE.Group | null = null;
+let cachedFlowerScene: THREE.Group | null = null;
+
 export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
   people,
   currentUserId,
+  fullPage = false,
   onSelectPerson,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -163,6 +228,8 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
   const [hoveredPerson, setHoveredPerson] = useState<Person | null>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
+  const [loadingElapsedSec, setLoadingElapsedSec] = useState<string>('0.0');
+  const [lastLoadSec, setLastLoadSec] = useState<string | null>(null);
 
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -260,8 +327,6 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
 
     // Group ALL people cleanly by generation so newly added members always render!
     const targetNodes: TargetNode[] = [];
-    const raj = people.find((p) => p.id === 'p-raj');
-    const vidhya = people.find((p) => p.id === 'p-vidhya');
 
     // 1. Roots (Gen 0 & Gen 1)
     const rootPeople = people.filter((p) => p.generation <= 1);
@@ -666,7 +731,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       mid.y += 0.14;
 
       const curve = new THREE.CatmullRomCurve3([from.pos, mid, to.pos]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.026, 8, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.036, 8, false);
       const tubeMat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
@@ -678,9 +743,16 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       linkVisualsRef.current.push({ fromId, toId, mesh });
     };
 
-    if (raj && vidhya) {
-      addHierarchyLeyline(raj.id, vidhya.id, '#EF4444');
-    }
+    const seenSpousePairs = new Set<string>();
+    targetNodes.forEach(({ person }) => {
+      person.spouseIds.forEach((sp) => {
+        if (!posById.has(sp.partnerId)) return;
+        const pairKey = [person.id, sp.partnerId].sort().join('--');
+        if (seenSpousePairs.has(pairKey)) return;
+        seenSpousePairs.add(pairKey);
+        addHierarchyLeyline(person.id, sp.partnerId, '#EF4444');
+      });
+    });
 
     targetNodes.forEach(({ person, tier }) => {
       person.parentIds.forEach((pid) => {
@@ -887,120 +959,149 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
+    const loadStartMs = performance.now();
+    const timerId = window.setInterval(() => {
+      setLoadingElapsedSec(((performance.now() - loadStartMs) / 1000).toFixed(1));
+    }, 100);
+
+    const applyTreeModel = (rawModel: THREE.Group) => {
+      const model = rawModel.clone();
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 6.5 / maxDim;
+      model.scale.setScalar(scale);
+
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      model.position.x -= center.x;
+      model.position.z -= center.z;
+      model.position.y -= scaledBox.min.y;
+
+      const treeMeshes: THREE.Mesh[] = [];
+      model.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          treeMeshes.push(mesh);
+
+          // Inject GPU shader hook to recolor ONLY green leaves while keeping walnut bark & stone intact!
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          mats.forEach((mat) => {
+            if (mat && mat instanceof THREE.MeshStandardMaterial) {
+              mat.onBeforeCompile = (shader) => {
+                shader.uniforms.uLeafTint = leafUniformsRef.current.uLeafTint;
+                shader.uniforms.uLeafMix = leafUniformsRef.current.uLeafMix;
+                shader.fragmentShader =
+                  'uniform vec3 uLeafTint;\nuniform float uLeafMix;\n' +
+                  shader.fragmentShader;
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  '#include <map_fragment>',
+                  `#include <map_fragment>
+                  float isLeaf = smoothstep(0.015, 0.10, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+                  float leafLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                  vec3 themedLeaf = uLeafTint * (0.72 + leafLum * 1.65);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, themedLeaf, isLeaf * uLeafMix);`
+                );
+              };
+              mat.needsUpdate = true;
+            }
+          });
+        }
+      });
+
+      scene.add(model);
+      model.updateMatrixWorld(true);
+      const finalBox = new THREE.Box3().setFromObject(model);
+      treeMeshesRef.current = treeMeshes;
+      treeHeightRef.current = finalBox.max.y - finalBox.min.y || 6.5;
+      rebuildTreeMembers();
+      window.clearInterval(timerId);
+      setLoadProgress(100);
+      setLastLoadSec(((performance.now() - loadStartMs) / 1000).toFixed(2));
+      setIsLoaded(true);
+    };
+
+    const applyFlowerModel = (rawFlower: THREE.Group) => {
+      const flower = rawFlower.clone();
+      const box = new THREE.Box3().setFromObject(flower);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 0.62 / maxDim;
+      flower.scale.setScalar(scale);
+
+      const scaledBox = new THREE.Box3().setFromObject(flower);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      flower.position.x -= center.x;
+      flower.position.z -= center.z;
+      flower.position.y -= scaledBox.min.y + 0.08;
+
+      flower.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      const wrapper = new THREE.Group();
+      wrapper.add(flower);
+      flowerModelRef.current = wrapper;
+      if (treeMeshesRef.current.length > 0) {
+        rebuildTreeMembers();
+      }
+    };
+
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
-    // Load custom Meshy 3D flower .glb (non-blocking)
-    loader.load(
-      '/models/clan1-flower.glb',
-      (gltf) => {
-        const flower = gltf.scene;
-        const box = new THREE.Box3().setFromObject(flower);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const scale = 0.62 / maxDim;
-        flower.scale.setScalar(scale);
 
-        const scaledBox = new THREE.Box3().setFromObject(flower);
-        const center = new THREE.Vector3();
-        scaledBox.getCenter(center);
-        flower.position.x -= center.x;
-        flower.position.z -= center.z;
-        flower.position.y -= scaledBox.min.y + 0.08;
+    if (cachedFlowerScene) {
+      applyFlowerModel(cachedFlowerScene);
+    } else {
+      // Load custom Meshy 3D flower .glb (non-blocking)
+      loader.load(
+        '/models/clan1-flower.glb',
+        (gltf) => {
+          cachedFlowerScene = gltf.scene;
+          applyFlowerModel(gltf.scene);
+        },
+        undefined,
+        () => {
+          // Fallback to procedural 2-layer flower if unavailable
+        }
+      );
+    }
 
-        flower.traverse((child) => {
-          if ((child as THREE.Mesh).isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+    if (cachedTreeScene) {
+      applyTreeModel(cachedTreeScene);
+    } else {
+      loader.load(
+        '/models/clan1-tree.glb',
+        (gltf) => {
+          cachedTreeScene = gltf.scene;
+          applyTreeModel(gltf.scene);
+        },
+        (xhr) => {
+          if (xhr.total > 0) {
+            setLoadProgress(Math.round((xhr.loaded / xhr.total) * 100));
           }
-        });
-
-        const wrapper = new THREE.Group();
-        wrapper.add(flower);
-        flowerModelRef.current = wrapper;
-        if (treeMeshesRef.current.length > 0) {
+        },
+        () => {
+          window.clearInterval(timerId);
+          treeMeshesRef.current = [];
+          treeHeightRef.current = 6.5;
           rebuildTreeMembers();
+          setLastLoadSec(((performance.now() - loadStartMs) / 1000).toFixed(2));
+          setIsLoaded(true);
         }
-      },
-      undefined,
-      () => {
-        // Fallback to procedural 2-layer flower if unavailable
-      }
-    );
-
-    loader.load(
-      '/models/clan1-tree.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const scale = 6.5 / maxDim;
-        model.scale.setScalar(scale);
-
-        const scaledBox = new THREE.Box3().setFromObject(model);
-        const center = new THREE.Vector3();
-        scaledBox.getCenter(center);
-        model.position.x -= center.x;
-        model.position.z -= center.z;
-        model.position.y -= scaledBox.min.y;
-
-        const treeMeshes: THREE.Mesh[] = [];
-        model.traverse((child) => {
-          if ((child as THREE.Mesh).isMesh) {
-            const mesh = child as THREE.Mesh;
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            treeMeshes.push(mesh);
-
-            // Inject GPU shader hook to recolor ONLY green leaves while keeping walnut bark & stone intact!
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            mats.forEach((mat) => {
-              if (mat && mat instanceof THREE.MeshStandardMaterial) {
-                mat.onBeforeCompile = (shader) => {
-                  shader.uniforms.uLeafTint = leafUniformsRef.current.uLeafTint;
-                  shader.uniforms.uLeafMix = leafUniformsRef.current.uLeafMix;
-                  shader.fragmentShader =
-                    'uniform vec3 uLeafTint;\nuniform float uLeafMix;\n' +
-                    shader.fragmentShader;
-                  shader.fragmentShader = shader.fragmentShader.replace(
-                    '#include <map_fragment>',
-                    `#include <map_fragment>
-                    float isLeaf = smoothstep(0.015, 0.10, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
-                    float leafLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-                    vec3 themedLeaf = uLeafTint * (0.72 + leafLum * 1.65);
-                    diffuseColor.rgb = mix(diffuseColor.rgb, themedLeaf, isLeaf * uLeafMix);`
-                  );
-                };
-                mat.needsUpdate = true;
-              }
-            });
-          }
-        });
-
-        scene.add(model);
-        model.updateMatrixWorld(true);
-        const finalBox = new THREE.Box3().setFromObject(model);
-        treeMeshesRef.current = treeMeshes;
-        treeHeightRef.current = finalBox.max.y - finalBox.min.y || 6.5;
-        rebuildTreeMembers();
-        setIsLoaded(true);
-      },
-      (xhr) => {
-        if (xhr.total > 0) {
-          setLoadProgress(Math.round((xhr.loaded / xhr.total) * 100));
-        }
-      },
-      () => {
-        treeMeshesRef.current = [];
-        treeHeightRef.current = 6.5;
-        rebuildTreeMembers();
-        setIsLoaded(true);
-      }
-    );
+      );
+    }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -1152,19 +1253,46 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
   const activeTheme = TREE_THEMES[themeKey];
 
   return (
-    <div className="space-y-2.5">
+    <div className={fullPage ? 'flex-1 flex flex-col gap-2 h-full' : 'space-y-2.5'}>
       <div
-        className="relative rounded-3xl border border-[#DFD8C8] overflow-hidden shadow-inner transition-colors"
+        className={`relative rounded-3xl border border-[#DFD8C8] overflow-hidden shadow-inner transition-colors ${
+          fullPage ? 'flex-1 flex flex-col' : ''
+        }`}
         style={{ backgroundColor: activeTheme.bg }}
       >
-        <div ref={mountRef} className="w-full h-[460px] sm:h-[520px] touch-none" />
+        <div
+          ref={mountRef}
+          className={`w-full touch-none ${
+            fullPage ? 'flex-1 min-h-[70dvh]' : 'h-[460px] sm:h-[520px]'
+          }`}
+        />
 
         {!isLoaded && (
-          <div className="absolute inset-0 bg-[#F5F2EA]/85 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-none">
-            <Loader2 className="w-6 h-6 text-[#1B4D2B] animate-spin" />
-            <span className="text-xs font-semibold text-[#1B2A1E]">
-              Loading 3D Living Tree{loadProgress > 0 ? ` (${loadProgress}%)` : '...'}
-            </span>
+          <div className="absolute inset-0 bg-[#F5F2EA]/90 backdrop-blur-xs flex flex-col items-center justify-center gap-3 px-6 pointer-events-none">
+            <div className="w-12 h-12 rounded-2xl bg-[#E6EFE6] border border-[#CFE0D0] flex items-center justify-center shadow-xs">
+              <Loader2 className="w-6 h-6 text-[#1B4D2B] animate-spin" />
+            </div>
+            <div className="text-center space-y-1">
+              <div className="text-xs font-bold text-[#1B2A1E]">
+                Generating 3D Family Tree • {loadingElapsedSec}s
+                {loadProgress > 0 ? ` • ${loadProgress}%` : ''}
+              </div>
+              <div className="w-48 h-1.5 rounded-full bg-[#E5E0D5] overflow-hidden mx-auto">
+                <div
+                  className="h-full bg-[#1B4D2B] transition-all duration-150"
+                  style={{ width: `${Math.max(12, loadProgress)}%` }}
+                />
+              </div>
+              <div className="text-[10px] text-[#5C6B5E]">
+                Optimizing Draco geometry &amp; verified medallions...
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isLoaded && lastLoadSec && (
+          <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B4D2B] shadow-2xs pointer-events-none">
+            3D Tree ready in {lastLoadSec}s
           </div>
         )}
 
@@ -1222,6 +1350,19 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
                 {activeFocusPerson.roleLabel} • {activeFocusPerson.birthYear} •{' '}
                 {activeFocusPerson.city}
               </div>
+              {selectedPerson && (
+                <div className="flex items-center gap-2 text-[9px] text-[#5C6B5E] mt-0.5">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80]" /> Hierarchy
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" /> Spouse
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#F4A261]" /> Branch
+                  </span>
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button
@@ -1229,7 +1370,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
                 className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20]"
               >
                 <User className="w-3 h-3" />
-                <span>Profile</span>
+                <span>Edit / Profile</span>
               </button>
               {selectedPerson && (
                 <button

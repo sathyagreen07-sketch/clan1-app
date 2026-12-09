@@ -11,8 +11,10 @@ import {
   ImagePlus,
   Video,
   X,
+  Loader2,
+  Users,
 } from 'lucide-react';
-import type { Circle, FeedPost, MediaItem, Person, TimelineEvent } from '../types/clan';
+import type { ActiveTab, Circle, FeedPost, MediaItem, Person, TimelineEvent } from '../types/clan';
 import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
@@ -23,6 +25,7 @@ interface FeedMemoriesViewProps {
   events: TimelineEvent[];
   currentUserId: string;
   isProduction?: boolean;
+  onNavigate?: (tab: ActiveTab) => void;
   onCreatePost: (
     circleId: string,
     text: string,
@@ -42,18 +45,22 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
   people,
   events,
   currentUserId,
-  isProduction = false,
+  onNavigate,
   onCreatePost,
   onToggleLike,
   onAddComment,
   onSaveToTimeline,
   onSelectPerson,
 }) => {
+  const myCircles = circles.filter(
+    (c) => !c.isDirectMessage && (c.memberIds.includes(currentUserId) || c.memberIds.length === 0)
+  );
   const [composerText, setComposerText] = useState('');
-  const [composerCircle, setComposerCircle] = useState(circles[0]?.id ?? 'c-immediate');
-  const [composerPlace, setComposerPlace] = useState('Bengaluru, India');
+  const [composerCircle, setComposerCircle] = useState(myCircles[0]?.id ?? '');
+  const [composerPlace, setComposerPlace] = useState('India');
   const [isVoiceMode, setIsVoiceMode] = useState(false);
   const [pendingMedia, setPendingMedia] = useState<MediaItem[]>([]);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [showStoryAI, setShowStoryAI] = useState(false);
 
@@ -62,6 +69,14 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
 
   const getPerson = (id: string) => people.find((p) => p.id === id);
   const getCircle = (id: string) => circles.find((c) => c.id === id);
+  const effectiveCircleId =
+    myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
+
+  const visiblePosts = posts.filter(
+    (post) =>
+      post.authorId === currentUserId ||
+      myCircles.some((c) => c.id === post.circleId)
+  );
 
   const handleFilesSelected = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -70,32 +85,25 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
-    const uploaded: MediaItem[] = [];
-    for (let idx = 0; idx < files.length; idx++) {
-      const file = files[idx];
-      if (isProduction) {
-        const cloudItem = await uploadMediaToSupabase(file, mediaType);
-        if (cloudItem) {
-          uploaded.push(cloudItem);
-          continue;
-        }
+    setIsUploadingMedia(true);
+    try {
+      const uploaded: MediaItem[] = [];
+      for (const file of files) {
+        const item = await uploadMediaToSupabase(file, mediaType);
+        uploaded.push(item);
       }
-      uploaded.push({
-        id: `media-${Date.now()}-${idx}`,
-        type: mediaType,
-        url: URL.createObjectURL(file),
-        name: file.name,
-      });
+      setPendingMedia((prev) => [...prev, ...uploaded]);
+    } finally {
+      setIsUploadingMedia(false);
+      e.target.value = '';
     }
-
-    setPendingMedia((prev) => [...prev, ...uploaded]);
-    e.target.value = '';
   };
 
   const handlePublish = () => {
+    if (!effectiveCircleId) return;
     if (!composerText.trim() && pendingMedia.length === 0) return;
     onCreatePost(
-      composerCircle,
+      effectiveCircleId,
       composerText.trim() || 'Shared a family moment',
       composerPlace.trim(),
       isVoiceMode,
@@ -206,17 +214,29 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <select
-              value={composerCircle}
-              onChange={(e) => setComposerCircle(e.target.value)}
-              className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-[#E6EFE6] text-[#1B4D2B] focus:outline-none"
-            >
-              {circles.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            {myCircles.length > 0 ? (
+              <select
+                value={effectiveCircleId}
+                onChange={(e) => setComposerCircle(e.target.value)}
+                aria-label="Target Circle"
+                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-[#E6EFE6] text-[#1B4D2B] focus:outline-none"
+              >
+                {myCircles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Circle: {c.name} ({c.memberIds.length})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate?.('circles')}
+                className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Create a Circle first</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -260,16 +280,26 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
 
           <button
             onClick={handlePublish}
-            className="px-3.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold hover:bg-[#143B20] cursor-pointer"
+            disabled={!effectiveCircleId || isUploadingMedia}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold hover:bg-[#143B20] cursor-pointer disabled:opacity-50"
           >
-            Post
+            {isUploadingMedia && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{isUploadingMedia ? 'Uploading...' : 'Post to Circle'}</span>
           </button>
         </div>
       </div>
 
-      {/* Memory Posts */}
+      {/* Memory Posts (Visible to Selected Circle Members) */}
       <div className="space-y-3">
-        {posts.map((post) => {
+        {visiblePosts.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-[#E5E0D5] p-6 text-center space-y-1.5">
+            <div className="text-xs font-bold text-[#1B2A1E]">No Circle posts yet</div>
+            <p className="text-[11px] text-[#5C6B5E]">
+              Create a Circle first, select it above, and share photos or videos with everyone in that Circle.
+            </p>
+          </div>
+        ) : (
+          visiblePosts.map((post) => {
           const author = getPerson(post.authorId);
           const circle = getCircle(post.circleId);
           const liked = post.likes.includes(currentUserId);
@@ -447,7 +477,8 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
               </div>
             </div>
           );
-        })}
+        })
+        )}
       </div>
     </div>
   );

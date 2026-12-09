@@ -1,0 +1,65 @@
+name: Build Clan1 iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-ipa:
+    name: Build Clan1 iOS (.ipa)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Resolve Swift Package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ios/App/App.xcodeproj \
+            -scheme App
+
+      - name: Build iOS Release App (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios-build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Clan1-iOS.ipa
+        run: |
+          mkdir -p ipa-output/Payload
+          cp -R ios-build/Build/Products/Release-iphoneos/App.app ipa-output/Payload/
+          cd ipa-output
+          zip -r ../Clan1-iOS.ipa Payload
+
+      - name: Upload Clan1-iOS.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clan1-iOS-IPA
+          path: Clan1-iOS.ipa
+          retention-days: 30

@@ -8,13 +8,77 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F6F3EB;
-    color: #1B2A1E;
+    background-color: var(--app-bg, #F6F3EB);
+    color: var(--app-text, #1B2A1E);
+    transition: background-color 220ms ease, color 220ms ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  :root[data-theme='botanical'] {
+    --app-bg: #F6F3EB;
+    --app-surface: #FAF8F2;
+    --app-text: #1B2A1E;
+    --app-accent: #1B4D2B;
+  }
+  :root[data-theme='midnight'] {
+    --app-bg: #0E1511;
+    --app-surface: #16211A;
+    --app-text: #E6F4EA;
+    --app-accent: #10B981;
+  }
+  :root[data-theme='terracotta'] {
+    --app-bg: #FAF1E8;
+    --app-surface: #FFF8F1;
+    --app-text: #2B1810;
+    --app-accent: #9A3412;
+  }
+  :root[data-theme='indigo'] {
+    --app-bg: #F1F5FA;
+    --app-surface: #FFFFFF;
+    --app-text: #0F172A;
+    --app-accent: #312E81;
+  }
+  :root[data-theme='monochrome'] {
+    --app-bg: #F4F4F5;
+    --app-surface: #FFFFFF;
+    --app-text: #18181B;
+    --app-accent: #18181B;
+  }
+
+  :root[data-theme='midnight'] .bg-white,
+  :root[data-theme='midnight'] .bg-\[\#FAF8F2\],
+  :root[data-theme='midnight'] .bg-\[\#F6F3EB\] {
+    background-color: #16211A !important;
+    color: #E6F4EA !important;
+    border-color: #273A2E !important;
+  }
+  :root[data-theme='midnight'] .text-\[\#1B2A1E\],
+  :root[data-theme='midnight'] .text-\[\#5C6B5E\],
+  :root[data-theme='midnight'] .text-\[\#4A584C\] {
+    color: #CBE3CE !important;
   }
 
   h1, h2, h3, .font-serif-display {
     font-family: var(--font-serif);
   }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-tab-enter {
+  animation: tabEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Custom subtle scrollbars for mobile frame & horizontal timeline */

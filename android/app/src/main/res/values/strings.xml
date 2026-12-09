@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Clan1 Live</string>
-    <string name="title_activity_main">Clan1 Live</string>
+    <string name="app_name">Clan1</string>
+    <string name="title_activity_main">Clan1</string>
     <string name="package_name">com.clan1.family</string>
     <string name="custom_url_scheme">com.clan1.family</string>
 </resources>

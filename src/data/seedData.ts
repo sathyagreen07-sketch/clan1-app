@@ -9,7 +9,7 @@ import type {
 
 export const CURRENT_USER_ID = 'p-arun';
 
-export const INITIAL_PEOPLE: Person[] = [
+export const INITIAL_PEOPLE: Person[] = ([
   // Generation 0 — Ancestors / Elder Roots
   {
     id: 'p-rajendran',
@@ -446,7 +446,7 @@ export const INITIAL_PEOPLE: Person[] = [
     privacyLevel: 'extended',
     networkTags: ['Family'],
   },
-];
+] as Person[]).map((p) => ({ ...p, isVerified: true }));
 
 export const INITIAL_TIMELINE_EVENTS: TimelineEvent[] = [
   {

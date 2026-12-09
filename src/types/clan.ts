@@ -9,6 +9,14 @@ export interface SpouseLink {
 export interface Person {
   id: string;
   name: string;
+  username?: string;
+  phone?: string;
+  email?: string;
+  isVerified?: boolean;
+  isPlaceholder?: boolean;
+  ownerUserId?: string;
+  linkedUserId?: string;
+  avatarUrl?: string;
   gender: Gender;
   birthYear: number;
   birthDate?: string; // MM-DD
@@ -97,6 +105,7 @@ export interface Circle {
   type: 'immediate' | 'maternal' | 'paternal' | 'event' | 'travel' | 'custom';
   memberIds: string[];
   description: string;
+  isDirectMessage?: boolean;
   isEventCircle?: boolean;
   eventDate?: string;
   eventPlace?: string;
@@ -114,6 +123,9 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   isSystem?: boolean;
+  replyToId?: string;
+  reactions?: Record<string, string[]>;
+  mediaItems?: MediaItem[];
 }
 
 export interface FeedComment {
@@ -148,6 +160,36 @@ export interface FamilyPrompt {
   targetPersonId?: string;
   answered: boolean;
   answerText?: string;
+}
+
+export type InvitationStatus = 'Pending' | 'Accepted' | 'Expired';
+
+export interface FamilyInvitation {
+  id: string;
+  token: string;
+  email: string;
+  inviteeName: string;
+  relation: string;
+  generation: number;
+  parentId?: string;
+  gender: Gender;
+  birthYear: number;
+  city: string;
+  country: string;
+  status: InvitationStatus;
+  invitedById: string;
+  invitedByName: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string;
+}
+
+export interface ConnectionRequest {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
 }
 
 export type ActiveTab = 'home' | 'tree' | 'timeline' | 'circles' | 'feed' | 'network';
