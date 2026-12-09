@@ -17,6 +17,7 @@ import {
   Plus,
   Send,
   Sparkles,
+  Users,
   Video,
   X,
 } from 'lucide-react';

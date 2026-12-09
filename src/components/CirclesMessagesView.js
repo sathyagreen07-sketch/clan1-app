@@ -188,25 +188,26 @@ export const CirclesMessagesView = ({
   };
 
   // ============================================================================
-  // VIEW 2: ACTIVE ROOM / CHAT WORKSPACE (Apple iMessage-inspired)
+  // VIEW 2: ACTIVE ROOM / CHAT WORKSPACE (Full-Screen Apple iMessage-inspired)
   // ============================================================================
   if (activeCircle) {
     return (
-      <div className="flex flex-col h-full space-y-3 pb-4">
-        {/* Room Header */}
-        <div className="p-3 rounded-2xl bg-white/90 backdrop-blur-md border border-[#E5E0D5] shadow-xs space-y-2.5">
+      <div className="fixed inset-0 z-50 bg-[#F6F3EB] flex flex-col animate-tab-enter overflow-hidden">
+        {/* Frosted Glass Room Header */}
+        <header className="px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 bg-[#FAF8F2]/85 backdrop-blur-xl border-b border-black/5 space-y-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 onClick={() => {
                   setOpenCircleId(null);
                   setShowGroupMembers(false);
                   setShowEventTools(false);
                 }}
-                className="p-1.5 rounded-full bg-[#F3EFE6] text-[#1B2A1E] hover:bg-[#E7E1D3] cursor-pointer shrink-0"
+                className="inline-flex items-center gap-0.5 pl-1 pr-2 py-1.5 rounded-full hover:bg-black/5 text-[#1B4D2B] text-xs font-semibold cursor-pointer shrink-0"
                 aria-label="Back to Circles"
               >
                 <ArrowLeft className="w-4 h-4" />
+                <span>Circles</span>
               </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -232,7 +233,7 @@ export const CirclesMessagesView = ({
                   className={`p-2 rounded-full border text-xs cursor-pointer transition ${
                     showEventTools
                       ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-                      : 'bg-[#FAF8F2] text-[#1B4D2B] border-[#E5E0D5]'
+                      : 'bg-white text-[#1B4D2B] border-[#E5E0D5]'
                   }`}
                   title="Polls, RSVP & Tasks"
                 >
@@ -244,7 +245,7 @@ export const CirclesMessagesView = ({
                 className={`p-2 rounded-full border text-xs cursor-pointer transition ${
                   showGroupMembers
                     ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-                    : 'bg-[#FAF8F2] text-[#1B4D2B] border-[#E5E0D5]'
+                    : 'bg-white text-[#1B4D2B] border-[#E5E0D5]'
                 }`}
                 title="Members"
               >
@@ -440,11 +441,10 @@ export const CirclesMessagesView = ({
               </div>
             </div>
           )}
-        </div>
+        </header>
 
-        {/* Apple iMessage-Style Chat Thread */}
-        <div className="rounded-2xl bg-white border border-[#E5E0D5] overflow-hidden flex flex-col">
-          <div className="p-3.5 space-y-3 min-h-[300px] max-h-[52vh] overflow-y-auto bg-gradient-to-b from-[#FAF8F2]/60 to-white">
+        {/* Full-Height Apple iMessage-Style Chat Thread */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 space-y-3 bg-[radial-gradient(circle_at_top_right,_rgba(27,77,43,0.05),_transparent_55%)]">
             {circleMessages.length === 0 ? (
               <div className="text-center py-12 text-xs text-[#6B7A6D]">
                 <Sparkles className="w-6 h-6 mx-auto mb-1.5 text-[#1B4D2B]/40" />
@@ -616,7 +616,7 @@ export const CirclesMessagesView = ({
           )}
 
           {/* Floating Pill Composer */}
-          <div className="p-2.5 bg-[#FAF8F2] border-t border-[#EAE4D7] flex items-center gap-2">
+          <div className="bg-[#FAF8F2]/90 backdrop-blur-xl border-t border-black/5 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0">
             <input
               ref={mediaInputRef}
               type="file"
@@ -627,7 +627,7 @@ export const CirclesMessagesView = ({
             />
             <button
               onClick={() => mediaInputRef.current?.click()}
-              className="p-2 rounded-full bg-white border border-[#D4CEC0] text-[#4A584C] hover:border-[#1B4D2B] cursor-pointer shrink-0"
+              className="p-2.5 rounded-full bg-white border border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B] cursor-pointer shrink-0"
               title="Attach Photo or Video"
             >
               <ImagePlus className="w-4 h-4" />
@@ -640,17 +640,16 @@ export const CirclesMessagesView = ({
                 if (e.key === 'Enter') handleSend();
               }}
               placeholder={`Message ${activeCircle.name}...`}
-              className="flex-1 text-xs px-3.5 py-2 rounded-full bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"
+              className="flex-1 min-w-0 text-xs px-4 py-2.5 rounded-full bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
             />
             <button
               onClick={handleSend}
-              className="p-2 rounded-full bg-[#1B4D2B] text-white hover:bg-[#143B20] cursor-pointer shrink-0"
+              className="p-2.5 rounded-full bg-[#1B4D2B] text-white hover:bg-[#143B20] active:scale-95 transition cursor-pointer shrink-0"
               aria-label="Send"
             >
               <Send className="w-4 h-4" />
             </button>
           </div>
-        </div>
       </div>
     );
   }
