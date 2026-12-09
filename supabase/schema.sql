@@ -238,10 +238,10 @@ TO anon, authenticated;
 
 INSERT INTO public.app_releases (version_code, version_name, apk_url, release_notes)
 VALUES (
-  5,
-  '1.4',
+  6,
+  '2.0',
   'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk',
-  'v1.4: DM unsend/delete, timed one-time view photos, bottom nav DMs, personal Timeline with delete, and Reel comments & share.'
+  'Clan1 v2.0: Apple-inspired UI makeover, full-menu sidebar, DM unread badge, WhatsApp-style delete, timed one-time photos, force-update gate, and landscape support.'
 )
 ON CONFLICT (version_code) DO UPDATE SET
   version_name = EXCLUDED.version_name,

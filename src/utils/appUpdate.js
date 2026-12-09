@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 5;
-export const APP_VERSION_NAME = '1.4';
+export const APP_VERSION_CODE = 6;
+export const APP_VERSION_NAME = '2.0';
 
 const MANIFEST_ENDPOINTS = [
   'https://chrgwmucuvftopzymbdf.supabase.co/storage/v1/object/public/clan-media/version.json',
