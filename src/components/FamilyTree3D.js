@@ -170,10 +170,10 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
 }
 
 // Module-level GLB scene cache so switching tabs reloads in <0.1s
-let cachedTreeScene = null;
+const cachedTreeScenes = new Map();
 let cachedFlowerScene = null;
 
-export const FamilyTree3D = ({ people, currentUserId, fullPage = false, onSelectPerson, }) => {
+export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPath = '/models/clan1-tree.glb', onSelectPerson, }) => {
     const mountRef = useRef(null);
     const [autoRotate, setAutoRotate] = useState(true);
     const autoRotateRef = useRef(true);
@@ -1000,12 +1000,15 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, onSelect
             });
         }
 
-        if (cachedTreeScene) {
-            applyTreeModel(cachedTreeScene);
+        setIsLoaded(false);
+        setLoadProgress(0);
+        const cachedModel = cachedTreeScenes.get(modelPath);
+        if (cachedModel) {
+            applyTreeModel(cachedModel);
         }
         else {
-            loader.load('/models/clan1-tree.glb', (gltf) => {
-                cachedTreeScene = gltf.scene;
+            loader.load(modelPath, (gltf) => {
+                cachedTreeScenes.set(modelPath, gltf.scene);
                 applyTreeModel(gltf.scene);
             }, (xhr) => {
                 if (xhr.total > 0) {
@@ -1152,7 +1155,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, onSelect
             renderer.dispose();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [modelPath]);
 
     // Instantly re-render roots, hanging branches, twigs & leylines when `people` changes!
     useEffect(() => {

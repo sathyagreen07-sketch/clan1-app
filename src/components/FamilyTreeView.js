@@ -6,6 +6,7 @@ import { LivingBotanicalTree2D } from './LivingBotanicalTree2D';
 import { BlossomIcon, FruitSproutIcon, LeafAccentIcon, RootsIcon, TrunkTreeIcon, } from './BotanicalIcons';
 
 const FamilyTree3D = lazy(() => import('./FamilyTree3D').then((m) => ({ default: m.FamilyTree3D })));
+const FamilyTree3D2 = lazy(() => import('./FamilyTree3D2').then((m) => ({ default: m.FamilyTree3D2 })));
 
 export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAddMember, onLinkNodes, onNavigate, }) => {
     const [subTab, setSubTab] = useState('tree');
@@ -135,18 +136,24 @@ export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAd
         </div>
 
         {/* 2D vs 3D Apple Segmented Switcher */}
-        {subTab === 'tree' && (<div className="grid grid-cols-2 gap-1 bg-[#EAE5D9] p-1 rounded-2xl">
-            <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '2d'
+        {subTab === 'tree' && (<div className="grid grid-cols-3 gap-1 bg-[#EAE5D9] p-1 rounded-2xl">
+            <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '2d'
                 ? 'bg-white text-[#1B4D2B] shadow-xs'
                 : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
               <Layers className="w-3.5 h-3.5"/>
               <span>2D Mind Map</span>
             </button>
-            <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '3d'
+            <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '3d'
                 ? 'bg-white text-[#1B4D2B] shadow-xs'
                 : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
               <Box className="w-3.5 h-3.5"/>
               <span>3D Tree</span>
+            </button>
+            <button onClick={() => setDimensionMode('3d2')} className={`inline-flex items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '3d2'
+                ? 'bg-white text-[#1B4D2B] shadow-xs'
+                : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
+              <Box className="w-3.5 h-3.5"/>
+              <span>3D Tree 2</span>
             </button>
           </div>)}
 
@@ -188,6 +195,16 @@ export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAd
               </span>
             </div>}>
           <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={isFullPage} onSelectPerson={onSelectPerson}/>
+        </Suspense>)}
+
+      {/* 3D Tree 2 (Sterling Lineage GLB Model) */}
+      {subTab === 'tree' && dimensionMode === '3d2' && (<Suspense fallback={<div className="h-[460px] rounded-3xl border border-[#DFD8C8] bg-[#F5F2EA] flex flex-col items-center justify-center gap-2">
+              <Loader2 className="w-6 h-6 text-[#1B4D2B] animate-spin"/>
+              <span className="text-xs font-semibold text-[#1B2A1E]">
+                Preparing 3D Tree 2...
+              </span>
+            </div>}>
+          <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={isFullPage} onSelectPerson={onSelectPerson}/>
         </Suspense>)}
 
       {/* 2D Swipe Through Your Roots (Living Botanical Tree) */}
