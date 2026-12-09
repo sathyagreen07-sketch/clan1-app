@@ -8,7 +8,7 @@ export const HomeView = ({ currentUser, people, circles, posts = [], prompts, on
     const [answerDraft, setAnswerDraft] = useState('');
 
     const breakdown = getCountryBreakdown(people);
-    const latestPosts = posts.slice(0, 3);
+    const latestPosts = posts.filter((p) => p.authorId !== currentUser.id).slice(0, 3);
 
     const quickActions = [
         {

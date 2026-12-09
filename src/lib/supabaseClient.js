@@ -229,3 +229,37 @@ export async function deleteConnectionFromSupabase(connectionId) {
     await supabase.from('clan_connections').delete().eq('id', connectionId);
 }
 
+export async function fetchUserProfileFromSupabase(personId) {
+    if (!supabase || !personId)
+        return null;
+    const { data, error } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .eq('person_id', personId)
+        .maybeSingle();
+    if (error) {
+        console.warn('Supabase user_profiles fetch fallback:', error.message);
+        return null;
+    }
+    return data;
+}
+
+export async function syncUserProfileToSupabase(profile) {
+    if (!supabase || !profile?.person_id)
+        return { ok: true };
+    const { data: userData } = await supabase.auth.getUser();
+    const payload = {
+        ...profile,
+        auth_uid: userData?.user?.id ?? undefined,
+        updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase
+        .from('user_profiles')
+        .upsert(payload, { onConflict: 'person_id' });
+    if (error) {
+        console.warn('Supabase user_profiles upsert failed:', error.message);
+        return { ok: false, error: error.message };
+    }
+    return { ok: true };
+}
+

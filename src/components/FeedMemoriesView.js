@@ -81,11 +81,11 @@ export const FeedMemoriesView = ({
   const effectiveCircleId =
     myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
 
-  const visiblePosts = posts;
-  const reelPosts = posts.filter((p) =>
+  const visiblePosts = posts.filter((p) => p.authorId !== currentUserId);
+  const reelPosts = visiblePosts.filter((p) =>
     (p.mediaItems || []).some((m) => m.type === 'video')
   );
-  const mediaPosts = posts.filter((p) => (p.mediaItems || []).length > 0);
+  const mediaPosts = visiblePosts.filter((p) => (p.mediaItems || []).length > 0);
 
   const statusItems = React.useMemo(() => {
     const seenAuthors = new Set();

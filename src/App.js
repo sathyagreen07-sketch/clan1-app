@@ -11,6 +11,7 @@ import { FeedMemoriesView } from './components/FeedMemoriesView';
 import { NetworkView } from './components/NetworkView';
 import { EventsView } from './components/EventsView';
 import { SettingsView } from './components/SettingsView';
+import { ProfileView } from './components/ProfileView';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, } from './lib/supabaseClient';
@@ -1309,9 +1310,9 @@ export function App() {
             {appMode === 'production' && authUserEmail && (<button onClick={() => void signOutSupabase()} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#6D4C41] hover:border-[#6D4C41] cursor-pointer" title={`Signed in as ${authUserEmail} — Sign out`}>
                 <LogOut className="w-3.5 h-3.5"/>
               </button>)}
-            <button onClick={() => setSelectedPerson(currentUser)} className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] cursor-pointer">
+            <button onClick={() => { if (activeTab !== 'profile') { setPrevTab(activeTab); setActiveTab('profile'); } else { setActiveTab(prevTab || 'home'); } }} className={`flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border cursor-pointer transition ${activeTab === 'profile' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] hover:border-[#1B4D2B]'}`}>
               <Avatar person={currentUser} size="xs"/>
-              <span className="text-[11px] font-semibold text-[#1B2A1E]">
+              <span className={`text-[11px] font-semibold ${activeTab === 'profile' ? 'text-white' : 'text-[#1B2A1E]'}`}>
                 {currentUser.name.split(' ')[0]}
               </span>
             </button>
@@ -1421,6 +1422,7 @@ export function App() {
             {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
             {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onBack={() => setActiveTab(prevTab || 'home')}/>)}
+            {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')}/>)}
           </div>
         </main>
 
