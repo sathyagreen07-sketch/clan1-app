@@ -248,6 +248,24 @@ export async function deleteMessageFromSupabase(messageId) {
     await supabase.from('messages').delete().eq('id', messageId);
 }
 
+export async function fetchCircleMessagesFromSupabase(circleId) {
+    if (!supabase || !circleId)
+        return null;
+    const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('circleId', circleId)
+        .order('created_at', { ascending: true });
+    if (error || !data)
+        return null;
+    return await Promise.all(
+        data.map(async (m) => ({
+            ...m,
+            text: await decryptMessageText(m.text, m.circleId),
+        }))
+    );
+}
+
 export async function syncInvitationToSupabase(invitation) {
     if (!supabase || !invitation?.id)
         return;

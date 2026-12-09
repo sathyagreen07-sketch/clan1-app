@@ -16,7 +16,7 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -1812,6 +1812,29 @@ export function App() {
     const activeDmPartner = activeDmPartnerId
         ? registeredPeople.find((p) => p.id === activeDmPartnerId) ?? null
         : null;
+
+    // Auto-update open DM thread every 2.5s as a rock-solid fallback alongside Realtime
+    useEffect(() => {
+        if (appMode !== 'production' || !activeDmCircle?.id || !authUserEmail)
+            return;
+        const circleId = activeDmCircle.id;
+        let cancelled = false;
+        const refreshThread = async () => {
+            const fresh = await fetchCircleMessagesFromSupabase(circleId);
+            if (cancelled || !fresh)
+                return;
+            setMessages((prev) => {
+                const others = prev.filter((m) => m.circleId !== circleId);
+                return [...others, ...fresh];
+            });
+        };
+        void refreshThread();
+        const intervalId = setInterval(() => void refreshThread(), 2500);
+        return () => {
+            cancelled = true;
+            clearInterval(intervalId);
+        };
+    }, [appMode, activeDmCircle?.id, authUserEmail]);
 
     return (<div className="h-[100dvh] w-full bg-[#F6F3EB] flex flex-col overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         {/* Responsive Full-Screen Mobile & Landscape Shell */}
