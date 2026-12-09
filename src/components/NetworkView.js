@@ -3,7 +3,7 @@ import { Search, Globe2, GitFork, ArrowRight, MapPin, MessageCircle, UserPlus, C
 import { findConnectionPath, getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
-export const NetworkView = ({ people, currentUserId, connections, onSendConnectionRequest, onRespondConnectionRequest, onStartDirectMessage, onSelectPerson, onNavigate, }) => {
+export const NetworkView = ({ people, currentUserId, connections, onSendConnectionRequest, onRespondConnectionRequest, onStartDirectMessage, onSelectPerson, onViewTree, onNavigate, }) => {
     const [search, setSearch] = useState('');
     const [tagFilter, setTagFilter] = useState('All');
     const [fromId, setFromId] = useState(currentUserId);
@@ -145,11 +145,19 @@ export const NetworkView = ({ people, currentUserId, connections, onSendConnecti
                   </div>
                 </div>
 
-                <div className="w-full pt-1" onClick={(e) => e.stopPropagation()}>
-                  {isConnected ? (isVerifiedReady ? (<button onClick={() => onStartDirectMessage(person)} className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[11px] font-bold cursor-pointer hover:bg-[#143B20]" title="Open Apple-style DM">
+                <div className="w-full pt-1 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                  {isConnected ? (isVerifiedReady ? (<>
+                      <button onClick={() => onStartDirectMessage(person)} className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[11px] font-bold cursor-pointer hover:bg-[#143B20]" title="Open Apple-style DM">
                         <MessageCircle className="w-3.5 h-3.5"/>
                         <span>DM</span>
-                      </button>) : (<span className="w-full inline-block text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#E6EFE6] text-[#1B4D2B]">
+                      </button>
+                      {onViewTree && (
+                        <button onClick={() => onViewTree(person)} className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold cursor-pointer hover:bg-[#D5E6D6]" title="View their 3D tree (Read-Only)">
+                          <GitFork className="w-3.5 h-3.5"/>
+                          <span>Tree</span>
+                        </button>
+                      )}
+                    </>) : (<span className="w-full inline-block text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#E6EFE6] text-[#1B4D2B]">
                         Connected
                       </span>)) : isPendingOut ? (<span className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
                       <Clock className="w-3 h-3"/>

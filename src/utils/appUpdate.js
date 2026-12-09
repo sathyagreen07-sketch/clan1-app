@@ -5,8 +5,9 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 7;
-export const APP_VERSION_NAME = '2.1';
+export const APP_VERSION_CODE = 8;
+export const APP_VERSION_NAME = '2.2';
+export const APP_BUILD_STAMP = '2026-12-09T16:20:00+05:30';
 
 const MANIFEST_ENDPOINTS = [
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-releases/main/version.json',
@@ -16,7 +17,7 @@ const MANIFEST_ENDPOINTS = [
   ...(Capacitor.isNativePlatform() ? [] : ['/version.json']),
 ];
 const DEFAULT_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.1.0/clan1-v2.1.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.2.0/clan1-v2.2.apk';
 
 async function fetchJsonSmart(url) {
   try {
@@ -36,12 +37,15 @@ async function fetchJsonSmart(url) {
   throw new Error('Unreachable');
 }
 
-function buildResult(local, remoteCode, remoteName, apkUrl, releaseNotes) {
+function buildResult(local, remoteCode, remoteName, apkUrl, releaseNotes, remoteStamp = '') {
   const hasUpdate =
     remoteCode > local.versionCode ||
     (remoteCode === local.versionCode &&
       Boolean(remoteName) &&
-      remoteName !== local.versionName);
+      remoteName !== local.versionName) ||
+    (remoteCode >= local.versionCode &&
+      Boolean(remoteStamp) &&
+      remoteStamp !== APP_BUILD_STAMP);
 
   return {
     hasUpdate,
@@ -100,21 +104,8 @@ export async function checkForAppUpdate() {
           Number(data.version_code) || local.versionCode,
           String(data.version_name || local.versionName),
           data.apk_url || DEFAULT_APK_URL,
-          data.release_notes
-        );
-      }
-
-      // If Supabase is reachable but app_releases table isn't seeded yet, report up-to-date
-      const ping = await supabase
-        .from('people')
-        .select('id', { count: 'exact', head: true });
-      if (!ping.error) {
-        return buildResult(
-          local,
-          local.versionCode,
-          local.versionName,
-          DEFAULT_APK_URL,
-          ''
+          data.release_notes,
+          String(data.updated_at || '')
         );
       }
     } catch {
@@ -131,7 +122,8 @@ export async function checkForAppUpdate() {
           Number(data.versionCode) || 0,
           String(data.versionName || ''),
           data.apkUrl || DEFAULT_APK_URL,
-          data.releaseNotes
+          data.releaseNotes,
+          String(data.updatedAt || '')
         );
       }
     } catch {

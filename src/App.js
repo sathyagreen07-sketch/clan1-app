@@ -71,6 +71,7 @@ export function App() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [unreadDmCount, setUnreadDmCount] = useState(0);
     const authUserEmailRef = useRef(null);
+    const [viewingTreeOwner, setViewingTreeOwner] = useState(null);
     const [updateInfo, setUpdateInfo] = useState(null);
     const [updateDismissed, setUpdateDismissed] = useState(false);
     const [updateChecking, setUpdateChecking] = useState(false);
@@ -1379,6 +1380,9 @@ export function App() {
     };
 
     const handleUpdatePerson = (updated) => {
+        if (updated.id !== currentUser.id && !(updated.isPlaceholder && updated.ownerUserId === currentUser.id)) {
+            return;
+        }
         setPeople((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setSelectedPerson((prev) => (prev && prev.id === updated.id ? updated : prev));
         if (appMode === 'production')
@@ -1386,6 +1390,11 @@ export function App() {
     };
 
     const handleRemovePerson = (personId) => {
+        if (personId === currentUser.id)
+            return;
+        const target = people.find((p) => p.id === personId);
+        if (target && !target.isPlaceholder)
+            return;
         setPeople((prev) => prev.filter((p) => p.id !== personId));
         setCircles((prev) => prev.map((c) => {
             if (!c.memberIds.includes(personId))
@@ -2090,13 +2099,26 @@ export function App() {
                 <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
                     <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
                         {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab} />)}
+                        {activeTab === 'tree' && (
+                          <FamilyTreeView
+                            people={viewingTreeOwner
+                              ? people.filter((p) => p.id === viewingTreeOwner.id || p.ownerUserId === viewingTreeOwner.id)
+                              : treePeople}
+                            currentUserId={viewingTreeOwner ? viewingTreeOwner.id : currentUser.id}
+                            readOnlyOwner={viewingTreeOwner}
+                            onExitReadOnly={() => setViewingTreeOwner(null)}
+                            onSelectPerson={setSelectedPerson}
+                            onOpenAddMember={() => setIsAddMemberOpen(true)}
+                            onLinkNodes={handleLinkNodes}
+                            onNavigate={setActiveTab}
+                          />
+                        )}
                         {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)} />)}
-                        {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingTreeOwner(p); setActiveTab('tree'); }} />)}
                         {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} />)}
                         {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
                         {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onDeletePost={handleDeletePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab} />)}
+                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingTreeOwner(p); setActiveTab('tree'); }} onNavigate={setActiveTab} />)}
                         {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
                         {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}
                     </div>
@@ -2136,7 +2158,7 @@ export function App() {
         {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} />)}
 
         {/* Modals */}
-        <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson} />
+        <PersonProfileModal person={selectedPerson} people={viewingTreeOwner ? people.filter((p) => p.id === viewingTreeOwner.id || p.ownerUserId === viewingTreeOwner.id) : treePeople} events={events} currentUserId={currentUser.id} readOnly={Boolean(viewingTreeOwner)} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson} onViewTree={(p) => { setViewingTreeOwner(p); setActiveTab('tree'); }} />
         <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation} />
         <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent} />
         <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)} />

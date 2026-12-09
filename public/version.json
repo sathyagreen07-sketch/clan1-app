@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "2.1",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.1.0/clan1-v2.1.apk",
-  "releaseNotes": "Clan1 v2.1: Automatic update check & download on open, brighter highlightable 3D tree icons, seasonal 3D leaves, and 3D Tree 2.",
-  "updatedAt": "2026-12-09T15:52:00+05:30"
+  "versionCode": 8,
+  "versionName": "2.2",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.2.0/clan1-v2.2.apk",
+  "releaseNotes": "Clan1 v2.2: Own-profile-only editing, prebuilt 3D Tree 2 hanging signs, per-person Timeline, Read-Only Others 3D Tree, and strict in-app auto-updater.",
+  "updatedAt": "2026-12-09T16:20:00+05:30"
 }

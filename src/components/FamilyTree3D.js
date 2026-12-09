@@ -538,6 +538,12 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             });
         };
 
+        if (prebuiltSlotsRef.current.length > 0) {
+            prebuiltSlotsRef.current.forEach((slot, slotIdx) => {
+                slot.obj.visible = slotIdx < targetNodes.length;
+            });
+        }
+
         targetNodes.forEach(({ person, tier, angle, yRatio, fallbackRadius }, idx) => {
             const dirX = Math.sin(angle);
             const dirZ = Math.cos(angle);
@@ -547,9 +553,16 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const prebuiltSlots = prebuiltSlotsRef.current;
 
             if (prebuiltSlots.length > 0) {
-                // Use prebuilt 3D placeholder medallion slots inside the GLB without creating new branches
+                // Place directly on the prebuilt hanging signs inside the GLB without creating new branches
                 if (idx < prebuiltSlots.length) {
-                    tipPos = prebuiltSlots[idx].clone();
+                    const slot = prebuiltSlots[idx];
+                    tipPos = slot.center.clone();
+                    slot.obj.traverse((child) => {
+                        if (child.isMesh) {
+                            clickableTargetsRef.current.push(child);
+                            objToPersonRef.current.set(child, person);
+                        }
+                    });
                 }
                 else {
                     const extraIdx = idx - prebuiltSlots.length;
@@ -973,17 +986,17 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             scene.add(model);
             model.updateMatrixWorld(true);
 
-            // Extract prebuilt medallion placeholder slots if present (e.g. clan1-tree-2.glb)
+            // Keep prebuilt hanging signs visible and map each slot object so we attach user icons onto them
             const medallionGroup = model.getObjectByName('family_medallions');
             if (medallionGroup && medallionGroup.children.length > 0) {
+                medallionGroup.visible = true;
                 const slots = medallionGroup.children.map((slotObj) => {
                     const b = new THREE.Box3().setFromObject(slotObj);
                     const c = new THREE.Vector3();
                     b.getCenter(c);
-                    return c;
-                }).sort((a, b) => a.y - b.y);
+                    return { center: c, obj: slotObj };
+                }).sort((a, b) => a.center.y - b.center.y);
                 prebuiltSlotsRef.current = slots;
-                medallionGroup.visible = false;
             }
             else {
                 prebuiltSlotsRef.current = [];

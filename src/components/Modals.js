@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, MapPin, Briefcase, Heart, EyeOff, Eye, Calendar, Users, ImagePlus, Video, Pencil, Trash2, CheckCircle2, } from 'lucide-react';
 import { Avatar } from './Avatar';
 
-export const PersonProfileModal = ({ person, people, events, currentUserId, onClose, onToggleMute, onSelectPerson, onUpdatePerson, onRemovePerson, }) => {
+export const PersonProfileModal = ({ person, people, events, currentUserId, readOnly = false, onClose, onToggleMute, onSelectPerson, onUpdatePerson, onRemovePerson, onViewTree, }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(false);
     const [draft, setDraft] = useState(null);
@@ -22,6 +22,8 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, onCl
     const parents = people.filter((p) => person.parentIds.includes(p.id));
     const children = people.filter((p) => p.parentIds.includes(person.id));
     const isSelf = person.id === currentUserId;
+    const canEditProfile = !readOnly && isSelf;
+    const canRemovePlaceholder = !readOnly && !isSelf && Boolean(person.isPlaceholder);
 
     const handleSaveEdit = (e) => {
         e.preventDefault();
@@ -63,11 +65,26 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, onCl
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <button onClick={() => setIsEditing((v) => !v)} aria-label="Edit member" className={`p-1.5 rounded-full border cursor-pointer ${isEditing
-            ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-            : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Edit member">
-              <Pencil className="w-4 h-4"/>
-            </button>
+            {onViewTree && !isSelf && !person.isPlaceholder && (
+              <button
+                type="button"
+                onClick={() => {
+                  onViewTree(person);
+                  onClose();
+                }}
+                className="px-2.5 py-1.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-semibold hover:bg-[#D5E6D6] cursor-pointer"
+                title="View their 3D family tree (Read-Only)"
+              >
+                View 3D Tree
+              </button>
+            )}
+            {canEditProfile && (
+              <button onClick={() => setIsEditing((v) => !v)} aria-label="Edit my profile" className={`p-1.5 rounded-full border cursor-pointer ${isEditing
+              ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+              : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Edit my profile">
+                <Pencil className="w-4 h-4"/>
+              </button>
+            )}
             <button onClick={onClose} aria-label="Close modal" className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C] hover:bg-[#EFEBE2] cursor-pointer">
               <X className="w-4 h-4"/>
             </button>
@@ -281,34 +298,36 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, onCl
             </div>
           </>)}
 
-        {/* Privacy Mute + Remove Member */}
-        <div className="pt-2 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2">
-          <button onClick={() => onToggleMute(person.id)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${person.isNonCordialMuted
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-[#EFEBE2] text-[#4A584C] hover:bg-[#E5DFD2]'}`}>
-            {person.isNonCordialMuted ? (<>
-                <Eye className="w-3.5 h-3.5"/> Unmute
-              </>) : (<>
-                <EyeOff className="w-3.5 h-3.5"/> Mute
-              </>)}
-          </button>
+        {/* Privacy Mute + Remove Placeholder (hidden in read-only mode) */}
+        {!readOnly && (
+          <div className="pt-2 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2">
+            <button onClick={() => onToggleMute(person.id)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${person.isNonCordialMuted
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-[#EFEBE2] text-[#4A584C] hover:bg-[#E5DFD2]'}`}>
+              {person.isNonCordialMuted ? (<>
+                  <Eye className="w-3.5 h-3.5"/> Unmute
+                </>) : (<>
+                  <EyeOff className="w-3.5 h-3.5"/> Mute
+                </>)}
+            </button>
 
-          {!isSelf &&
-            (confirmRemove ? (<div className="flex items-center gap-1.5">
-                <button onClick={() => {
-                    onRemovePerson(person.id);
-                    onClose();
-                }} className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">
-                  Confirm Remove
-                </button>
-                <button onClick={() => setConfirmRemove(false)} className="px-2.5 py-1.5 rounded-xl bg-[#EFEBE2] text-[#4A584C] text-xs font-semibold cursor-pointer">
-                  Cancel
-                </button>
-              </div>) : (<button onClick={() => setConfirmRemove(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer">
-                <Trash2 className="w-3.5 h-3.5"/>
-                <span>Remove Member</span>
-              </button>))}
-        </div>
+            {canRemovePlaceholder &&
+              (confirmRemove ? (<div className="flex items-center gap-1.5">
+                  <button onClick={() => {
+                      onRemovePerson(person.id);
+                      onClose();
+                  }} className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">
+                    Confirm Remove
+                  </button>
+                  <button onClick={() => setConfirmRemove(false)} className="px-2.5 py-1.5 rounded-xl bg-[#EFEBE2] text-[#4A584C] text-xs font-semibold cursor-pointer">
+                    Cancel
+                  </button>
+                </div>) : (<button onClick={() => setConfirmRemove(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer">
+                  <Trash2 className="w-3.5 h-3.5"/>
+                  <span>Remove Placeholder</span>
+                </button>))}
+          </div>
+        )}
       </div>
     </div>);
 };

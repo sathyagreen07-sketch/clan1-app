@@ -8,9 +8,9 @@ import { BlossomIcon, FruitSproutIcon, LeafAccentIcon, RootsIcon, TrunkTreeIcon,
 const FamilyTree3D = lazy(() => import('./FamilyTree3D').then((m) => ({ default: m.FamilyTree3D })));
 const FamilyTree3D2 = lazy(() => import('./FamilyTree3D2').then((m) => ({ default: m.FamilyTree3D2 })));
 
-export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAddMember, onLinkNodes, onNavigate, }) => {
+export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, onExitReadOnly, onSelectPerson, onOpenAddMember, onLinkNodes, onNavigate, }) => {
     const [subTab, setSubTab] = useState('tree');
-    const [dimensionMode, setDimensionMode] = useState('2d');
+    const [dimensionMode, setDimensionMode] = useState(readOnlyOwner ? '3d' : '2d');
     const [zoom, setZoom] = useState(1);
     const [showMuted, setShowMuted] = useState(false);
     const [showBlended, setShowBlended] = useState(true);
@@ -77,12 +77,32 @@ export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAd
                 : 'bg-white border-[#E5E0D5] text-[#5C6B5E] hover:border-[#1B4D2B]'}`} title="How the Clan1 tree works">
                 <HelpCircle className="w-4 h-4"/>
               </button>)}
-            <button onClick={onOpenAddMember} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] active:scale-95 transition cursor-pointer focus:outline-none">
-              <UserPlus className="w-3.5 h-3.5"/>
-              <span>Add</span>
-            </button>
+            {!readOnlyOwner && (
+              <button onClick={onOpenAddMember} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] active:scale-95 transition cursor-pointer focus:outline-none">
+                <UserPlus className="w-3.5 h-3.5"/>
+                <span>Add</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {/* Read-Only Banner when viewing another user's 3D tree */}
+        {readOnlyOwner && (
+          <div className="rounded-2xl bg-[#E6EFE6] border border-[#CFE0D0] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#1B4D2B] truncate">
+              Viewing {readOnlyOwner.name}&apos;s 3D Tree (Read-Only)
+            </span>
+            {onExitReadOnly && (
+              <button
+                type="button"
+                onClick={onExitReadOnly}
+                className="px-2.5 py-1 rounded-full bg-white text-[#1B4D2B] text-[11px] font-bold border border-[#CFE0D0] cursor-pointer shrink-0"
+              >
+                My Tree
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Interactive Tree Helper (PDF Rules Guide) */}
         {showHelper && (<div className="rounded-2xl bg-white border border-[#CFE0D0] p-3 text-xs space-y-1.5 shadow-xs">

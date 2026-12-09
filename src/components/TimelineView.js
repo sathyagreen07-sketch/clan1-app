@@ -50,19 +50,18 @@ const CATEGORY_META = {
     },
 };
 
-export const TimelineView = ({ events, people, currentUserId, onOpenAddEvent, onAddEnrichment, onDeleteEvent, onSelectPerson, }) => {
-    const [filterPersonId, setFilterPersonId] = useState('all');
+export const TimelineView = ({ events, people, currentUserId, onOpenAddEvent, onAddEnrichment, onDeleteEvent, onSelectPerson, onViewTree, }) => {
+    const [filterPersonId, setFilterPersonId] = useState(currentUserId || 'all');
     const [filterCategory, setFilterCategory] = useState('all');
     const [expandedId, setExpandedId] = useState(null);
     const [enrichDrafts, setEnrichDrafts] = useState({});
     const [playingAudioId, setPlayingAudioId] = useState(null);
 
-    const personalEvents = events.filter(
-        (ev) => !currentUserId || (ev.peopleIds || []).includes(currentUserId)
-    );
+    const activePersonId = filterPersonId === 'all' ? currentUserId : filterPersonId;
+    const activeTimelinePerson = people.find((p) => p.id === activePersonId);
 
-    const sortedEvents = [...personalEvents]
-        .filter((ev) => filterPersonId === 'all' || ev.peopleIds.includes(filterPersonId))
+    const sortedEvents = [...events]
+        .filter((ev) => !activePersonId || (ev.peopleIds || []).includes(activePersonId))
         .filter((ev) => filterCategory === 'all' || ev.category === filterCategory)
         .sort((a, b) => b.year - a.year || b.date.localeCompare(a.date));
 
@@ -73,24 +72,38 @@ export const TimelineView = ({ events, people, currentUserId, onOpenAddEvent, on
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
-            My Timeline
+            {activePersonId === currentUserId
+              ? 'My Timeline'
+              : `${activeTimelinePerson?.name || 'Member'}'s Timeline`}
           </h1>
           <p className="text-[11px] text-[#5C6B5E]">
-            Your personal milestones, memories &amp; life growth story.
+            {activePersonId === currentUserId
+              ? 'Your personal milestones, memories & life growth story.'
+              : `Viewing ${activeTimelinePerson?.name || 'member'}'s individual timeline.`}
           </p>
         </div>
-        <button onClick={onOpenAddEvent} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] cursor-pointer shrink-0">
-          <Plus className="w-3.5 h-3.5"/>
-          <span>Add Event</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onViewTree && activeTimelinePerson && activeTimelinePerson.id !== currentUserId && !activeTimelinePerson.isPlaceholder && (
+            <button
+              type="button"
+              onClick={() => onViewTree(activeTimelinePerson)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E6EFE6] text-[#1B4D2B] text-xs font-semibold cursor-pointer hover:bg-[#D5E6D6]"
+            >
+              View 3D Tree
+            </button>
+          )}
+          <button onClick={onOpenAddEvent} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] cursor-pointer">
+            <Plus className="w-3.5 h-3.5"/>
+            <span>Add Event</span>
+          </button>
+        </div>
       </div>
 
       {/* Clean Filter Bar */}
       <div className="flex flex-wrap items-center gap-2">
-        <select value={filterPersonId} onChange={(e) => setFilterPersonId(e.target.value)} className="text-xs px-2.5 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-[#1B2A1E] focus:outline-none focus:border-[#1B4D2B]">
-          <option value="all">All Family Members</option>
+        <select value={activePersonId || ''} onChange={(e) => setFilterPersonId(e.target.value)} className="text-xs px-2.5 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-[#1B2A1E] focus:outline-none focus:border-[#1B4D2B]">
           {people.map((p) => (<option key={p.id} value={p.id}>
-              {p.name}
+              {p.id === currentUserId ? `${p.name} (You)` : p.name}
             </option>))}
         </select>
 
