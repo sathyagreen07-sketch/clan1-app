@@ -362,3 +362,8 @@ BEGIN
   ALTER PUBLICATION supabase_realtime ADD TABLE public.clan_connections;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.app_releases;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

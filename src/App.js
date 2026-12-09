@@ -751,6 +751,10 @@ export function App() {
                         setConnections(d.connections);
                 });
             })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'app_releases' }, () => {
+                if (isNativeApp)
+                    void runUpdateCheck(false);
+            })
             .subscribe();
         realtimeChannelRef.current = channel ?? null;
 
