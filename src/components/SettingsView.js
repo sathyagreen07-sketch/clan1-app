@@ -9,6 +9,7 @@ import {
   Lock,
   LogOut,
   Palette,
+  RefreshCw,
   Shield,
   Sparkles,
   Type,
@@ -35,6 +36,10 @@ export const SettingsView = ({
   onChangeDefaultPrivacy,
   authUserEmail,
   appMode,
+  appVersion,
+  updateChecking,
+  updateStatusMsg,
+  onCheckUpdate,
   onSignOut,
   onExportData,
   onOpenLegal,
@@ -331,6 +336,29 @@ export const SettingsView = ({
             <span>Terms &amp; Conditions</span>
           </button>
         </div>
+      </section>
+
+      {/* App Version & Updates */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#1B2A1E]">
+            Clan1 App {appVersion || 'v1.2'}
+          </div>
+          <div className="text-[10px] text-[#5C6B5E] mt-0.5">
+            {updateStatusMsg || 'Automatic in-app APK update alerts enabled'}
+          </div>
+        </div>
+        {onCheckUpdate && (
+          <button
+            type="button"
+            disabled={updateChecking}
+            onClick={onCheckUpdate}
+            className="px-3 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] text-[#1B2A1E] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60 transition"
+          >
+            <RefreshCw className={`w-3 h-3 text-[#1B4D2B] ${updateChecking ? 'animate-spin' : ''}`} />
+            <span>{updateChecking ? 'Checking...' : 'Check Updates'}</span>
+          </button>
+        )}
       </section>
 
       {/* Account Summary */}

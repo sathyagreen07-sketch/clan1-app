@@ -16,10 +16,11 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone } from 'lucide-react';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { APP_VERSION_CODE, APP_VERSION_NAME, checkForAppUpdate, openApkUpdateDownload } from './utils/appUpdate';
 
 const APP_THEMES = [
     { id: 'botanical', name: 'Warm Botanical', desc: 'Ivory parchment & forest green', bg: '#F6F3EB', accent: '#1B4D2B' },
@@ -64,6 +65,10 @@ export function App() {
     const [onboardingWebsite, setOnboardingWebsite] = useState('');
     const [acceptedLegal, setAcceptedLegal] = useState(true);
     const [legalModalTab, setLegalModalTab] = useState(null);
+    const [updateInfo, setUpdateInfo] = useState(null);
+    const [updateDismissed, setUpdateDismissed] = useState(false);
+    const [updateChecking, setUpdateChecking] = useState(false);
+    const [updateStatusMsg, setUpdateStatusMsg] = useState('');
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -120,6 +125,46 @@ export function App() {
         }
         catch { }
     }, [appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
+
+    // Check for APK updates on launch & resume across all installed APK devices
+    const runUpdateCheck = async (manual = false) => {
+        if (manual) {
+            setUpdateChecking(true);
+            setUpdateStatusMsg('');
+        }
+        try {
+            const res = await checkForAppUpdate();
+            if (res.hasUpdate) {
+                setUpdateInfo(res);
+                setUpdateDismissed(false);
+                if (manual) {
+                    setUpdateStatusMsg(`Update v${res.remoteVersion} available!`);
+                }
+            } else if (manual) {
+                setUpdateStatusMsg(
+                    res.error
+                        ? 'Unable to reach update server. Check connection.'
+                        : `You're on the latest version (v${res.localVersion}).`
+                );
+            }
+        } finally {
+            if (manual)
+                setUpdateChecking(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!isNativeApp)
+            return;
+        void runUpdateCheck(false);
+        const listener = CapApp.addListener('appStateChange', ({ isActive }) => {
+            if (isActive)
+                void runUpdateCheck(false);
+        });
+        return () => {
+            void listener.then((h) => h.remove());
+        };
+    }, [isNativeApp]);
 
     // Native Android Deep-Link Callback (closes Chrome Custom Tab and returns to APK!)
     useEffect(() => {
@@ -1364,6 +1409,44 @@ export function App() {
           </div>
         </header>
 
+        {/* In-App APK Update Notification (shown on all installed APK devices when a newer build exists) */}
+        {updateInfo?.hasUpdate && !updateDismissed && (
+          <div className="mx-3 mt-2.5 p-3 rounded-2xl bg-[#1B4D2B] text-white shadow-lg flex items-center justify-between gap-3 shrink-0 animate-fade-in">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-[#C6E8CB]"/>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold leading-tight truncate">
+                  Clan1 v{updateInfo.remoteVersion} Update Available
+                </div>
+                <div className="text-[10px] text-white/80 leading-snug line-clamp-2 mt-0.5">
+                  {updateInfo.releaseNotes}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void openApkUpdateDownload(updateInfo.apkUrl)}
+                className="px-3 py-1.5 rounded-full bg-white text-[#1B4D2B] text-[11px] font-bold shadow-sm hover:bg-[#FAF8F2] active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
+              >
+                <Download className="w-3 h-3"/>
+                <span>Update</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setUpdateDismissed(true)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 cursor-pointer transition"
+                aria-label="Dismiss update notification"
+                title="Later"
+              >
+                <X className="w-3.5 h-3.5"/>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Production Auth Gate: Google OAuth Only */}
         {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
             <div className="w-16 h-16 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-sm">
@@ -1551,7 +1634,7 @@ export function App() {
             {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline}/>)}
             {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
-            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')}/>)}
+            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')}/>)}
             {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')}/>)}
           </div>
         </main>
