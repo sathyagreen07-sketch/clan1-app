@@ -56,6 +56,7 @@ export const FamilyTree3D2 = ({
   people,
   currentUserId,
   fullPage = false,
+  active = true,
   onSelectPerson,
 }) => {
   const mountRef = useRef(null);
@@ -115,6 +116,13 @@ export const FamilyTree3D2 = ({
     }
   }, [familyData]);
 
+  useEffect(() => {
+    sceneRef.current?.setPaused(!active);
+    if (active) {
+      sceneRef.current?.resize();
+    }
+  }, [active]);
+
   const handleAtmosphere = (preset) => {
     setAtmosphere(preset);
     sceneRef.current?.setAtmosphere(preset);
@@ -140,7 +148,7 @@ export const FamilyTree3D2 = ({
           Oak 3D
         </span>
         {[
-          ['full-oak', 'Full Oak'],
+          ['full-oak', 'Auto Fit'],
           ['roots-trunk', 'Roots'],
           ['canopy', 'Canopy'],
         ].map(([key, label]) => (

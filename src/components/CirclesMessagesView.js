@@ -52,7 +52,7 @@ export const CirclesMessagesView = ({
   onOpenCircleTree,
 }) => {
   const myCircles = circles.filter(
-    (c) => c.memberIds.includes(currentUserId) || c.memberIds.length === 0
+    (c) => !c.isDirectMessage && (c.memberIds.includes(currentUserId) || c.memberIds.length === 0)
   );
 
   const [filterTab, setFilterTab] = useState('all');
@@ -779,47 +779,6 @@ export const CirclesMessagesView = ({
           className="w-full text-xs pl-9 pr-4 py-2.5 rounded-2xl bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
         />
       </div>
-
-      {/* Direct Messages Horizontal Strip */}
-      {connectedVerifiedPeople.length > 0 && (
-        <div className="space-y-2">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B5E] flex items-center gap-1">
-            <MessageCircle className="w-3 h-3 text-[#1B4D2B]" />
-            <span>Direct Messages</span>
-          </div>
-          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
-            {connectedVerifiedPeople.map((person) => (
-              <button
-                key={person.id}
-                onClick={() => onStartDirectMessage?.(person)}
-                className="flex flex-col items-center gap-1 px-2.5 py-2 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B]/50 shrink-0 cursor-pointer focus:outline-none transition shadow-2xs"
-              >
-                <Avatar person={person} size="md" />
-                <span className="text-[11px] font-bold text-[#1B2A1E] max-w-[72px] truncate">
-                  {person.name.split(' ')[0]}
-                </span>
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectPerson?.(person);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.stopPropagation();
-                      onSelectPerson?.(person);
-                    }
-                  }}
-                  className="text-[9px] text-[#1B4D2B] font-semibold hover:underline max-w-[72px] truncate"
-                >
-                  @{person.username}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* iOS Segmented Control */}
       <div className="grid grid-cols-3 gap-1 bg-[#EAE5D9] p-1 rounded-2xl">

@@ -15,18 +15,19 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--app-bg, #F6F3EB);
-    color: var(--app-text, #1B2A1E);
+    background-color: var(--app-bg, #F5F2EA);
+    background-image: radial-gradient(circle at 18% 0%, rgba(27, 77, 43, 0.045), transparent 48%), radial-gradient(circle at 85% 100%, rgba(244, 162, 97, 0.05), transparent 42%);
+    color: var(--app-text, #162419);
     transition: background-color 220ms ease, color 220ms ease;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
   }
 
   :root[data-theme='botanical'] {
-    --app-bg: #F6F3EB;
-    --app-surface: #FAF8F2;
-    --app-text: #1B2A1E;
-    --app-accent: #1B4D2B;
+    --app-bg: #F5F2EA;
+    --app-surface: #FFFFFF;
+    --app-text: #162419;
+    --app-accent: #154726;
   }
   :root[data-theme='midnight'] {
     --app-bg: #0E1511;
@@ -189,11 +190,11 @@
 
 /* Apple-inspired frosted glass floating dock */
 .apple-glass-nav {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 10px 30px -6px rgba(27, 42, 30, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(21, 71, 38, 0.1);
+  box-shadow: 0 12px 32px -8px rgba(22, 36, 25, 0.14), 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 :root[data-theme='midnight'] .apple-glass-nav {

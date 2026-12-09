@@ -554,6 +554,10 @@ export function buildOakLayout(graph) {
       }
     }
   }
+  // Keep every hanging sign + nameplate safely above ground (y = 0)
+  for (const m of medallions) {
+    m.hangPosition.y = Math.max(1.38, m.hangPosition.y);
+  }
 
   // Step 9: Supplemental dome crown clusters for lush English Oak silhouette
   let maxRadius = 4.5;

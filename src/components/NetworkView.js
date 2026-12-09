@@ -237,21 +237,29 @@ export const NetworkView = ({ people, currentUserId, connections, onSendConnecti
             })}
         </div>)}
 
-      {/* User Directory & Username Connection Actions */}
+      {/* User Directory & Username Connection Actions (Search-gated for scale) */}
       <div className="space-y-2">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B5E]">
-          {q ? `Search Results (${filtered.length})` : `Verified Family & Network (${filtered.length})`}
+          {q.length >= 2 ? `Search Results (${filtered.length})` : 'Find People by @username'}
         </div>
 
-        {filtered.length === 0 ? (<div className="rounded-2xl bg-white border border-[#E5E0D5] p-5 text-center space-y-1">
+        {q.length < 2 ? (<div className="rounded-2xl bg-white border border-[#E5E0D5] p-5 text-center space-y-1.5">
+            <Search className="w-6 h-6 text-[#1B4D2B]/70 mx-auto" />
             <div className="text-xs font-bold text-[#1B2A1E]">
-              {q ? `No user found matching "${search}"` : 'No other registered members yet'}
+              Search to discover &amp; connect
+            </div>
+            <p className="text-[11px] text-[#5C6B5E]">
+              Enter at least 2 characters of a <span className="font-semibold text-[#1B4D2B]">@username</span>, name, or phone number to find someone. Your existing connections are in the <span className="font-semibold text-[#1B4D2B]">Connected</span> tab.
+            </p>
+          </div>) : filtered.length === 0 ? (<div className="rounded-2xl bg-white border border-[#E5E0D5] p-5 text-center space-y-1">
+            <div className="text-xs font-bold text-[#1B2A1E]">
+              No user found matching &quot;{search}&quot;
             </div>
             <p className="text-[11px] text-[#5C6B5E]">
               Ask family members to sign in with Google and set their @username so you can search &amp; connect here.
             </p>
           </div>) : (<div className="grid grid-cols-2 gap-2.5">
-            {filtered.map((person) => {
+            {filtered.slice(0, 30).map((person) => {
             const conn = getConnectionState(person.id);
             const isConnected = conn?.status === 'accepted';
             const isPendingOut = conn?.status === 'pending' && conn.fromUserId === currentUserId;

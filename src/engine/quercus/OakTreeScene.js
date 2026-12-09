@@ -162,7 +162,9 @@ export class OakTreeScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2)
+    );
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -407,6 +409,9 @@ export class OakTreeScene {
       this.selectedMemberId = null;
     }
     this.applyHighlight();
+    if (!preserveSelection) {
+      this.setCameraPreset('full-oak', true);
+    }
   }
 
    selectMember(memberId, flyTo = true) {
@@ -765,9 +770,21 @@ export class OakTreeScene {
     this.frameId = window.setTimeout(poll, 5);
   }
 
+  paused = false;
+
+  setPaused(nextPaused) {
+    const wasPaused = this.paused;
+    this.paused = Boolean(nextPaused);
+    if (wasPaused && !this.paused && !this.disposed) {
+      this.clock.getDelta();
+      this.startLoop();
+    }
+  }
+
    startLoop() {
+    cancelAnimationFrame(this.frameId);
     const tick = () => {
-      if (this.disposed) return;
+      if (this.disposed || this.paused) return;
 
       const delta = Math.min(0.05, this.clock.getDelta());
       const elapsed = this.clock.getElapsedTime();

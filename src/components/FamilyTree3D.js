@@ -340,8 +340,10 @@ function createHangingSignMedallion(person, isCurrentUser, tier) {
 const cachedTreeScenes = new Map();
 let cachedFlowerScene = null;
 
-export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircleTree = false, modelPath = '/models/clan1-tree.glb', onSelectPerson, }) => {
+export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active = true, isCircleTree = false, modelPath = '/models/clan1-tree.glb', onSelectPerson, }) => {
     const mountRef = useRef(null);
+    const activeRef = useRef(active);
+    const resumeAnimRef = useRef(null);
     const [autoRotate, setAutoRotate] = useState(true);
     const autoRotateRef = useRef(true);
     const [tierFilter, setTierFilter] = useState('all');
@@ -777,11 +779,11 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
                 }
             }
             else if (tier === 'root' || tier === 'elder') {
-                // Place EVERY Root user uniformly at the outermost END of the .glb tree's spreading roots!
-                const rootEndY = 0.17;
-                tipPos = new THREE.Vector3(dirX * 1.55, rootEndY, dirZ * 1.55);
+                // Place EVERY Root user cleanly above ground around the spreading roots!
+                const rootEndY = 0.74;
+                tipPos = new THREE.Vector3(dirX * 1.65, rootEndY, dirZ * 1.65);
                 if (treeMeshes.length > 0) {
-                    const origin = new THREE.Vector3(dirX * 4.5, rootEndY, dirZ * 4.5);
+                    const origin = new THREE.Vector3(dirX * 4.5, 0.25, dirZ * 4.5);
                     const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
                     surfaceRaycaster.set(origin, direction);
                     const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
@@ -789,7 +791,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
                         const hit = hits[0].point.clone();
                         const radialDist = Math.hypot(hit.x, hit.z);
                         if (radialDist >= 1.38) {
-                            tipPos = hit;
+                            tipPos.set(hit.x, Math.max(0.74, hit.y + 0.52), hit.z);
                         }
                     }
                 }
@@ -1069,7 +1071,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1395,6 +1397,10 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
         let animId = 0;
         const clock = new THREE.Clock();
         const animate = () => {
+            if (!activeRef.current) {
+                animId = 0;
+                return;
+            }
             animId = requestAnimationFrame(animate);
             const t = clock.getElapsedTime();
 
@@ -1444,7 +1450,15 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
             controls.update();
             renderer.render(scene, camera);
         };
-        animate();
+        resumeAnimRef.current = () => {
+            if (activeRef.current && !animId) {
+                clock.getDelta();
+                animate();
+            }
+        };
+        if (activeRef.current) {
+            animate();
+        }
 
         return () => {
             cancelAnimationFrame(animId);
@@ -1477,20 +1491,51 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modelPath]);
 
+    const handleResetCamera = useCallback(() => {
+        if (!cameraRef.current || !controlsRef.current) return;
+        const cam = cameraRef.current;
+        const nodes = nodeVisualsRef.current;
+        const aspect = Math.max(0.55, cam.aspect || 1);
+        const fovRad = THREE.MathUtils.degToRad(cam.fov || 40);
+        const halfV = Math.tan(fovRad * 0.5);
+        const halfH = halfV * aspect;
+
+        let maxR = isCircleTree ? 3.2 : 2.5;
+        let minY = 0.5;
+        let maxY = treeHeightRef.current || 6.5;
+        if (nodes.length > 0) {
+            nodes.forEach((n) => {
+                const p = n.sprite.position;
+                maxR = Math.max(maxR, Math.hypot(p.x, p.z) + 0.9);
+                minY = Math.min(minY, p.y - 0.6);
+                maxY = Math.max(maxY, p.y + 0.9);
+            });
+        }
+        const midY = (minY + maxY) * 0.5;
+        const spanY = Math.max(3.8, maxY - minY);
+        const distV = (spanY * 0.58) / halfV;
+        const distH = (maxR * 1.15) / halfH;
+        const fitDist = Math.min(21, Math.max(10.5, distV, distH));
+        cam.position.set(0, midY + 1.1, fitDist);
+        controlsRef.current.target.set(0, midY, 0);
+        controlsRef.current.update();
+    }, [isCircleTree]);
+
+    useEffect(() => {
+        activeRef.current = active;
+        if (active) {
+            resumeAnimRef.current?.();
+            window.dispatchEvent(new Event('resize'));
+        }
+    }, [active]);
+
     // Instantly re-render roots, hanging branches, twigs & leylines when `people` changes!
     useEffect(() => {
         if (isLoaded) {
             rebuildTreeMembers();
+            handleResetCamera();
         }
-    }, [people, isLoaded, rebuildTreeMembers]);
-
-    const handleResetCamera = () => {
-        if (cameraRef.current && controlsRef.current) {
-            cameraRef.current.position.set(0, 4.2, 13.8);
-            controlsRef.current.target.set(0, 3.0, 0);
-            controlsRef.current.update();
-        }
-    };
+    }, [people, isLoaded, rebuildTreeMembers, handleResetCamera]);
 
     const selectedPerson = selectedPersonId
         ? people.find((p) => p.id === selectedPersonId) ?? null
@@ -1544,8 +1589,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircle
               {autoRotate ? <Pause className="w-3 h-3"/> : <Play className="w-3 h-3"/>}
               <span>{autoRotate ? 'Pause' : 'Orbit'}</span>
             </button>
-            <button onClick={handleResetCamera} className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs" title="Reset 3D camera">
+            <button onClick={handleResetCamera} className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs" title="Auto-Fit 3D camera">
               <Maximize2 className="w-3 h-3"/>
+              <span>Auto Fit</span>
             </button>
           </div>
         </div>

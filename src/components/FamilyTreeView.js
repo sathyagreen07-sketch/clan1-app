@@ -102,7 +102,7 @@ export const FamilyTreeView = ({
                       Preparing 3D Living Tree...
                     </span>
                   </div>}>
-                <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} isCircleTree={Boolean(activeCircleTree)} onSelectPerson={onSelectPerson}/>
+                <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d'} isCircleTree={Boolean(activeCircleTree)} onSelectPerson={onSelectPerson}/>
               </Suspense>
             </div>
           )}
@@ -115,7 +115,7 @@ export const FamilyTreeView = ({
                       Preparing 3D Tree 2...
                     </span>
                   </div>}>
-                <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
+                <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d2'} onSelectPerson={onSelectPerson}/>
               </Suspense>
             </div>
           )}
