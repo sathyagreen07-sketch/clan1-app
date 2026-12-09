@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Camera,
   ChevronLeft,
   CheckCheck,
   CheckCircle2,
   ImagePlus,
   Lock,
+  Mic,
   Reply,
   Send,
+  SmilePlus,
+  Square,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
@@ -26,7 +31,18 @@ export const DirectMessageScreen = ({
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [pendingMedia, setPendingMedia] = useState([]);
+  const [activeReactMsgId, setActiveReactMsgId] = useState(null);
+
+  // Voice recording state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [micError, setMicError] = useState(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recordTimerRef = useRef(null);
+
   const mediaInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
   const bottomRef = useRef(null);
 
   const threadMessages = messages.filter((m) => m.circleId === circle.id);
@@ -34,6 +50,15 @@ export const DirectMessageScreen = ({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [threadMessages.length]);
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+    };
+  }, []);
 
   const handleMediaPick = async (e) => {
     const files = Array.from(e.target.files ?? []);
@@ -48,6 +73,80 @@ export const DirectMessageScreen = ({
     e.target.value = '';
   };
 
+  const handleStartRecording = async () => {
+    setMicError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      setRecordSeconds(0);
+      recordTimerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1);
+      }, 1000);
+    } catch {
+      setMicError('Microphone permission required to send voice messages.');
+    }
+  };
+
+  const handleCancelRecording = () => {
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.onstop = () => {
+        mediaRecorderRef.current?.stream?.getTracks().forEach((t) => t.stop());
+      };
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+    setRecordSeconds(0);
+  };
+
+  const handleSendVoice = () => {
+    if (!mediaRecorderRef.current) return;
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+    const duration = recordSeconds;
+    const recorder = mediaRecorderRef.current;
+
+    recorder.onstop = async () => {
+      recorder.stream?.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+      const file = new File([blob], `voice-${Date.now()}.webm`, { type: 'audio/webm' });
+      let audioUrl = '';
+      try {
+        const uploaded = await uploadMediaToSupabase(file, 'audio');
+        audioUrl = uploaded.url;
+      } catch {
+        audioUrl = URL.createObjectURL(blob);
+      }
+      const mins = Math.floor(duration / 60);
+      const secs = String(duration % 60).padStart(2, '0');
+      onSendMessage(
+        circle.id,
+        `Voice message (${mins}:${secs})`,
+        replyTo?.id,
+        [{ id: `voice-${Date.now()}`, type: 'audio', url: audioUrl, name: `Voice ${mins}:${secs}` }]
+      );
+      setReplyTo(null);
+    };
+
+    recorder.stop();
+    setIsRecording(false);
+    setRecordSeconds(0);
+  };
+
   const handleSend = () => {
     if (!draft.trim() && pendingMedia.length === 0) return;
     onSendMessage(
@@ -59,6 +158,12 @@ export const DirectMessageScreen = ({
     setDraft('');
     setReplyTo(null);
     setPendingMedia([]);
+  };
+
+  const formatTimer = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
   };
 
   return (
@@ -75,7 +180,7 @@ export const DirectMessageScreen = ({
           <span>Back</span>
         </button>
 
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Avatar person={partner} size="sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-1">
@@ -101,15 +206,21 @@ export const DirectMessageScreen = ({
       </header>
 
       {/* Scrollable iMessage Thread */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 space-y-2.5 bg-gradient-to-b from-[#FAF8F2]/60 to-[#F6F3EB]">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 space-y-3 bg-[radial-gradient(circle_at_top_right,_rgba(27,77,43,0.05),_transparent_55%)]">
+        <div className="flex justify-center">
+          <span className="text-[10px] font-medium text-[#6B7A6D] bg-white/80 backdrop-blur-xs border border-[#E5E0D5] px-3 py-1 rounded-full shadow-2xs">
+            Private Family Thread • End-to-End Circle
+          </span>
+        </div>
+
         {threadMessages.length === 0 ? (
           <div className="text-center py-14 px-4 space-y-2">
-            <div className="w-14 h-14 rounded-full bg-[#E6EFE6] flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-[#E6EFE6] flex items-center justify-center mx-auto shadow-xs">
               <Avatar person={partner} size="md" />
             </div>
             <div className="text-sm font-bold text-[#1B2A1E]">{partner.name}</div>
             <p className="text-xs text-[#5C6B5E] max-w-xs mx-auto">
-              Start a private, verified family conversation.
+              Send a message, photo from your camera, or a voice note.
             </p>
           </div>
         ) : (
@@ -118,16 +229,23 @@ export const DirectMessageScreen = ({
             const quoted = msg.replyToId
               ? threadMessages.find((m) => m.id === msg.replyToId)
               : null;
+            const activeReactions = Object.entries(msg.reactions ?? {}).filter(
+              ([, users]) => users.length > 0
+            );
+            const showPicker = activeReactMsgId === msg.id;
 
             return (
               <div
                 key={msg.id}
-                className={`flex flex-col group ${isMe ? 'items-end' : 'items-start'}`}
+                className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-[22px] px-3.5 py-2 space-y-1.5 ${
+                  onClick={() =>
+                    setActiveReactMsgId(showPicker ? null : msg.id)
+                  }
+                  className={`max-w-[80%] rounded-[22px] px-3.5 py-2.5 space-y-1.5 cursor-pointer transition ${
                     isMe
-                      ? 'bg-[#1B4D2B] text-white rounded-br-sm shadow-xs'
+                      ? 'bg-gradient-to-br from-[#1B4D2B] to-[#26643A] text-white rounded-br-sm shadow-sm'
                       : 'bg-white text-[#1B2A1E] rounded-bl-sm border border-[#E5E0D5] shadow-2xs'
                   }`}
                 >
@@ -156,6 +274,24 @@ export const DirectMessageScreen = ({
                             controls
                             className="rounded-2xl max-h-52 w-full bg-black"
                           />
+                        ) : m.type === 'audio' ? (
+                          <div
+                            key={m.id}
+                            className={`flex items-center gap-2 p-2 rounded-2xl ${
+                              isMe ? 'bg-white/15' : 'bg-[#F6F3EB]'
+                            }`}
+                          >
+                            <Mic
+                              className={`w-4 h-4 shrink-0 ${
+                                isMe ? 'text-white' : 'text-[#1B4D2B]'
+                              }`}
+                            />
+                            <audio
+                              src={m.url}
+                              controls
+                              className="h-8 w-44 max-w-full"
+                            />
+                          </div>
                         ) : (
                           <img
                             key={m.id}
@@ -182,35 +318,63 @@ export const DirectMessageScreen = ({
                   </div>
                 </div>
 
-                {/* Tapback-style Reactions + Reply */}
-                <div className="flex items-center gap-1 mt-0.5 px-1">
-                  {QUICK_EMOJIS.map((em) => {
-                    const count = msg.reactions?.[em]?.length ?? 0;
-                    return (
+                {/* Clean Active Reactions + Tap-to-React Bar */}
+                {(activeReactions.length > 0 || showPicker) && (
+                  <div className="flex items-center gap-1 mt-1 px-1 flex-wrap">
+                    {activeReactions.map(([em, users]) => (
                       <button
                         key={em}
                         type="button"
                         onClick={() => onReactMessage(msg.id, em)}
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full cursor-pointer transition ${
-                          count > 0
-                            ? 'bg-white border border-[#E5E0D5] shadow-2xs'
-                            : 'opacity-45 hover:opacity-100'
+                        className={`text-[10px] px-2 py-0.5 rounded-full cursor-pointer border ${
+                          users.includes(currentUserId)
+                            ? 'bg-[#E6EFE6] border-[#1B4D2B]/40 font-semibold'
+                            : 'bg-white border-[#E5E0D5]'
                         }`}
                       >
-                        {em}
-                        {count > 0 ? ` ${count}` : ''}
+                        {em} {users.length}
                       </button>
-                    );
-                  })}
+                    ))}
+                    {showPicker && (
+                      <div className="flex items-center gap-1 bg-white border border-[#E5E0D5] rounded-full px-2 py-0.5 shadow-sm">
+                        {QUICK_EMOJIS.map((em) => (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => {
+                              onReactMessage(msg.id, em);
+                              setActiveReactMsgId(null);
+                            }}
+                            className="text-xs hover:scale-125 transition cursor-pointer"
+                          >
+                            {em}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyTo(msg);
+                            setActiveReactMsgId(null);
+                          }}
+                          className="text-[10px] text-[#1B4D2B] font-semibold pl-1.5 border-l border-[#E5E0D5] cursor-pointer flex items-center gap-0.5"
+                        >
+                          <Reply className="w-3 h-3" />
+                          <span>Reply</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!showPicker && activeReactions.length === 0 && (
                   <button
                     type="button"
-                    onClick={() => setReplyTo(msg)}
-                    className="text-[10px] text-[#5C6B5E] hover:text-[#1B4D2B] px-1 cursor-pointer flex items-center gap-0.5"
+                    onClick={() => setActiveReactMsgId(msg.id)}
+                    className="mt-0.5 px-1.5 text-[10px] text-[#8B978C] hover:text-[#1B4D2B] flex items-center gap-1 cursor-pointer opacity-60 hover:opacity-100"
                   >
-                    <Reply className="w-3 h-3" />
-                    <span>Reply</span>
+                    <SmilePlus className="w-3 h-3" />
                   </button>
-                </div>
+                )}
               </div>
             );
           })
@@ -220,6 +384,15 @@ export const DirectMessageScreen = ({
 
       {/* Bottom Reply / Pending Media / Apple Pill Composer */}
       <div className="bg-[#FAF8F2]/90 backdrop-blur-xl border-t border-black/5 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 shrink-0">
+        {micError && (
+          <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 flex items-center justify-between">
+            <span>{micError}</span>
+            <button onClick={() => setMicError(null)} className="cursor-pointer">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {replyTo && (
           <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-white border border-[#E5E0D5] text-xs">
             <div className="min-w-0 truncate">
@@ -272,35 +445,88 @@ export const DirectMessageScreen = ({
           className="hidden"
           onChange={handleMediaPick}
         />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={handleMediaPick}
+        />
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => mediaInputRef.current?.click()}
-            className="p-2.5 rounded-full bg-white border border-[#E5E0D5] text-[#1B4D2B] cursor-pointer shrink-0"
-            title="Attach Photo or Video"
-          >
-            <ImagePlus className="w-4 h-4" />
-          </button>
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSend();
-            }}
-            placeholder={`Message ${partner.name}...`}
-            className="flex-1 text-xs px-4 py-2.5 rounded-full bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
-          />
-          <button
-            type="button"
-            onClick={handleSend}
-            className="p-2.5 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20] active:scale-95 transition shrink-0"
-            aria-label="Send DM"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
+        {isRecording ? (
+          <div className="flex items-center justify-between gap-2 bg-white border border-rose-200 rounded-full px-3 py-1.5 shadow-xs">
+            <button
+              type="button"
+              onClick={handleCancelRecording}
+              className="p-1.5 rounded-full bg-rose-50 text-rose-600 cursor-pointer"
+              title="Cancel recording"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-2 text-xs font-semibold text-rose-600">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse" />
+              <span>Recording Voice • {formatTimer(recordSeconds)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSendVoice}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>Send</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => cameraInputRef.current?.click()}
+              className="p-2.5 rounded-full bg-white border border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B] cursor-pointer shrink-0"
+              title="Take Photo with Camera"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => mediaInputRef.current?.click()}
+              className="p-2.5 rounded-full bg-white border border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B] cursor-pointer shrink-0"
+              title="Attach Photo or Video"
+            >
+              <ImagePlus className="w-4 h-4" />
+            </button>
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSend();
+              }}
+              placeholder={`Message ${partner.name}...`}
+              className="flex-1 min-w-0 text-xs px-3.5 py-2.5 rounded-full bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+            />
+            {draft.trim() || pendingMedia.length > 0 ? (
+              <button
+                type="button"
+                onClick={handleSend}
+                className="p-2.5 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20] active:scale-95 transition shrink-0"
+                aria-label="Send DM"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartRecording}
+                className="p-2.5 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20] active:scale-95 transition shrink-0"
+                title="Record Voice Message"
+                aria-label="Record Voice Message"
+              >
+                <Mic className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
