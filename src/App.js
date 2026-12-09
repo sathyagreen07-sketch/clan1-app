@@ -69,6 +69,9 @@ export function App() {
     const [updateDismissed, setUpdateDismissed] = useState(false);
     const [updateChecking, setUpdateChecking] = useState(false);
     const [updateStatusMsg, setUpdateStatusMsg] = useState('');
+    const [updateDownloading, setUpdateDownloading] = useState(false);
+    const [updateProgress, setUpdateProgress] = useState(0);
+    const [updateNotice, setUpdateNotice] = useState('');
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -126,24 +129,6 @@ export function App() {
         catch { }
     }, [appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
 
-    useEffect(() => {
-        if (appMode !== 'production' || !prodDataLoaded || !authUserEmail)
-            return;
-        const me = people.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
-        if (me?.id) {
-            void syncUserPreferencesToSupabase(me.id, {
-                appTheme,
-                uiStyle,
-                fontScale,
-                fontStyle,
-                navStyle,
-                showNavLabels,
-                reduceMotion,
-                defaultPrivacy,
-            });
-        }
-    }, [appMode, prodDataLoaded, authUserEmail, people, appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
-
     // Check for APK updates on launch & resume across all installed APK devices
     const runUpdateCheck = async (manual = false) => {
         if (manual) {
@@ -183,6 +168,24 @@ export function App() {
             void listener.then((h) => h.remove());
         };
     }, [isNativeApp]);
+
+    const handleInstallApkUpdate = async () => {
+        if (!updateInfo?.apkUrl || updateDownloading)
+            return;
+        setUpdateDownloading(true);
+        setUpdateProgress(0);
+        setUpdateNotice('');
+        try {
+            const status = await openApkUpdateDownload(updateInfo.apkUrl, (pct) => setUpdateProgress(pct));
+            if (status === 'permission_required') {
+                setUpdateNotice('Allow "Install unknown apps" for Clan1, then tap Update again.');
+            } else if (status === 'installing') {
+                setUpdateNotice('Opening Android installer...');
+            }
+        } finally {
+            setUpdateDownloading(false);
+        }
+    };
 
     // Native Android Deep-Link Callback (closes Chrome Custom Tab and returns to APK!)
     useEffect(() => {
@@ -258,6 +261,24 @@ export function App() {
 
     // Production-only empty initial state (no demo data!)
     const [people, setPeople] = useState([]);
+
+    useEffect(() => {
+        if (appMode !== 'production' || !prodDataLoaded || !authUserEmail)
+            return;
+        const me = people.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
+        if (me?.id) {
+            void syncUserPreferencesToSupabase(me.id, {
+                appTheme,
+                uiStyle,
+                fontScale,
+                fontStyle,
+                navStyle,
+                showNavLabels,
+                reduceMotion,
+                defaultPrivacy,
+            });
+        }
+    }, [appMode, prodDataLoaded, authUserEmail, people, appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
     const [events, setEvents] = useState([]);
     const [circles, setCircles] = useState([]);
     const [messages, setMessages] = useState([]);
@@ -1477,18 +1498,19 @@ export function App() {
                   Clan1 v{updateInfo.remoteVersion} Update Available
                 </div>
                 <div className="text-[10px] text-white/80 leading-snug line-clamp-2 mt-0.5">
-                  {updateInfo.releaseNotes}
+                  {updateNotice || updateInfo.releaseNotes}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => void openApkUpdateDownload(updateInfo.apkUrl)}
-                className="px-3 py-1.5 rounded-full bg-white text-[#1B4D2B] text-[11px] font-bold shadow-sm hover:bg-[#FAF8F2] active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
+                disabled={updateDownloading}
+                onClick={() => void handleInstallApkUpdate()}
+                className="px-3 py-1.5 rounded-full bg-white text-[#1B4D2B] text-[11px] font-bold shadow-sm hover:bg-[#FAF8F2] active:scale-95 transition cursor-pointer inline-flex items-center gap-1 disabled:opacity-80"
               >
-                <Download className="w-3 h-3"/>
-                <span>Update</span>
+                <Download className={`w-3 h-3 ${updateDownloading ? 'animate-bounce' : ''}`}/>
+                <span>{updateDownloading ? `${updateProgress}%` : 'Update'}</span>
               </button>
               <button
                 type="button"

@@ -1,6 +1,8 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+
+const ApkUpdater = registerPlugin('ApkUpdater');
 
 export const APP_VERSION_CODE = 3;
 export const APP_VERSION_NAME = '1.2';
@@ -110,13 +112,36 @@ export async function checkForAppUpdate() {
 }
 
 /**
- * Opens the APK download URL in the system browser (on native Android) or a
- * new tab (on web) so the user can install the updated APK.
+ * Downloads the APK right inside Android and launches the system package
+ * installer (preserving all app data without uninstalling). Falls back to
+ * opening the APK URL in the browser if native install is unavailable.
  */
-export async function openApkUpdateDownload(apkUrl = DEFAULT_APK_URL) {
+export async function openApkUpdateDownload(apkUrl = DEFAULT_APK_URL, onProgress) {
+  if (Capacitor.getPlatform() === 'android') {
+    let listenerHandle = null;
+    try {
+      if (typeof onProgress === 'function') {
+        listenerHandle = await ApkUpdater.addListener('downloadProgress', (ev) => {
+          if (typeof ev?.progress === 'number') {
+            onProgress(ev.progress);
+          }
+        });
+      }
+      const res = await ApkUpdater.downloadAndInstall({ url: apkUrl });
+      return res?.status || 'installing';
+    } catch {
+      await Browser.open({ url: apkUrl });
+      return 'browser';
+    } finally {
+      if (listenerHandle) {
+        await listenerHandle.remove().catch(() => {});
+      }
+    }
+  }
   if (Capacitor.isNativePlatform()) {
     await Browser.open({ url: apkUrl });
-    return;
+    return 'browser';
   }
   window.open(apkUrl, '_blank', 'noopener,noreferrer');
+  return 'browser';
 }
