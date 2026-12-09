@@ -20,6 +20,9 @@ function jsxInJsPlugin() {
 
 export default defineConfig({
   plugins: [jsxInJsPlugin(), react(), tailwindcss()],
+  oxc: {
+    tsconfig: false,
+  },
   optimizeDeps: {
     entries: ['index.html'],
     rolldownOptions: {
