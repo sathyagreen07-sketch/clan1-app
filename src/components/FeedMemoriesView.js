@@ -18,6 +18,7 @@ import {
   Send,
   Share2,
   Sparkles,
+  Trash2,
   Users,
   Video,
   X,
@@ -41,6 +42,7 @@ export const FeedMemoriesView = ({
   onNavigate,
   onCreatePost,
   onFinalizePostMedia,
+  onDeletePost,
   onToggleLike,
   onAddComment,
   onSaveToTimeline,
@@ -776,8 +778,33 @@ export const FeedMemoriesView = ({
           const stAuthor = getPerson(st.authorId);
           const stMedia = st.mediaItems?.[0];
           return (
-            <div className="fixed inset-0 z-[100] bg-gradient-to-b from-[#0E1511] via-[#121D16] to-black text-white flex flex-col justify-between p-4 animate-tab-enter">
-              <div className="space-y-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <div className="fixed inset-0 z-[100] bg-black text-white flex flex-col justify-between animate-tab-enter overflow-hidden">
+              {/* Full-Bleed Background Media */}
+              <div
+                onClick={() => setActiveStatusIdx(null)}
+                className="absolute inset-0 flex items-center justify-center cursor-pointer"
+                title="Tap to close status"
+              >
+                {stMedia?.type === 'video' ? (
+                  <video
+                    src={stMedia.url}
+                    autoPlay
+                    loop
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : stMedia?.type === 'image' ? (
+                  <img
+                    src={stMedia.url}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
+                <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/75 pointer-events-none" />
+              </div>
+
+              {/* Top Overlay Header */}
+              <div className="relative z-10 p-4 space-y-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
                 <div className="flex gap-1">
                   {statusItems.map((s, i) => (
                     <div
@@ -788,66 +815,63 @@ export const FeedMemoriesView = ({
                     />
                   ))}
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     {stAuthor && <Avatar person={stAuthor} size="sm" />}
                     <div>
-                      <div className="text-xs font-bold">
+                      <div className="text-xs font-bold drop-shadow-xs">
                         {stAuthor?.name ?? 'Family Member'}
                       </div>
-                      <div className="text-[10px] text-white/70">{st.createdAt}</div>
+                      <div className="text-[10px] text-white/80">{st.createdAt}</div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveStatusIdx(null)}
-                    className="p-2 rounded-full bg-white/15 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {st.authorId === currentUserId && onDeletePost && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeletePost(st.id);
+                          setActiveStatusIdx(null);
+                        }}
+                        className="p-2 rounded-full bg-rose-600/85 hover:bg-rose-600 text-white cursor-pointer"
+                        title="Delete status"
+                        aria-label="Delete status"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveStatusIdx(null)}
+                      className="p-2 rounded-full bg-white/15 backdrop-blur-xs cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div
-                onClick={() => setActiveStatusIdx(null)}
-                className="flex-1 flex flex-col items-center justify-center gap-4 my-4 overflow-hidden cursor-pointer"
-                title="Tap to close status"
-              >
-                {stMedia?.type === 'video' ? (
-                  <video
-                    src={stMedia.url}
-                    autoPlay
-                    playsInline
-                    className="max-h-[62vh] w-full rounded-2xl object-contain"
-                  />
-                ) : stMedia?.type === 'image' ? (
-                  <img
-                    src={stMedia.url}
-                    alt=""
-                    className="max-h-[62vh] w-full rounded-2xl object-contain"
-                  />
-                ) : null}
+              {/* Bottom Caption & Controls */}
+              <div className="relative z-10 p-4 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {st.text && (
-                  <p className="text-center text-sm font-medium px-4 max-w-md leading-relaxed">
+                  <p className="text-center text-sm font-medium px-3 max-w-md mx-auto leading-relaxed drop-shadow-xs">
                     {st.text}
                   </p>
                 )}
-              </div>
-
-              <div className="flex items-center justify-between pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-                <button
-                  type="button"
-                  disabled={activeStatusIdx === 0}
-                  onClick={() => setActiveStatusIdx((i) => Math.max(0, i - 1))}
-                  className="px-3.5 py-2 rounded-full bg-white/15 text-xs font-semibold disabled:opacity-30 cursor-pointer inline-flex items-center gap-1"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Prev</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    activeStatusIdx < statusItems.length - 1
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    disabled={activeStatusIdx === 0}
+                    onClick={() => setActiveStatusIdx((i) => Math.max(0, i - 1))}
+                    className="px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold disabled:opacity-30 cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activeStatusIdx < statusItems.length - 1
                       ? setActiveStatusIdx((i) => i + 1)
                       : setActiveStatusIdx(null)
                   }
@@ -858,6 +882,7 @@ export const FeedMemoriesView = ({
                   </span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
+              </div>
               </div>
             </div>
           );

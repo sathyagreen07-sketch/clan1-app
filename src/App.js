@@ -16,7 +16,7 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -754,6 +754,11 @@ export function App() {
                 if (!payload?.id)
                     return;
                 setMessages((prev) => prev.filter((m) => m.id !== payload.id));
+            })
+            .on('broadcast', { event: 'feed_delete' }, ({ payload }) => {
+                if (!payload?.id)
+                    return;
+                setPosts((prev) => prev.filter((p) => p.id !== payload.id));
             })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
                 if (payload.eventType === 'DELETE' && payload.old?.id) {
@@ -1622,6 +1627,18 @@ export function App() {
         return newPost.id;
     };
 
+    const handleDeletePost = (postId) => {
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        if (appMode === 'production') {
+            void realtimeChannelRef.current?.send({
+                type: 'broadcast',
+                event: 'feed_delete',
+                payload: { id: postId },
+            });
+            void deletePostFromSupabase(postId);
+        }
+    };
+
     const handleFinalizePostMedia = (postId, finalMediaItems) => {
         setPosts((prev) => prev.map((p) => {
             if (p.id !== postId)
@@ -1811,18 +1828,6 @@ export function App() {
                             <span>iOS</span>
                         </a>
                     </>)}
-                    <button onClick={handleOpenSettings} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'settings' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Settings & UI Studio" aria-label="Settings">
-                        <Settings className="w-3.5 h-3.5" />
-                    </button>
-                    {appMode === 'production' && authUserEmail && (<button onClick={() => void signOutSupabase()} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#6D4C41] hover:border-[#6D4C41] cursor-pointer" title={`Signed in as ${authUserEmail} — Sign out`}>
-                        <LogOut className="w-3.5 h-3.5" />
-                    </button>)}
-                    <button onClick={() => { if (activeTab !== 'profile') { setPrevTab(activeTab); setActiveTab('profile'); } else { setActiveTab(prevTab || 'home'); } }} className={`flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border cursor-pointer transition ${activeTab === 'profile' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] hover:border-[#1B4D2B]'}`}>
-                        <Avatar person={currentUser} size="xs" />
-                        <span className={`text-[11px] font-semibold ${activeTab === 'profile' ? 'text-white' : 'text-[#1B2A1E]'}`}>
-                            {currentUser.name.split(' ')[0]}
-                        </span>
-                    </button>
                 </div>
             </header>
 
@@ -2048,9 +2053,9 @@ export function App() {
                         {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab} />)}
                         {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)} />)}
                         {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} />)}
+                        {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} />)}
                         {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onDeletePost={handleDeletePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
                         {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab} />)}
                         {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
                         {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}

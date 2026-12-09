@@ -18,6 +18,7 @@ import {
   Snowflake,
   Sparkles,
   Square,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -37,6 +38,7 @@ export const CirclesMessagesView = ({
   onStartDirectMessage,
   onSendMessage,
   onReactMessage,
+  onDeleteMessage,
   onCreateCircle,
   onAddMemberToCircle,
   onRemoveMemberFromCircle,
@@ -66,6 +68,7 @@ export const CirclesMessagesView = ({
   const [showEventTools, setShowEventTools] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState(null);
+  const [activeMsgId, setActiveMsgId] = useState(null);
 
   // Create New Group state
   const [newGroupName, setNewGroupName] = useState('');
@@ -476,7 +479,10 @@ export const CirclesMessagesView = ({
                     {sender && !isMe && <Avatar person={sender} size="xs" />}
                     <div className="max-w-[80%] space-y-1">
                       <div
-                        className={`rounded-[20px] text-xs overflow-hidden ${
+                        onClick={() =>
+                          setActiveMsgId(activeMsgId === msg.id ? null : msg.id)
+                        }
+                        className={`rounded-[20px] text-xs overflow-hidden cursor-pointer ${
                           isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2'
                         } ${
                           isMe
@@ -585,22 +591,48 @@ export const CirclesMessagesView = ({
                             {emoji} {users.length}
                           </button>
                         ))}
-                        <div className="opacity-0 group-hover:opacity-100 transition flex items-center gap-0.5 bg-white border border-[#E5E0D5] rounded-full px-1 py-0.5">
+                        <div
+                          className={`${
+                            activeMsgId === msg.id
+                              ? 'opacity-100'
+                              : 'opacity-0 group-hover:opacity-100'
+                          } transition flex items-center gap-1 bg-white border border-[#E5E0D5] rounded-full px-1.5 py-0.5`}
+                        >
                           {QUICK_EMOJIS.map((em) => (
                             <button
                               key={em}
-                              onClick={() => onReactMessage(msg.id, em)}
+                              onClick={() => {
+                                onReactMessage(msg.id, em);
+                                setActiveMsgId(null);
+                              }}
                               className="text-[10px] hover:scale-125 transition px-0.5 cursor-pointer"
                             >
                               {em}
                             </button>
                           ))}
                           <button
-                            onClick={() => setReplyTo(msg)}
+                            onClick={() => {
+                              setReplyTo(msg);
+                              setActiveMsgId(null);
+                            }}
                             className="text-[#5C6B5E] hover:text-[#1B4D2B] pl-1 cursor-pointer"
+                            title="Reply"
                           >
                             <Reply className="w-3 h-3" />
                           </button>
+                          {onDeleteMessage && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteMessage(msg.id);
+                                setActiveMsgId(null);
+                              }}
+                              className="text-rose-600 hover:text-rose-700 pl-1 border-l border-[#E5E0D5] cursor-pointer"
+                              title="Delete message"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -252,11 +252,11 @@ export const ProfileView = ({
         </div>
       )}
 
-      {/* Profile Hero Card */}
-      <div className="rounded-3xl bg-white border border-[#E5E0D5] overflow-hidden shadow-xs">
-        <div className={`h-24 bg-gradient-to-br ${activeCover.bg} relative p-3 flex justify-end items-start`}>
+      {/* Apple-Inspired Profile Hero Card */}
+      <div className="rounded-[28px] bg-white/95 backdrop-blur-xl border border-black/5 overflow-hidden shadow-sm">
+        <div className={`h-20 bg-gradient-to-br ${activeCover.bg} relative p-3 flex justify-end items-start`}>
           {isEditing && (
-            <div className="flex items-center gap-1.5 bg-black/30 backdrop-blur-xs px-2 py-1 rounded-full">
+            <div className="flex items-center gap-1.5 bg-black/30 backdrop-blur-md px-2.5 py-1 rounded-full">
               {COVER_THEMES.map((t) => (
                 <button
                   key={t.id}
@@ -272,73 +272,74 @@ export const ProfileView = ({
           )}
         </div>
 
-        <div className="px-4 pb-4 -mt-10 space-y-3">
-          <div className="flex items-end justify-between gap-3">
-            <div className="relative">
-              <div className="p-1 rounded-full bg-white shadow-sm">
-                <Avatar person={{ ...currentUser, avatarUrl }} size="lg" />
-              </div>
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarUpload}
-              />
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                className="absolute bottom-0 right-0 p-1.5 rounded-full bg-[#1B4D2B] text-white border-2 border-white shadow-xs cursor-pointer"
-                title="Change Profile Photo"
-              >
-                {uploadingAvatar ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <Camera className="w-3 h-3" />
-                )}
-              </button>
+        <div className="px-5 pb-5 -mt-10 flex flex-col items-center text-center space-y-3">
+          <div className="relative">
+            <div className="p-1.5 rounded-full bg-white shadow-md">
+              <Avatar person={{ ...currentUser, avatarUrl }} size="lg" />
             </div>
-
-            <div className="flex items-center gap-3 text-center">
-              <div>
-                <div className="text-sm font-bold text-[#1B2A1E]">{people.length}</div>
-                <div className="text-[10px] text-[#5C6B5E]">Tree</div>
-              </div>
-              <div>
-                <div className="text-sm font-bold text-[#1B2A1E]">{circles.length}</div>
-                <div className="text-[10px] text-[#5C6B5E]">Circles</div>
-              </div>
-              <div>
-                <div className="text-sm font-bold text-[#1B2A1E]">{myPosts.length}</div>
-                <div className="text-[10px] text-[#5C6B5E]">My Posts</div>
-              </div>
-            </div>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarUpload}
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="absolute bottom-0.5 right-0.5 p-1.5 rounded-full bg-[#1B4D2B] text-white border-2 border-white shadow-sm cursor-pointer"
+              title="Change Profile Photo"
+            >
+              {uploadingAvatar ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Camera className="w-3 h-3" />
+              )}
+            </button>
           </div>
 
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
+          <div className="space-y-1">
+            <div className="flex items-center justify-center gap-1.5">
+              <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E] tracking-tight">
                 {currentUser.name}
               </h1>
               {currentUser.isVerified && (
                 <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5C6B5E] mt-0.5">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-[#5C6B5E]">
               {currentUser.username && (
-                <span className="inline-flex items-center gap-0.5 font-semibold text-[#1B4D2B]">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-[#1B4D2B] bg-[#E6EFE6] px-2.5 py-0.5 rounded-full">
                   <AtSign className="w-3 h-3" />
                   {currentUser.username}
                 </span>
               )}
-              <span>•</span>
               <span className="inline-flex items-center gap-0.5">
-                <MapPin className="w-3 h-3" />
+                <MapPin className="w-3 h-3 text-[#6D4C41]" />
                 {currentUser.city}, {currentUser.country}
               </span>
             </div>
-            {bio && <p className="text-xs text-[#1B2A1E] mt-2 leading-relaxed">{bio}</p>}
+            {bio && (
+              <p className="text-xs text-[#4A584C] pt-1 max-w-xs mx-auto leading-relaxed">
+                {bio}
+              </p>
+            )}
+          </div>
+
+          <div className="w-full grid grid-cols-3 gap-2 pt-1">
+            <div className="rounded-2xl bg-[#F6F3EB]/85 py-2.5 px-2">
+              <div className="text-base font-bold text-[#1B2A1E]">{people.length}</div>
+              <div className="text-[10px] font-medium text-[#5C6B5E]">Tree</div>
+            </div>
+            <div className="rounded-2xl bg-[#F6F3EB]/85 py-2.5 px-2">
+              <div className="text-base font-bold text-[#1B2A1E]">{circles.length}</div>
+              <div className="text-[10px] font-medium text-[#5C6B5E]">Circles</div>
+            </div>
+            <div className="rounded-2xl bg-[#F6F3EB]/85 py-2.5 px-2">
+              <div className="text-base font-bold text-[#1B2A1E]">{myPosts.length}</div>
+              <div className="text-[10px] font-medium text-[#5C6B5E]">My Posts</div>
+            </div>
           </div>
         </div>
       </div>

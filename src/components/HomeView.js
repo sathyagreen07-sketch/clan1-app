@@ -173,24 +173,24 @@ export const HomeView = ({
         </div>
       </div>
 
-      {/* 3. Horizontal Apple Quick-Launch App Strip */}
+      {/* 3. Apple App-Library Quick-Launch Grid */}
       <div className="animate-fade-up stagger-3 space-y-2">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B5E]">
           Explore
         </div>
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+        <div className="grid grid-cols-3 gap-2.5">
           {quickLaunch.map((item) => (
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer group active:scale-95 transition focus:outline-none"
+              className="p-2.5 rounded-2xl bg-white/85 backdrop-blur-md border border-black/5 shadow-2xs flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition focus:outline-none"
             >
               <div
-                className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${item.bg} border border-white shadow-xs flex items-center justify-center group-hover:-translate-y-0.5 transition`}
+                className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${item.bg} border border-white shadow-2xs flex items-center justify-center group-hover:-translate-y-0.5 transition`}
               >
                 {item.icon}
               </div>
-              <span className="text-[11px] font-semibold text-[#1B2A1E]">
+              <span className="text-[11px] font-semibold text-[#1B2A1E] truncate max-w-full">
                 {item.label}
               </span>
             </button>

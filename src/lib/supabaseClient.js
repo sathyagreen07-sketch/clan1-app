@@ -261,6 +261,12 @@ export async function syncPostToSupabase(post) {
     await supabase.from('feed_posts').upsert(post, { onConflict: 'id' });
 }
 
+export async function deletePostFromSupabase(postId) {
+    if (!supabase || !postId)
+        return;
+    await supabase.from('feed_posts').delete().eq('id', postId);
+}
+
 export async function syncPromptToSupabase(prompt) {
     if (!supabase)
         return;
