@@ -620,137 +620,137 @@ export function App() {
         const channel = supabase
             ?.channel('clan1-realtime')
             .on('broadcast', { event: 'feed_post' }, ({ payload }) => {
-            if (!payload?.id)
-                return;
-            setPosts((prev) => {
-                const exists = prev.some((p) => p.id === payload.id);
-                return exists
-                    ? prev.map((p) => (p.id === payload.id ? payload : p))
-                    : [payload, ...prev];
-            });
-        })
-            .on('broadcast', { event: 'dm_msg' }, async ({ payload }) => {
-            if (!payload?.id || payload.senderId === currentUserIdRef.current)
-                return;
-            setMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [...prev, payload]));
-            let targetCircle = circlesRef.current.find((c) => c.id === payload.circleId);
-            if (!targetCircle) {
-                const fresh = await fetchProductionClanData();
-                if (fresh?.circles) {
-                    setCircles(fresh.circles);
-                    targetCircle = fresh.circles.find((c) => c.id === payload.circleId);
-                }
-            }
-            const sender = peopleRef.current.find((p) => p.id === payload.senderId);
-            const senderName = sender?.name || 'Family Member';
-            const previewText = payload.mediaItems?.length && payload.text === 'Shared media'
-                ? 'Sent a photo/media'
-                : payload.text;
-            const notifTitle = targetCircle?.isDirectMessage
-                ? senderName
-                : `${senderName} in ${targetCircle?.name || 'Circle'}`;
-            setIncomingToast({
-                id: payload.id,
-                title: notifTitle,
-                body: previewText,
-                circleId: payload.circleId,
-                isDm: Boolean(targetCircle?.isDirectMessage),
-                senderId: payload.senderId,
-            });
-            setTimeout(() => {
-                setIncomingToast((curr) => (curr?.id === payload.id ? null : curr));
-            }, 5500);
-            void triggerMessageNotification({
-                title: notifTitle,
-                body: previewText,
-                circleId: payload.circleId,
-            });
-        })
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
-            const row = payload?.new;
-            if (row && row.id && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE')) {
-                const plainText = await decryptMessageText(row.text, row.circleId);
-                const hydrated = { ...row, text: plainText };
-                setMessages((prev) => {
-                    const exists = prev.some((m) => m.id === hydrated.id);
+                if (!payload?.id)
+                    return;
+                setPosts((prev) => {
+                    const exists = prev.some((p) => p.id === payload.id);
                     return exists
-                        ? prev.map((m) => (m.id === hydrated.id ? hydrated : m))
-                        : [...prev, hydrated];
+                        ? prev.map((p) => (p.id === payload.id ? payload : p))
+                        : [payload, ...prev];
                 });
-                if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current) {
-                    let targetCircle = circlesRef.current.find((c) => c.id === row.circleId);
-                    if (!targetCircle) {
-                        const fresh = await fetchProductionClanData();
-                        if (fresh?.circles) {
-                            setCircles(fresh.circles);
-                            targetCircle = fresh.circles.find((c) => c.id === row.circleId);
-                        }
-                        if (fresh?.people) {
-                            setPeople(fresh.people);
-                        }
+            })
+            .on('broadcast', { event: 'dm_msg' }, async ({ payload }) => {
+                if (!payload?.id || payload.senderId === currentUserIdRef.current)
+                    return;
+                setMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [...prev, payload]));
+                let targetCircle = circlesRef.current.find((c) => c.id === payload.circleId);
+                if (!targetCircle) {
+                    const fresh = await fetchProductionClanData();
+                    if (fresh?.circles) {
+                        setCircles(fresh.circles);
+                        targetCircle = fresh.circles.find((c) => c.id === payload.circleId);
                     }
-                    const sender = peopleRef.current.find((p) => p.id === row.senderId);
-                    const senderName = sender?.name || 'Family Member';
-                    const previewText = hydrated.mediaItems?.length && hydrated.text === 'Shared media'
-                        ? 'Sent a photo/media'
-                        : hydrated.text;
-                    const notifTitle = targetCircle?.isDirectMessage
-                        ? senderName
-                        : `${senderName} in ${targetCircle?.name || 'Circle'}`;
-                    setIncomingToast({
-                        id: hydrated.id,
-                        title: notifTitle,
-                        body: previewText,
-                        circleId: row.circleId,
-                        isDm: Boolean(targetCircle?.isDirectMessage),
-                        senderId: row.senderId,
-                    });
-                    setTimeout(() => {
-                        setIncomingToast((curr) => (curr?.id === hydrated.id ? null : curr));
-                    }, 5500);
-                    void triggerMessageNotification({
-                        title: notifTitle,
-                        body: previewText,
-                        circleId: row.circleId,
-                    });
                 }
-                return;
-            }
-            void fetchProductionClanData().then((d) => {
-                if (d?.messages)
-                    setMessages(d.messages);
-            });
-        })
+                const sender = peopleRef.current.find((p) => p.id === payload.senderId);
+                const senderName = sender?.name || 'Family Member';
+                const previewText = payload.mediaItems?.length && payload.text === 'Shared media'
+                    ? 'Sent a photo/media'
+                    : payload.text;
+                const notifTitle = targetCircle?.isDirectMessage
+                    ? senderName
+                    : `${senderName} in ${targetCircle?.name || 'Circle'}`;
+                setIncomingToast({
+                    id: payload.id,
+                    title: notifTitle,
+                    body: previewText,
+                    circleId: payload.circleId,
+                    isDm: Boolean(targetCircle?.isDirectMessage),
+                    senderId: payload.senderId,
+                });
+                setTimeout(() => {
+                    setIncomingToast((curr) => (curr?.id === payload.id ? null : curr));
+                }, 5500);
+                void triggerMessageNotification({
+                    title: notifTitle,
+                    body: previewText,
+                    circleId: payload.circleId,
+                });
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
+                const row = payload?.new;
+                if (row && row.id && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE')) {
+                    const plainText = await decryptMessageText(row.text, row.circleId);
+                    const hydrated = { ...row, text: plainText };
+                    setMessages((prev) => {
+                        const exists = prev.some((m) => m.id === hydrated.id);
+                        return exists
+                            ? prev.map((m) => (m.id === hydrated.id ? hydrated : m))
+                            : [...prev, hydrated];
+                    });
+                    if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current) {
+                        let targetCircle = circlesRef.current.find((c) => c.id === row.circleId);
+                        if (!targetCircle) {
+                            const fresh = await fetchProductionClanData();
+                            if (fresh?.circles) {
+                                setCircles(fresh.circles);
+                                targetCircle = fresh.circles.find((c) => c.id === row.circleId);
+                            }
+                            if (fresh?.people) {
+                                setPeople(fresh.people);
+                            }
+                        }
+                        const sender = peopleRef.current.find((p) => p.id === row.senderId);
+                        const senderName = sender?.name || 'Family Member';
+                        const previewText = hydrated.mediaItems?.length && hydrated.text === 'Shared media'
+                            ? 'Sent a photo/media'
+                            : hydrated.text;
+                        const notifTitle = targetCircle?.isDirectMessage
+                            ? senderName
+                            : `${senderName} in ${targetCircle?.name || 'Circle'}`;
+                        setIncomingToast({
+                            id: hydrated.id,
+                            title: notifTitle,
+                            body: previewText,
+                            circleId: row.circleId,
+                            isDm: Boolean(targetCircle?.isDirectMessage),
+                            senderId: row.senderId,
+                        });
+                        setTimeout(() => {
+                            setIncomingToast((curr) => (curr?.id === hydrated.id ? null : curr));
+                        }, 5500);
+                        void triggerMessageNotification({
+                            title: notifTitle,
+                            body: previewText,
+                            circleId: row.circleId,
+                        });
+                    }
+                    return;
+                }
+                void fetchProductionClanData().then((d) => {
+                    if (d?.messages)
+                        setMessages(d.messages);
+                });
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_posts' }, () => {
-            void fetchProductionClanData().then((d) => {
-                if (d?.posts)
-                    setPosts(d.posts);
-            });
-        })
+                void fetchProductionClanData().then((d) => {
+                    if (d?.posts)
+                        setPosts(d.posts);
+                });
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'timeline_events' }, () => {
-            void fetchProductionClanData().then((d) => {
-                if (d?.events)
-                    setEvents(d.events);
-            });
-        })
+                void fetchProductionClanData().then((d) => {
+                    if (d?.events)
+                        setEvents(d.events);
+                });
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, () => {
-            void fetchProductionClanData().then((d) => {
-                if (d?.people)
-                    setPeople(d.people);
-            });
-        })
+                void fetchProductionClanData().then((d) => {
+                    if (d?.people)
+                        setPeople(d.people);
+                });
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'circles' }, () => {
-            void fetchProductionClanData().then((d) => {
-                if (d?.circles)
-                    setCircles(d.circles);
-            });
-        })
+                void fetchProductionClanData().then((d) => {
+                    if (d?.circles)
+                        setCircles(d.circles);
+                });
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_connections' }, () => {
-            void fetchProductionClanData().then((d) => {
-                if (d?.connections)
-                    setConnections(d.connections);
-            });
-        })
+                void fetchProductionClanData().then((d) => {
+                    if (d?.connections)
+                        setConnections(d.connections);
+                });
+            })
             .subscribe();
         realtimeChannelRef.current = channel ?? null;
 
@@ -973,7 +973,7 @@ export function App() {
     const registeredPeople = people.filter((p) => !p.isPlaceholder && !p.linkedUserId);
     const acceptedPartnerIds = new Set(connections
         .filter((c) => c.status === 'accepted' &&
-        (c.fromUserId === currentUser.id || c.toUserId === currentUser.id))
+            (c.fromUserId === currentUser.id || c.toUserId === currentUser.id))
         .map((c) => (c.fromUserId === currentUser.id ? c.toUserId : c.fromUserId)));
     const connectedVerifiedPeople = registeredPeople.filter((p) => p.id !== currentUser.id && p.isVerified && acceptedPartnerIds.has(p.id));
 
@@ -1560,11 +1560,11 @@ export function App() {
     };
 
     const navItems = [
-        { id: 'home', label: 'Home', icon: <Home className="w-4 h-4"/> },
-        { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4"/> },
-        { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4"/> },
-        { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4"/> },
-        { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4"/> },
+        { id: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
+        { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4" /> },
+        { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4" /> },
+        { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
+        { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4" /> },
     ];
 
     const handleOpenSettings = () => {
@@ -1605,360 +1605,360 @@ export function App() {
         : null;
 
     return (<div className="h-full w-full bg-[#F6F3EB] flex flex-col overflow-hidden">
-      {/* Full-Screen Native Mobile App Shell */}
-      <div className="w-full h-full max-w-lg mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
-        {/* Top App Bar */}
-        <header className="px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
-          <ClanLogo />
-          <div className="flex items-center gap-1.5">
-            {!isNativeApp && (<>
-                <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold hover:bg-[#143B20] transition" title="Download Android APK">
-                  <Download className="w-3 h-3"/>
-                  <span>APK</span>
-                </a>
-                <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] text-[10px] font-semibold hover:border-[#1B4D2B] transition" title="Get iOS App">
-                  <Smartphone className="w-3 h-3"/>
-                  <span>iOS</span>
-                </a>
-              </>)}
-            <button onClick={() => { if (activeTab !== 'dms') { setPrevTab(activeTab); setActiveTab('dms'); } else { setActiveTab(prevTab || 'home'); } }} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'dms' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Direct Messages" aria-label="Direct Messages">
-              <Send className="w-3.5 h-3.5"/>
-            </button>
-            <button onClick={handleOpenSettings} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'settings' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Settings & UI Studio" aria-label="Settings">
-              <Settings className="w-3.5 h-3.5"/>
-            </button>
-            {appMode === 'production' && authUserEmail && (<button onClick={() => void signOutSupabase()} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#6D4C41] hover:border-[#6D4C41] cursor-pointer" title={`Signed in as ${authUserEmail} — Sign out`}>
-                <LogOut className="w-3.5 h-3.5"/>
-              </button>)}
-            <button onClick={() => { if (activeTab !== 'profile') { setPrevTab(activeTab); setActiveTab('profile'); } else { setActiveTab(prevTab || 'home'); } }} className={`flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border cursor-pointer transition ${activeTab === 'profile' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] hover:border-[#1B4D2B]'}`}>
-              <Avatar person={currentUser} size="xs"/>
-              <span className={`text-[11px] font-semibold ${activeTab === 'profile' ? 'text-white' : 'text-[#1B2A1E]'}`}>
-                {currentUser.name.split(' ')[0]}
-              </span>
-            </button>
-          </div>
-        </header>
+        {/* Full-Screen Native Mobile App Shell */}
+        <div className="w-full h-full max-w-lg mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
+            {/* Top App Bar */}
+            <header className="px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
+                <ClanLogo />
+                <div className="flex items-center gap-1.5">
+                    {!isNativeApp && (<>
+                        <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold hover:bg-[#143B20] transition" title="Download Android APK">
+                            <Download className="w-3 h-3" />
+                            <span>APK</span>
+                        </a>
+                        <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] text-[10px] font-semibold hover:border-[#1B4D2B] transition" title="Get iOS App">
+                            <Smartphone className="w-3 h-3" />
+                            <span>iOS</span>
+                        </a>
+                    </>)}
+                    <button onClick={() => { if (activeTab !== 'dms') { setPrevTab(activeTab); setActiveTab('dms'); } else { setActiveTab(prevTab || 'home'); } }} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'dms' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Direct Messages" aria-label="Direct Messages">
+                        <Send className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={handleOpenSettings} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'settings' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Settings & UI Studio" aria-label="Settings">
+                        <Settings className="w-3.5 h-3.5" />
+                    </button>
+                    {appMode === 'production' && authUserEmail && (<button onClick={() => void signOutSupabase()} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#6D4C41] hover:border-[#6D4C41] cursor-pointer" title={`Signed in as ${authUserEmail} — Sign out`}>
+                        <LogOut className="w-3.5 h-3.5" />
+                    </button>)}
+                    <button onClick={() => { if (activeTab !== 'profile') { setPrevTab(activeTab); setActiveTab('profile'); } else { setActiveTab(prevTab || 'home'); } }} className={`flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border cursor-pointer transition ${activeTab === 'profile' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] hover:border-[#1B4D2B]'}`}>
+                        <Avatar person={currentUser} size="xs" />
+                        <span className={`text-[11px] font-semibold ${activeTab === 'profile' ? 'text-white' : 'text-[#1B2A1E]'}`}>
+                            {currentUser.name.split(' ')[0]}
+                        </span>
+                    </button>
+                </div>
+            </header>
 
-        {/* Spontaneous Incoming DM / Circle Message Toast Notification */}
-        {incomingToast && (
-          <div
-            onClick={() => {
-              const toast = incomingToast;
-              setIncomingToast(null);
-              if (toast.isDm && toast.senderId) {
-                setSelectedDmCircleId(toast.circleId);
-                setActiveDmPartnerId(toast.senderId);
-              } else {
-                setActiveTab('circles');
-                setSelectedDmCircleId(toast.circleId);
-              }
-            }}
-            className="mx-3 mt-2 p-3 rounded-2xl bg-[#1B4D2B] text-white shadow-lg flex items-center justify-between gap-2.5 shrink-0 cursor-pointer animate-fade-in"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                <MessageCircle className="w-4 h-4 text-[#C6E8CB]"/>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-bold truncate">{incomingToast.title}</div>
-                <div className="text-[11px] text-white/85 truncate">{incomingToast.body}</div>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-semibold shrink-0">
-              Reply
-            </span>
-          </div>
-        )}
-
-        {/* Production Auth Gate: Google OAuth Only */}
-        {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
-            <div className="w-16 h-16 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-sm">
-              <Trees className="w-8 h-8 text-[#1B4D2B]"/>
-            </div>
-            <div className="space-y-1.5 max-w-xs">
-              <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
-                Welcome to Clan1
-              </h1>
-              <p className="text-xs text-[#5C6B5E] leading-relaxed">
-                One World. One Family. Sign in with Google to verify your identity, set your @username, and join your private family network.
-              </p>
-            </div>
-
-            {pendingUrlInvite && (<div className="text-xs text-[#1B4D2B] bg-[#E6EFE6] border border-[#CFE0D0] rounded-xl px-3.5 py-2.5 max-w-xs w-full text-left">
-                <div className="font-bold">Family Invitation Detected</div>
-                <div className="text-[11px] text-[#4A584C]">
-                  Invitation ID: <span className="font-mono font-semibold">{pendingUrlInvite.inviteId}</span>. Continue with Google below to verify and join the family tree.
+            {/* Spontaneous Incoming DM / Circle Message Toast Notification */}
+            {incomingToast && (
+                <div
+                    onClick={() => {
+                        const toast = incomingToast;
+                        setIncomingToast(null);
+                        if (toast.isDm && toast.senderId) {
+                            setSelectedDmCircleId(toast.circleId);
+                            setActiveDmPartnerId(toast.senderId);
+                        } else {
+                            setActiveTab('circles');
+                            setSelectedDmCircleId(toast.circleId);
+                        }
+                    }}
+                    className="mx-3 mt-2 p-3 rounded-2xl bg-[#1B4D2B] text-white shadow-lg flex items-center justify-between gap-2.5 shrink-0 cursor-pointer animate-fade-in"
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                            <MessageCircle className="w-4 h-4 text-[#C6E8CB]" />
+                        </div>
+                        <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{incomingToast.title}</div>
+                            <div className="text-[11px] text-white/85 truncate">{incomingToast.body}</div>
+                        </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-semibold shrink-0">
+                        Reply
+                    </span>
                 </div>
-              </div>)}
-            {authError && (<div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 max-w-xs w-full">
-                {authError}
-              </div>)}
-
-            <div className="w-full max-w-xs space-y-2.5">
-              <button type="button" onClick={async () => {
-                setAuthError(null);
-                const res = await signInWithGoogle();
-                if (res.error)
-                    setAuthError(res.error);
-            }} className="w-full py-3 px-4 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer flex items-center justify-center gap-2.5 transition">
-                <svg className="w-4 h-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-              <p className="text-[10px] text-[#7C8B7E]">
-                Verified Google identity required • AES-256 E2E Encrypted
-              </p>
-              <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-[#1B4D2B]">
-                <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:underline cursor-pointer">
-                  Privacy Policy
-                </button>
-                <span className="text-[#C7C0B0]">•</span>
-                <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:underline cursor-pointer">
-                  Terms &amp; Conditions
-                </button>
-              </div>
-              {!isNativeApp && (<div className="pt-2 grid grid-cols-2 gap-2">
-                  <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
-                    <Download className="w-3.5 h-3.5 text-[#1B4D2B]"/>
-                    <span>Install APK</span>
-                  </a>
-                  <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
-                    <Smartphone className="w-3.5 h-3.5 text-[#1B4D2B]"/>
-                    <span>Install iOS</span>
-                  </a>
-                </div>)}
-            </div>
-          </main>) : authUserEmail && needsOnboarding ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 space-y-4">
-            <div className="w-14 h-14 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-xs">
-              <CheckCircle2 className="w-7 h-7 text-[#1B4D2B]"/>
-            </div>
-            <div className="text-center space-y-1 max-w-xs">
-              <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
-                Complete Your Profile
-              </h1>
-              <p className="text-xs text-[#5C6B5E]">
-                Signed in as <span className="font-semibold text-[#1B4D2B]">{authUserEmail}</span>. Add your phone number &amp; unique @username so family can find you in Networking.
-              </p>
-            </div>
-
-            {onboardingError && (<div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 max-w-xs w-full">
-                {onboardingError}
-              </div>)}
-
-            <form onSubmit={handleCompleteOnboarding} className="w-full max-w-sm space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="col-span-2">
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Full Name *</label>
-                  <input type="text" required value={onboardingName} onChange={(e) => setOnboardingName(e.target.value)} placeholder="Your full name" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
-                    <Phone className="w-3 h-3"/> Phone *
-                  </label>
-                  <input type="tel" required value={onboardingPhone} onChange={(e) => setOnboardingPhone(e.target.value)} placeholder="+91 98765 43210" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
-                    <AtSign className="w-3 h-3"/> Username *
-                  </label>
-                  <input type="text" required value={onboardingUsername} onChange={(e) => setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="arun_kumar" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B] font-mono"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">City</label>
-                  <input type="text" value={onboardingCity} onChange={(e) => setOnboardingCity(e.target.value)} placeholder="Chennai" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Country</label>
-                  <input type="text" value={onboardingCountry} onChange={(e) => setOnboardingCountry(e.target.value)} placeholder="India" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Birth Year</label>
-                  <input type="number" value={onboardingBirthYear} onChange={(e) => setOnboardingBirthYear(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Gender</label>
-                  <select value={onboardingGender} onChange={(e) => setOnboardingGender(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]">
-                    <option value="M">Male</option>
-                    <option value="F">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Occupation</label>
-                  <input type="text" value={onboardingOccupation} onChange={(e) => setOnboardingOccupation(e.target.value)} placeholder="Engineer, Doctor..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Workplace</label>
-                  <input type="text" value={onboardingWorkplace} onChange={(e) => setOnboardingWorkplace(e.target.value)} placeholder="Company" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Education / College</label>
-                  <input type="text" value={onboardingEducation} onChange={(e) => setOnboardingEducation(e.target.value)} placeholder="University or School" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Bio / About You</label>
-                  <textarea rows={2} value={onboardingBio} onChange={(e) => setOnboardingBio(e.target.value)} placeholder="Tell your family a little about yourself..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0] resize-none"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Hobbies (comma-separated)</label>
-                  <input type="text" value={onboardingHobbies} onChange={(e) => setOnboardingHobbies(e.target.value)} placeholder="Music, Travel" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Languages</label>
-                  <input type="text" value={onboardingLanguages} onChange={(e) => setOnboardingLanguages(e.target.value)} placeholder="English, Tamil" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Instagram</label>
-                  <input type="text" value={onboardingInstagram} onChange={(e) => setOnboardingInstagram(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">LinkedIn</label>
-                  <input type="text" value={onboardingLinkedin} onChange={(e) => setOnboardingLinkedin(e.target.value)} placeholder="URL or handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">X / Twitter</label>
-                  <input type="text" value={onboardingTwitter} onChange={(e) => setOnboardingTwitter(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Website</label>
-                  <input type="url" value={onboardingWebsite} onChange={(e) => setOnboardingWebsite(e.target.value)} placeholder="https://..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
-                </div>
-              </div>
-              <label className="flex items-start gap-2 text-[11px] text-[#4A584C] cursor-pointer">
-                <input type="checkbox" required checked={acceptedLegal} onChange={(e) => setAcceptedLegal(e.target.checked)} className="mt-0.5 accent-[#1B4D2B]"/>
-                <span>
-                  I agree to the{' '}
-                  <button type="button" onClick={() => setLegalModalTab('privacy')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
-                    Privacy Policy
-                  </button>{' '}
-                  &amp;{' '}
-                  <button type="button" onClick={() => setLegalModalTab('terms')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
-                    Terms and Conditions
-                  </button>
-                  .
-                </span>
-              </label>
-              <button type="submit" disabled={onboardingSaving || !acceptedLegal} className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer disabled:opacity-60">
-                {onboardingSaving ? 'Saving Profile...' : 'Save & Enter Family Space'}
-              </button>
-            </form>
-          </main>) : (<>
-        {/* Scrollable Content with Smooth Tab Transition */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
-          <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
-            {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
-            {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab}/>)}
-            {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)}/>)}
-            {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson}/>)}
-            {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline}/>)}
-            {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson}/>)}
-            {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
-            {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
-            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')}/>)}
-            {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')}/>)}
-          </div>
-        </main>
-
-        {/* Apple-Inspired Floating Glass or Classic Docked Navigation Bar */}
-        <div className={navStyle === 'floating'
-                ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
-                : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
-          <nav className={navStyle === 'floating'
-                ? 'apple-glass-nav rounded-[24px] p-1 grid grid-cols-5 gap-0.5'
-                : 'grid grid-cols-5 gap-1'}>
-            {navItems.map((item) => {
-                const active = activeTab === item.id;
-                return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
-                        ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
-                        : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
-                  <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
-                    {item.icon}
-                  </span>
-                  {showNavLabels && (<span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
-                      {item.label}
-                    </span>)}
-                </button>);
-            })}
-          </nav>
-        </div>
-        </>)}
-      </div>
-
-      {/* Full-Screen Apple-Style DM Screen */}
-      {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage}/>)}
-
-      {/* Modals */}
-      <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson}/>
-      <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation}/>
-      <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent}/>
-      <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)}/>
-
-      {/* Apple-Inspired In-App APK Update Pop-Up Modal */}
-      {updateInfo?.hasUpdate && !updateDismissed && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
-          <div className="w-full max-w-sm rounded-[28px] bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-5 space-y-4 text-center">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setUpdateDismissed(true)}
-                className="p-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#5C6B5E] cursor-pointer transition"
-                aria-label="Close update pop-up"
-              >
-                <X className="w-4 h-4"/>
-              </button>
-            </div>
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1B4D2B] text-white flex items-center justify-center shadow-md -mt-4">
-              <Sparkles className="w-7 h-7 text-[#C6E8CB]"/>
-            </div>
-            <div className="space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold uppercase tracking-wider">
-                New Update Available
-              </span>
-              <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
-                Clan1 v{updateInfo.remoteVersion}
-              </h2>
-              <p className="text-[11px] text-[#5C6B5E]">
-                Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → New: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
-              </p>
-            </div>
-            <div className="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-left text-xs text-[#4A584C] leading-relaxed">
-              {updateNotice || updateInfo.releaseNotes}
-            </div>
-            {updateDownloading && (
-              <div className="space-y-1.5">
-                <div className="w-full h-2 rounded-full bg-[#E5E0D5] overflow-hidden">
-                  <div className="h-full bg-[#1B4D2B] transition-all duration-200" style={{ width: `${updateProgress}%` }}/>
-                </div>
-                <div className="text-[11px] font-semibold text-[#1B4D2B]">
-                  Downloading update... {updateProgress}%
-                </div>
-              </div>
             )}
-            <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                disabled={updateDownloading}
-                onClick={() => void handleInstallApkUpdate()}
-                className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-75"
-              >
-                <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`}/>
-                <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setUpdateDismissed(true)}
-                className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
-              >
-                Remind Me Later
-              </button>
-            </div>
-          </div>
+
+            {/* Production Auth Gate: Google OAuth Only */}
+            {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
+                <div className="w-16 h-16 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-sm">
+                    <Trees className="w-8 h-8 text-[#1B4D2B]" />
+                </div>
+                <div className="space-y-1.5 max-w-xs">
+                    <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
+                        Welcome to Clan1
+                    </h1>
+                    <p className="text-xs text-[#5C6B5E] leading-relaxed">
+                        One World. One Family. Sign in with Google to verify your identity, set your @username, and join your private family network.
+                    </p>
+                </div>
+
+                {pendingUrlInvite && (<div className="text-xs text-[#1B4D2B] bg-[#E6EFE6] border border-[#CFE0D0] rounded-xl px-3.5 py-2.5 max-w-xs w-full text-left">
+                    <div className="font-bold">Family Invitation Detected</div>
+                    <div className="text-[11px] text-[#4A584C]">
+                        Invitation ID: <span className="font-mono font-semibold">{pendingUrlInvite.inviteId}</span>. Continue with Google below to verify and join the family tree.
+                    </div>
+                </div>)}
+                {authError && (<div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 max-w-xs w-full">
+                    {authError}
+                </div>)}
+
+                <div className="w-full max-w-xs space-y-2.5">
+                    <button type="button" onClick={async () => {
+                        setAuthError(null);
+                        const res = await signInWithGoogle();
+                        if (res.error)
+                            setAuthError(res.error);
+                    }} className="w-full py-3 px-4 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer flex items-center justify-center gap-2.5 transition">
+                        <svg className="w-4 h-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+                    <p className="text-[10px] text-[#7C8B7E]">
+                        Verified Google identity required • AES-256 E2E Encrypted
+                    </p>
+                    <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-[#1B4D2B]">
+                        <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:underline cursor-pointer">
+                            Privacy Policy
+                        </button>
+                        <span className="text-[#C7C0B0]">•</span>
+                        <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:underline cursor-pointer">
+                            Terms &amp; Conditions
+                        </button>
+                    </div>
+                    {!isNativeApp && (<div className="pt-2 grid grid-cols-2 gap-2">
+                        <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                            <Download className="w-3.5 h-3.5 text-[#1B4D2B]" />
+                            <span>Install APK</span>
+                        </a>
+                        <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                            <Smartphone className="w-3.5 h-3.5 text-[#1B4D2B]" />
+                            <span>Install iOS</span>
+                        </a>
+                    </div>)}
+                </div>
+            </main>) : authUserEmail && needsOnboarding ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 space-y-4">
+                <div className="w-14 h-14 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-xs">
+                    <CheckCircle2 className="w-7 h-7 text-[#1B4D2B]" />
+                </div>
+                <div className="text-center space-y-1 max-w-xs">
+                    <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
+                        Complete Your Profile
+                    </h1>
+                    <p className="text-xs text-[#5C6B5E]">
+                        Signed in as <span className="font-semibold text-[#1B4D2B]">{authUserEmail}</span>. Add your phone number &amp; unique @username so family can find you in Networking.
+                    </p>
+                </div>
+
+                {onboardingError && (<div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 max-w-xs w-full">
+                    {onboardingError}
+                </div>)}
+
+                <form onSubmit={handleCompleteOnboarding} className="w-full max-w-sm space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="col-span-2">
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Full Name *</label>
+                            <input type="text" required value={onboardingName} onChange={(e) => setOnboardingName(e.target.value)} placeholder="Your full name" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
+                                <Phone className="w-3 h-3" /> Phone *
+                            </label>
+                            <input type="tel" required value={onboardingPhone} onChange={(e) => setOnboardingPhone(e.target.value)} placeholder="+91 98765 43210" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
+                                <AtSign className="w-3 h-3" /> Username *
+                            </label>
+                            <input type="text" required value={onboardingUsername} onChange={(e) => setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="arun_kumar" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none font-mono" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">City</label>
+                            <input type="text" value={onboardingCity} onChange={(e) => setOnboardingCity(e.target.value)} placeholder="Chennai" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Country</label>
+                            <input type="text" value={onboardingCountry} onChange={(e) => setOnboardingCountry(e.target.value)} placeholder="India" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Birth Year</label>
+                            <input type="number" value={onboardingBirthYear} onChange={(e) => setOnboardingBirthYear(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Gender</label>
+                            <select value={onboardingGender} onChange={(e) => setOnboardingGender(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]">
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Occupation</label>
+                            <input type="text" value={onboardingOccupation} onChange={(e) => setOnboardingOccupation(e.target.value)} placeholder="Engineer, Doctor..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Workplace</label>
+                            <input type="text" value={onboardingWorkplace} onChange={(e) => setOnboardingWorkplace(e.target.value)} placeholder="Company" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div className="col-span-2">
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Education / College</label>
+                            <input type="text" value={onboardingEducation} onChange={(e) => setOnboardingEducation(e.target.value)} placeholder="University or School" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div className="col-span-2">
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Bio / About You</label>
+                            <textarea rows={2} value={onboardingBio} onChange={(e) => setOnboardingBio(e.target.value)} placeholder="Tell your family a little about yourself..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0] resize-none" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Hobbies (comma-separated)</label>
+                            <input type="text" value={onboardingHobbies} onChange={(e) => setOnboardingHobbies(e.target.value)} placeholder="Music, Travel" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Languages</label>
+                            <input type="text" value={onboardingLanguages} onChange={(e) => setOnboardingLanguages(e.target.value)} placeholder="English, Tamil" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Instagram</label>
+                            <input type="text" value={onboardingInstagram} onChange={(e) => setOnboardingInstagram(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">LinkedIn</label>
+                            <input type="text" value={onboardingLinkedin} onChange={(e) => setOnboardingLinkedin(e.target.value)} placeholder="URL or handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">X / Twitter</label>
+                            <input type="text" value={onboardingTwitter} onChange={(e) => setOnboardingTwitter(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                        <div>
+                            <label className="text-[11px] font-semibold text-[#5C6B5E]">Website</label>
+                            <input type="url" value={onboardingWebsite} onChange={(e) => setOnboardingWebsite(e.target.value)} placeholder="https://..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]" />
+                        </div>
+                    </div>
+                    <label className="flex items-start gap-2 text-[11px] text-[#4A584C] cursor-pointer">
+                        <input type="checkbox" required checked={acceptedLegal} onChange={(e) => setAcceptedLegal(e.target.checked)} className="mt-0.5 accent-[#1B4D2B]" />
+                        <span>
+                            I agree to the{' '}
+                            <button type="button" onClick={() => setLegalModalTab('privacy')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
+                                Privacy Policy
+                            </button>{' '}
+                            &amp;{' '}
+                            <button type="button" onClick={() => setLegalModalTab('terms')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
+                                Terms and Conditions
+                            </button>
+                            .
+                        </span>
+                    </label>
+                    <button type="submit" disabled={onboardingSaving || !acceptedLegal} className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer disabled:opacity-60">
+                        {onboardingSaving ? 'Saving Profile...' : 'Save & Enter Family Space'}
+                    </button>
+                </form>
+            </main>) : (<>
+                {/* Scrollable Content with Smooth Tab Transition */}
+                <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
+                    <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
+                        {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab} />)}
+                        {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)} />)}
+                        {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} />)}
+                        {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab} />)}
+                        {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
+                        {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}
+                    </div>
+                </main>
+
+                {/* Apple-Inspired Floating Glass or Classic Docked Navigation Bar */}
+                <div className={navStyle === 'floating'
+                    ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-linear-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
+                    : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
+                    <nav className={navStyle === 'floating'
+                        ? 'apple-glass-nav rounded-3xl p-1 grid grid-cols-5 gap-0.5'
+                        : 'grid grid-cols-5 gap-1'}>
+                        {navItems.map((item) => {
+                            const active = activeTab === item.id;
+                            return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
+                                ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                                : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
+                                <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
+                                    {item.icon}
+                                </span>
+                                {showNavLabels && (<span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
+                                    {item.label}
+                                </span>)}
+                            </button>);
+                        })}
+                    </nav>
+                </div>
+            </>)}
         </div>
-      )}
+
+        {/* Full-Screen Apple-Style DM Screen */}
+        {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} />)}
+
+        {/* Modals */}
+        <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson} />
+        <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation} />
+        <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent} />
+        <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)} />
+
+        {/* Apple-Inspired In-App APK Update Pop-Up Modal */}
+        {updateInfo?.hasUpdate && !updateDismissed && (
+            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
+                <div className="w-full max-w-sm rounded-[28px] bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-5 space-y-4 text-center">
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setUpdateDismissed(true)}
+                            className="p-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#5C6B5E] cursor-pointer transition"
+                            aria-label="Close update pop-up"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1B4D2B] text-white flex items-center justify-center shadow-md -mt-4">
+                        <Sparkles className="w-7 h-7 text-[#C6E8CB]" />
+                    </div>
+                    <div className="space-y-1">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold uppercase tracking-wider">
+                            New Update Available
+                        </span>
+                        <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
+                            Clan1 v{updateInfo.remoteVersion}
+                        </h2>
+                        <p className="text-[11px] text-[#5C6B5E]">
+                            Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → New: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
+                        </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-left text-xs text-[#4A584C] leading-relaxed">
+                        {updateNotice || updateInfo.releaseNotes}
+                    </div>
+                    {updateDownloading && (
+                        <div className="space-y-1.5">
+                            <div className="w-full h-2 rounded-full bg-[#E5E0D5] overflow-hidden">
+                                <div className="h-full bg-[#1B4D2B] transition-all duration-200" style={{ width: `${updateProgress}%` }} />
+                            </div>
+                            <div className="text-[11px] font-semibold text-[#1B4D2B]">
+                                Downloading update... {updateProgress}%
+                            </div>
+                        </div>
+                    )}
+                    <div className="space-y-2 pt-1">
+                        <button
+                            type="button"
+                            disabled={updateDownloading}
+                            onClick={() => void handleInstallApkUpdate()}
+                            className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-75"
+                        >
+                            <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`} />
+                            <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setUpdateDismissed(true)}
+                            className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
+                        >
+                            Remind Me Later
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
     </div>);
 }
 
