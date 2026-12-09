@@ -36,6 +36,7 @@ export const CirclesMessagesView = ({
   connections = [],
   selectedCircleId = null,
   onStartDirectMessage,
+  onSelectPerson,
   onSendMessage,
   onReactMessage,
   onDeleteMessage,
@@ -783,7 +784,21 @@ export const CirclesMessagesView = ({
                 <span className="text-[11px] font-bold text-[#1B2A1E] max-w-[72px] truncate">
                   {person.name.split(' ')[0]}
                 </span>
-                <span className="text-[9px] text-[#6B7A6D] max-w-[72px] truncate">
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectPerson?.(person);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      onSelectPerson?.(person);
+                    }
+                  }}
+                  className="text-[9px] text-[#1B4D2B] font-semibold hover:underline max-w-[72px] truncate"
+                >
                   @{person.username}
                 </span>
               </button>

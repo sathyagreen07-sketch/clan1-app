@@ -1,0 +1,15 @@
+CLAN 1 — One Family. One Safe Space.
+
+CLAN 1 is a private, invite-only family network built to keep relatives connected across generations and continents in one calm, ad-free space.
+
+WHAT'S INSIDE CLAN 1 (VERIFIED IN APK v2.3):
+• Interactive 3D Family Tree: Explore your living family tree with seasonal leaf colors, 3D oak medallions, and hanging family member nameplates. View verified family connections across generations.
+• Private Moments & Reels: Share photos, short videos/reels, and 24-hour family stories with your family feed. Like, comment, bookmark, or forward moments directly into a private DM.
+• End-to-End Encrypted Direct Messages: Send 1-on-1 messages, voice notes, photos, camera captures, stickers, GIFs, and timed one-time photos protected with client-side AES-256-GCM encryption before syncing. Long-press any message to reply, react, delete for me, or delete for everyone.
+• Family Circles: Organize group chats by household, branch, or interest (such as cousins, parents, or trip planning).
+• Personal Timeline & Events: Keep a personal timeline of milestones and view upcoming family events and birthdays.
+• Family Network Directory: Search verified family members by name, @username, or city, and invite new relatives safely.
+• Custom Themes & Backups: Personalize your interface in Settings and export a JSON backup of your family data anytime.
+
+IMPORTANT NOTICE FOR STORE PUBLISHER [REQUIRES CONFIRMATION]:
+This description strictly reflects features actually present in APK com.clan1.family.prod v2.3 (Build 9). Parental-control features (such as screen-time management, app restrictions, website filtering, live GPS location sharing, or Emergency SOS) are NOT implemented in this APK and have NOT been claimed here.

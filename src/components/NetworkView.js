@@ -80,17 +80,17 @@ export const NetworkView = ({ people, currentUserId, connections, onSendConnecti
                 if (!sender)
                     return null;
                 return (<div key={req.id} className="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-[#EFEBE2]">
-                <div className="flex items-center gap-2.5 min-w-0">
+                <button type="button" onClick={() => onSelectPerson(sender)} className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group">
                   <Avatar person={sender} size="sm"/>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#1B2A1E] truncate">
+                    <div className="text-xs font-bold text-[#1B2A1E] truncate group-hover:underline">
                       {sender.name}
                     </div>
-                    <div className="text-[10px] text-[#5C6B5E] truncate">
+                    <div className="text-[10px] text-[#1B4D2B] font-semibold truncate group-hover:underline">
                       {sender.username ? `@${sender.username}` : sender.email}
                     </div>
                   </div>
-                </div>
+                </button>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button onClick={() => onRespondConnectionRequest(req.id, true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1B4D2B] text-white text-[10px] font-bold cursor-pointer">
                     <Check className="w-3 h-3"/>

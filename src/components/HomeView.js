@@ -235,17 +235,31 @@ export const HomeView = ({
                   className="rounded-3xl bg-white border border-[#E5E0D5] overflow-hidden shadow-xs hover:shadow-md active:scale-[0.99] transition cursor-pointer"
                 >
                   <div className="p-3.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        if (author) {
+                          e.stopPropagation();
+                          onSelectPerson?.(author);
+                        }
+                      }}
+                      className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+                    >
                       {author && <Avatar person={author} size="sm" />}
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#1B2A1E] truncate">
-                          {author?.name ?? 'Family Member'}
+                        <div className="text-xs font-bold text-[#1B2A1E] truncate flex items-center gap-1.5">
+                          <span className="group-hover:underline">{author?.name ?? 'Family Member'}</span>
+                          {author?.username && (
+                            <span className="text-[10px] font-semibold text-[#1B4D2B] group-hover:underline">
+                              @{author.username}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] text-[#5C6B5E] truncate">
                           {circle ? circle.name : 'Family Feed'} • {post.createdAt}
                         </div>
                       </div>
-                    </div>
+                    </button>
                     {post.place && (
                       <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F3EFE6] text-[#5C6B5E] shrink-0">
                         {post.place}

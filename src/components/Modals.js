@@ -1,16 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, MapPin, Briefcase, Heart, EyeOff, Eye, Calendar, Users, ImagePlus, Video, Pencil, Trash2, CheckCircle2, } from 'lucide-react';
+import { X, MapPin, Briefcase, Heart, EyeOff, Eye, Calendar, Users, ImagePlus, Video, Pencil, Trash2, CheckCircle2, AtSign, MessageCircle, Globe, GraduationCap, Sparkles, Phone } from 'lucide-react';
 import { Avatar } from './Avatar';
+import { fetchUserProfileFromSupabase } from '../lib/supabaseClient';
 
-export const PersonProfileModal = ({ person, people, events, currentUserId, readOnly = false, onClose, onToggleMute, onSelectPerson, onUpdatePerson, onRemovePerson, onViewTree, }) => {
+export const PersonProfileModal = ({ person, people, events, currentUserId, readOnly = false, onClose, onToggleMute, onSelectPerson, onUpdatePerson, onRemovePerson, onViewTree, onStartDirectMessage, }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(false);
     const [draft, setDraft] = useState(null);
+    const [extProfile, setExtProfile] = useState(null);
 
     useEffect(() => {
         setIsEditing(false);
         setConfirmRemove(false);
         setDraft(person);
+        if (!person?.id) {
+            setExtProfile(null);
+            return;
+        }
+        let active = true;
+        try {
+            const cached = localStorage.getItem(`clan1_ext_profile_${person.id}`);
+            setExtProfile(cached ? JSON.parse(cached) : null);
+        } catch {
+            setExtProfile(null);
+        }
+        if (!person.isPlaceholder) {
+            fetchUserProfileFromSupabase(person.id).then((res) => {
+                if (active && res) setExtProfile(res);
+            });
+        }
+        return () => { active = false; };
     }, [person]);
 
     if (!person || !draft)
@@ -57,8 +76,14 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
                     Pending Invite
                   </span>)}
               </div>
-              <div className="text-xs font-semibold text-[#1B4D2B]">
-                {person.relationToCurrentUser} • {person.roleLabel}
+              <div className="text-xs font-semibold text-[#1B4D2B] flex items-center gap-1.5 flex-wrap mt-0.5">
+                {person.username && (
+                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold">
+                    <AtSign className="w-3 h-3" />
+                    {person.username}
+                  </span>
+                )}
+                <span>{person.relationToCurrentUser} • {person.roleLabel}</span>
               </div>
               <div className="text-[11px] text-[#5C6B5E] flex items-center gap-1 mt-0.5">
                 <MapPin className="w-3 h-3"/>
@@ -66,7 +91,21 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onStartDirectMessage && !isSelf && !person.isPlaceholder && person.isVerified && (
+              <button
+                type="button"
+                onClick={() => {
+                  onStartDirectMessage(person);
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-semibold hover:bg-[#143B20] cursor-pointer"
+                title="Message directly"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>DM</span>
+              </button>
+            )}
             {onViewTree && !isSelf && !person.isPlaceholder && (
               <button
                 type="button"
@@ -229,12 +268,85 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
           </form>) : (<>
             {person.occupation && (<div className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C]">
                 <Briefcase className="w-3.5 h-3.5 text-[#7F5539]"/>
-                {person.occupation}
+                {person.occupation}{extProfile?.workplace ? ` at ${extProfile.workplace}` : ''}
               </div>)}
 
             <p className="text-xs text-[#2E3D31] leading-relaxed bg-white p-3 rounded-2xl border border-[#E5E0D5]">
               {person.bio}
             </p>
+
+            {(extProfile?.education || extProfile?.favorite_memory || extProfile?.website || person.phone || (extProfile?.social_links && Object.values(extProfile.social_links).some(Boolean)) || (extProfile?.hobbies?.length > 0) || (extProfile?.languages?.length > 0)) && (
+              <div className="space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#E5E0D5] text-xs text-[#1B2A1E]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B7A6D] flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#1B4D2B]" />
+                  Social Profile
+                </div>
+                {extProfile?.education && (
+                  <div className="flex items-center gap-1.5 text-[#2E3D31]">
+                    <GraduationCap className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />
+                    <span>{extProfile.education}</span>
+                  </div>
+                )}
+                {person.phone && (
+                  <div className="flex items-center gap-1.5 text-[#2E3D31]">
+                    <Phone className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />
+                    <span>{person.phone}</span>
+                  </div>
+                )}
+                {extProfile?.favorite_memory && (
+                  <div className="text-[#2E3D31]">
+                    <span className="font-semibold text-[#6D4C41]">Favorite Memory: </span>
+                    {extProfile.favorite_memory}
+                  </div>
+                )}
+                {extProfile?.website && (
+                  <div className="flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0" />
+                    <a href={extProfile.website.startsWith('http') ? extProfile.website : `https://${extProfile.website}`} target="_blank" rel="noopener noreferrer" className="text-[#1D6FA5] underline truncate">
+                      {extProfile.website}
+                    </a>
+                  </div>
+                )}
+                {extProfile?.social_links && Object.values(extProfile.social_links).some(Boolean) && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {extProfile.social_links.instagram && (
+                      <a href={extProfile.social_links.instagram.startsWith('http') ? extProfile.social_links.instagram : `https://instagram.com/${extProfile.social_links.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 text-[11px] font-semibold hover:bg-pink-100">
+                        Instagram
+                      </a>
+                    )}
+                    {extProfile.social_links.linkedin && (
+                      <a href={extProfile.social_links.linkedin.startsWith('http') ? extProfile.social_links.linkedin : `https://linkedin.com/in/${extProfile.social_links.linkedin.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold hover:bg-sky-100">
+                        LinkedIn
+                      </a>
+                    )}
+                    {extProfile.social_links.twitter && (
+                      <a href={extProfile.social_links.twitter.startsWith('http') ? extProfile.social_links.twitter : `https://x.com/${extProfile.social_links.twitter.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 text-[11px] font-semibold hover:bg-slate-200">
+                        X / Twitter
+                      </a>
+                    )}
+                    {extProfile.social_links.youtube && (
+                      <a href={extProfile.social_links.youtube.startsWith('http') ? extProfile.social_links.youtube : `https://youtube.com/${extProfile.social_links.youtube}`} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-semibold hover:bg-rose-100">
+                        YouTube
+                      </a>
+                    )}
+                  </div>
+                )}
+                {Array.isArray(extProfile?.hobbies) && extProfile.hobbies.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {extProfile.hobbies.map((h) => (
+                      <span key={h} className="px-2 py-0.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[10px] font-medium text-[#4A584C]">
+                        {h}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {Array.isArray(extProfile?.languages) && extProfile.languages.length > 0 && (
+                  <div className="text-[11px] text-[#5C6B5E]">
+                    <strong className="text-[#1B2A1E]">Languages:</strong> {extProfile.languages.join(', ')}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Relationships */}
             <div className="space-y-2 bg-white p-3 rounded-2xl border border-[#E5E0D5]">

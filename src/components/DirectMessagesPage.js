@@ -156,6 +156,25 @@ export const DirectMessagesPage = ({
                         {partner.isVerified && (
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />
                         )}
+                        {partner.username && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectPerson?.(partner);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.stopPropagation();
+                                onSelectPerson?.(partner);
+                              }
+                            }}
+                            className="text-[11px] font-semibold text-[#1B4D2B] hover:underline shrink-0"
+                          >
+                            @{partner.username}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[#5C6B5E] truncate mt-0.5">
                         {preview}
@@ -204,7 +223,10 @@ export const DirectMessagesPage = ({
                     )}
                   </div>
                   <div className="text-[10px] text-[#5C6B5E] truncate">
-                    {person.username ? `@${person.username}` : person.roleLabel} • {person.city}
+                    <span className={person.username ? 'text-[#1B4D2B] font-semibold hover:underline' : ''}>
+                      {person.username ? `@${person.username}` : person.roleLabel}
+                    </span>{' '}
+                    • {person.city}
                   </div>
                 </div>
               </button>

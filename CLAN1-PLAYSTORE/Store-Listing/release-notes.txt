@@ -1,0 +1,7 @@
+CLAN 1 v2.3 (Build 9) — Release Notes
+
+• Strict own-profile editing lock so members can only edit their own profile details.
+• Updated 3D Family Tree with seasonal leaf colors and hanging nameplate signs.
+• WhatsApp-style long-press message options in Direct Messages (Delete for everyone, Delete for me, Reply, React).
+• Real-time DM auto-refresh, timed one-time photos, voice notes, and media sharing.
+• Personal Timeline with delete support and Family Reels with autoplay, comments, and DM sharing.

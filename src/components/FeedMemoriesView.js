@@ -598,9 +598,18 @@ export const FeedMemoriesView = ({
                         </button>
                       )}
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#1B2A1E] truncate">
-                          {author?.name ?? 'Family Member'}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => author && onSelectPerson(author)}
+                          className="text-xs font-bold text-[#1B2A1E] truncate flex items-center gap-1.5 cursor-pointer group text-left"
+                        >
+                          <span className="group-hover:underline">{author?.name ?? 'Family Member'}</span>
+                          {author?.username && (
+                            <span className="text-[10px] font-semibold text-[#1B4D2B] group-hover:underline">
+                              @{author.username}
+                            </span>
+                          )}
+                        </button>
                         <div className="text-[10px] text-[#6B7A6D] flex items-center gap-1 truncate">
                           <span>{circle?.name ?? 'Family'}</span>
                           <span>•</span>
