@@ -155,6 +155,8 @@ export function App() {
                 setUpdateNotice('Allow "Install unknown apps" for Clan1, then tap Update again.');
             } else if (status === 'installing') {
                 setUpdateNotice('Opening Android installer...');
+            } else if (status === 'error') {
+                setUpdateNotice('In-app download failed. Please check your internet connection and retry.');
             } else if (status === 'browser') {
                 setUpdateNotice('Opened update download in browser.');
             }
@@ -174,10 +176,10 @@ export function App() {
                 setUpdateInfo(res);
                 setUpdateDismissed(false);
                 if (manual) {
-                    setUpdateStatusMsg(`Update v${res.remoteVersion} available!`);
+                    setUpdateStatusMsg(`Updating to v${res.remoteVersion} in-app...`);
                 }
                 const targetBuild = Number(res.remoteBuild) || 1;
-                if (isNativeApp && autoDownloadBuildRef.current !== targetBuild) {
+                if (isNativeApp && (manual || autoDownloadBuildRef.current !== targetBuild)) {
                     autoDownloadBuildRef.current = targetBuild;
                     void startApkDownload(res);
                 }

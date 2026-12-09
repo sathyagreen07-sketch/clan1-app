@@ -9,13 +9,14 @@ export const APP_VERSION_CODE = 7;
 export const APP_VERSION_NAME = '2.1';
 
 const MANIFEST_ENDPOINTS = [
-  'https://chrgwmucuvftopzymbdf.supabase.co/storage/v1/object/public/clan-media/version.json',
+  'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-releases/main/version.json',
+  'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-releases@main/version.json',
   'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json',
   ...(Capacitor.isNativePlatform() ? [] : ['/version.json']),
 ];
 const DEFAULT_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.1.0/clan1-v2.1.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.1.0/clan1-v2.1.apk';
 
 async function fetchJsonSmart(url) {
   try {
@@ -169,8 +170,8 @@ export async function openApkUpdateDownload(apkUrl = DEFAULT_APK_URL, onProgress
       const res = await ApkUpdater.downloadAndInstall({ url: apkUrl });
       return res?.status || 'installing';
     } catch {
-      await Browser.open({ url: apkUrl });
-      return 'browser';
+      // Never redirect Android users to a browser downloads page on failure
+      return 'error';
     } finally {
       if (listenerHandle) {
         await listenerHandle.remove().catch(() => {});

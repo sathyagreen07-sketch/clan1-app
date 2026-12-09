@@ -207,6 +207,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
     const dynamicGroupRef = useRef(null);
     const treeMeshesRef = useRef([]);
     const treeHeightRef = useRef(6.5);
+    const prebuiltSlotsRef = useRef([]);
     const flowerModelRef = useRef(null);
     const clickableTargetsRef = useRef([]);
     const objToPersonRef = useRef(new Map());
@@ -543,8 +544,22 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const sway = idx % 2 === 0 ? 0.09 : -0.09;
 
             let tipPos;
+            const prebuiltSlots = prebuiltSlotsRef.current;
 
-            if (tier === 'root' || tier === 'elder') {
+            if (prebuiltSlots.length > 0) {
+                // Use prebuilt 3D placeholder medallion slots inside the GLB without creating new branches
+                if (idx < prebuiltSlots.length) {
+                    tipPos = prebuiltSlots[idx].clone();
+                }
+                else {
+                    const extraIdx = idx - prebuiltSlots.length;
+                    const extraAngle = extraIdx * 2.399963 + 0.45;
+                    const extraRadius = 1.65 + (extraIdx % 3) * 0.42;
+                    const extraY = treeHeight * (0.46 + (extraIdx % 4) * 0.11);
+                    tipPos = new THREE.Vector3(Math.sin(extraAngle) * extraRadius, extraY, Math.cos(extraAngle) * extraRadius);
+                }
+            }
+            else if (tier === 'root' || tier === 'elder') {
                 // Place EVERY Root user uniformly at the outermost END of the .glb tree's spreading roots!
                 const rootEndY = 0.17;
                 tipPos = new THREE.Vector3(dirX * 1.55, rootEndY, dirZ * 1.55);
@@ -629,8 +644,15 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             group.add(halo);
 
             const sprite = createCompactMedallionSprite(person, person.id === currentUserId, tier);
-            const baseSpriteY = tier === 'trunk' ? tipPos.y - 0.32 : tier === 'flower' ? tipPos.y + 0.42 : tipPos.y + 0.34;
-            sprite.position.set(tier === 'flower' ? tipPos.x + dirX * 0.14 : tipPos.x, baseSpriteY, tier === 'flower' ? tipPos.z + dirZ * 0.14 : tipPos.z);
+            const useExactSlot = prebuiltSlots.length > 0;
+            const baseSpriteY = useExactSlot
+                ? tipPos.y
+                : tier === 'trunk'
+                    ? tipPos.y - 0.32
+                    : tier === 'flower'
+                        ? tipPos.y + 0.42
+                        : tipPos.y + 0.34;
+            sprite.position.set(!useExactSlot && tier === 'flower' ? tipPos.x + dirX * 0.14 : tipPos.x, baseSpriteY, !useExactSlot && tier === 'flower' ? tipPos.z + dirZ * 0.14 : tipPos.z);
             group.add(sprite);
 
             nodeVisualsRef.current.push({
@@ -950,6 +972,23 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
 
             scene.add(model);
             model.updateMatrixWorld(true);
+
+            // Extract prebuilt medallion placeholder slots if present (e.g. clan1-tree-2.glb)
+            const medallionGroup = model.getObjectByName('family_medallions');
+            if (medallionGroup && medallionGroup.children.length > 0) {
+                const slots = medallionGroup.children.map((slotObj) => {
+                    const b = new THREE.Box3().setFromObject(slotObj);
+                    const c = new THREE.Vector3();
+                    b.getCenter(c);
+                    return c;
+                }).sort((a, b) => a.y - b.y);
+                prebuiltSlotsRef.current = slots;
+                medallionGroup.visible = false;
+            }
+            else {
+                prebuiltSlotsRef.current = [];
+            }
+
             const finalBox = new THREE.Box3().setFromObject(model);
             treeMeshesRef.current = treeMeshes;
             treeHeightRef.current = finalBox.max.y - finalBox.min.y || 6.5;
