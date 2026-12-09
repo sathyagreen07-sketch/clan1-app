@@ -1,32 +1,57 @@
-# React + TypeScript + Vite
+# Clan1 — One World. One Family.
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A living family network, 2D/3D botanical family tree, timeline, circles messaging, and memories app built with **JavaScript**, **React**, **Vite**, **Tailwind CSS**, **Three.js**, **Supabase**, and **Capacitor** (Android & iOS).
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Frontend:** JavaScript (ES Modules), React 19, Vite 8, Tailwind CSS v4, Lucide Icons, Three.js
+- **Backend & Auth:** Supabase (PostgreSQL, Auth with Email & Google OAuth, Storage)
+- **Mobile:** Capacitor 9 (Android APK & iOS)
+- **Linting:** Oxlint
 
-## React Compiler
+## Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. Install dependencies
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### 2. Configure Supabase environment variables
+
+Copy `.env.example` to `.env` (or `.env.local`) and fill in your Supabase project credentials from **Supabase Dashboard → Project Settings → API**:
+
+```env
+VITE_APP_MODE=production
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+> Set `VITE_APP_MODE=demo` to run with local seed data without a Supabase backend.
+
+### 3. Run in development
+
+```bash
+npm run dev
+```
+
+### 4. Build & Lint
+
+```bash
+npm run build
+npm run lint
+```
+
+## Android APK Build
+
+1. Build the web bundle and sync Capacitor:
+   ```bash
+   npm run build
+   npx cap sync android
+   ```
+2. Build the signed release APK (requires JDK 21 and Android SDK configured in `android/local.properties`):
+   ```bash
+   cd android
+   ./gradlew assembleRelease
+   ```
+3. Pre-built Android APKs are published on [GitHub Releases](https://github.com/sathyagreen07-sketch/clan1-app/releases).
