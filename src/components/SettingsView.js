@@ -4,7 +4,9 @@ import {
   Check,
   Download,
   Eye,
+  FileText,
   Layout,
+  Lock,
   LogOut,
   Palette,
   Shield,
@@ -35,6 +37,7 @@ export const SettingsView = ({
   appMode,
   onSignOut,
   onExportData,
+  onOpenLegal,
   onBack,
 }) => {
   const [exported, setExported] = useState(false);
@@ -295,6 +298,39 @@ export const SettingsView = ({
           <Download className="w-3.5 h-3.5 text-[#1B4D2B]" />
           <span>{exported ? 'Family Backup Exported!' : 'Export Family Data (JSON)'}</span>
         </button>
+      </section>
+
+      {/* Security, E2EE & Legal */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#1B4D2B]" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#1B2A1E]">
+              Security &amp; Legal
+            </h2>
+          </div>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] font-semibold">
+            AES-256 E2E Active
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenLegal?.('privacy')}
+            className="py-2 px-3 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#1B4D2B]" />
+            <span>Privacy Policy</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenLegal?.('terms')}
+            className="py-2 px-3 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#1B4D2B]" />
+            <span>Terms &amp; Conditions</span>
+          </button>
+        </div>
       </section>
 
       {/* Account Summary */}

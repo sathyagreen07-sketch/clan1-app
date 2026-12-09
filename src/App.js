@@ -12,6 +12,7 @@ import { NetworkView } from './components/NetworkView';
 import { EventsView } from './components/EventsView';
 import { SettingsView } from './components/SettingsView';
 import { ProfileView } from './components/ProfileView';
+import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
@@ -61,6 +62,8 @@ export function App() {
     const [onboardingLinkedin, setOnboardingLinkedin] = useState('');
     const [onboardingTwitter, setOnboardingTwitter] = useState('');
     const [onboardingWebsite, setOnboardingWebsite] = useState('');
+    const [acceptedLegal, setAcceptedLegal] = useState(true);
+    const [legalModalTab, setLegalModalTab] = useState(null);
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -1401,8 +1404,17 @@ export function App() {
                 <span>Continue with Google</span>
               </button>
               <p className="text-[10px] text-[#7C8B7E]">
-                Verified Google identity required • Production Live Workspace
+                Verified Google identity required • AES-256 E2E Encrypted
               </p>
+              <div className="flex items-center justify-center gap-3 text-[11px] font-semibold text-[#1B4D2B]">
+                <button type="button" onClick={() => setLegalModalTab('privacy')} className="hover:underline cursor-pointer">
+                  Privacy Policy
+                </button>
+                <span className="text-[#C7C0B0]">•</span>
+                <button type="button" onClick={() => setLegalModalTab('terms')} className="hover:underline cursor-pointer">
+                  Terms &amp; Conditions
+                </button>
+              </div>
               {!isNativeApp && (<div className="pt-2 grid grid-cols-2 gap-2">
                   <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
                     <Download className="w-3.5 h-3.5 text-[#1B4D2B]"/>
@@ -1510,7 +1522,21 @@ export function App() {
                   <input type="url" value={onboardingWebsite} onChange={(e) => setOnboardingWebsite(e.target.value)} placeholder="https://..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
                 </div>
               </div>
-              <button type="submit" disabled={onboardingSaving} className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer disabled:opacity-60">
+              <label className="flex items-start gap-2 text-[11px] text-[#4A584C] cursor-pointer">
+                <input type="checkbox" required checked={acceptedLegal} onChange={(e) => setAcceptedLegal(e.target.checked)} className="mt-0.5 accent-[#1B4D2B]"/>
+                <span>
+                  I agree to the{' '}
+                  <button type="button" onClick={() => setLegalModalTab('privacy')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
+                    Privacy Policy
+                  </button>{' '}
+                  &amp;{' '}
+                  <button type="button" onClick={() => setLegalModalTab('terms')} className="font-semibold text-[#1B4D2B] underline cursor-pointer">
+                    Terms and Conditions
+                  </button>
+                  .
+                </span>
+              </label>
+              <button type="submit" disabled={onboardingSaving || !acceptedLegal} className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer disabled:opacity-60">
                 {onboardingSaving ? 'Saving Profile...' : 'Save & Enter Family Space'}
               </button>
             </form>
@@ -1525,7 +1551,7 @@ export function App() {
             {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline}/>)}
             {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab}/>)}
-            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onBack={() => setActiveTab(prevTab || 'home')}/>)}
+            {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')}/>)}
             {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')}/>)}
           </div>
         </main>
@@ -1562,6 +1588,7 @@ export function App() {
       <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson}/>
       <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation}/>
       <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent}/>
+      <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)}/>
     </div>);
 }
 

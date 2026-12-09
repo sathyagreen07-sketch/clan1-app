@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
+import { decryptMessageText, encryptMessageText } from '../utils/e2ee';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -87,11 +88,19 @@ export async function fetchProductionClanData() {
         return null;
     }
 
+    const rawMessages = messagesRes.data ?? [];
+    const decryptedMessages = await Promise.all(
+        rawMessages.map(async (m) => ({
+            ...m,
+            text: await decryptMessageText(m.text, m.circleId),
+        }))
+    );
+
     return {
         people: peopleRes.data ?? [],
         events: eventsRes.data ?? [],
         circles: circlesRes.data ?? [],
-        messages: messagesRes.data ?? [],
+        messages: decryptedMessages,
         posts: postsRes.data ?? [],
         prompts: promptsRes.data ?? [],
         connections: connRes.error ? [] : (connRes.data ?? []),
@@ -202,7 +211,8 @@ export async function syncCircleToSupabase(circle) {
 export async function syncMessageToSupabase(message) {
     if (!supabase)
         return;
-    await supabase.from('messages').insert(message);
+    const encryptedText = await encryptMessageText(message.text, message.circleId);
+    await supabase.from('messages').insert({ ...message, text: encryptedText });
 }
 
 export async function syncPostToSupabase(post) {
