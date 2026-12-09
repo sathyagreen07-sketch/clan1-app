@@ -55,38 +55,28 @@ export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAd
     };
 
     const treePageContent = (<div className={isFullPage
-            ? 'fixed inset-0 z-[999] bg-[#F6F3EB] flex flex-col p-3 gap-2.5 overflow-hidden'
-            : 'space-y-4 pb-6'}>
-      {/* Header & Sub-tabs (Tree | Timeline | Ancestors | Descendants) */}
-      <div className="flex flex-col gap-2">
+            ? 'fixed inset-0 z-[999] bg-[#F6F3EB] flex flex-col px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] gap-2.5 overflow-hidden'
+            : 'space-y-3 pb-6 animate-fade-up'}>
+      {/* Apple-Inspired Single-Line Header */}
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="font-serif-display text-xl sm:text-2xl font-bold text-[#1B2A1E] truncate">
+            <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E] truncate">
               Family Tree
             </h1>
-            {!isFullPage && (<p className="text-[11px] text-[#5C6B5E]">
-                Parents as Roots • Birth-order Trunk • Grandchildren as Flowers/Fruits
-              </p>)}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button onClick={() => setIsFullPage((v) => !v)} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${isFullPage
+            <button onClick={() => setIsFullPage((v) => !v)} className={`p-2 rounded-full border text-xs font-semibold cursor-pointer transition active:scale-95 focus:outline-none ${isFullPage
             ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-            : 'bg-white border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B]'}`} title={isFullPage ? 'Exit full page view' : 'Complete page view'}>
-              {isFullPage ? (<>
-                  <Minimize2 className="w-3.5 h-3.5"/>
-                  <span>Exit Full</span>
-                </>) : (<>
-                  <Maximize2 className="w-3.5 h-3.5"/>
-                  <span>Full View</span>
-                </>)}
+            : 'bg-white border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B]'}`} title={isFullPage ? 'Exit full screen' : 'Full screen'}>
+              {isFullPage ? <Minimize2 className="w-4 h-4"/> : <Maximize2 className="w-4 h-4"/>}
             </button>
-            {!isFullPage && (<button onClick={() => setShowHelper((v) => !v)} aria-label="Tree guide helper" className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${showHelper
+            {!isFullPage && (<button onClick={() => setShowHelper((v) => !v)} aria-label="Tree guide helper" className={`p-2 rounded-full border text-xs font-semibold cursor-pointer transition active:scale-95 focus:outline-none ${showHelper
                 ? 'bg-[#E6EFE6] border-[#1B4D2B] text-[#1B4D2B]'
                 : 'bg-white border-[#E5E0D5] text-[#5C6B5E] hover:border-[#1B4D2B]'}`} title="How the Clan1 tree works">
-                <HelpCircle className="w-3.5 h-3.5"/>
-                <span>Guide</span>
+                <HelpCircle className="w-4 h-4"/>
               </button>)}
-            <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] cursor-pointer">
+            <button onClick={onOpenAddMember} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] active:scale-95 transition cursor-pointer focus:outline-none">
               <UserPlus className="w-3.5 h-3.5"/>
               <span>Add</span>
             </button>
@@ -144,15 +134,15 @@ export const FamilyTreeView = ({ people, currentUserId, onSelectPerson, onOpenAd
           </div>
         </div>
 
-        {/* 2D vs 3D View Switcher */}
-        {subTab === 'tree' && (<div className="grid grid-cols-2 gap-1.5 bg-[#EAE5D9] p-1 rounded-xl">
-            <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${dimensionMode === '2d'
+        {/* 2D vs 3D Apple Segmented Switcher */}
+        {subTab === 'tree' && (<div className="grid grid-cols-2 gap-1 bg-[#EAE5D9] p-1 rounded-2xl">
+            <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '2d'
                 ? 'bg-white text-[#1B4D2B] shadow-xs'
                 : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
               <Layers className="w-3.5 h-3.5"/>
               <span>2D Mind Map</span>
             </button>
-            <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${dimensionMode === '3d'
+            <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${dimensionMode === '3d'
                 ? 'bg-white text-[#1B4D2B] shadow-xs'
                 : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
               <Box className="w-3.5 h-3.5"/>
