@@ -16,6 +16,7 @@ import {
   Mic,
   Plus,
   Send,
+  Share2,
   Sparkles,
   Users,
   Video,
@@ -71,6 +72,26 @@ export const FeedMemoriesView = ({
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState({});
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null);
+  const [sharedReelId, setSharedReelId] = useState(null);
+
+  const handleShareReel = async (reel, videoItem) => {
+    const shareText = `${reel.text || 'Watch this Family Reel on Clan1'}\n${videoItem?.url || ''}`.trim();
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: 'Clan1 Family Reel',
+          text: reel.text || 'Family Reel',
+          url: videoItem?.url,
+        });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      }
+      setSharedReelId(reel.id);
+      setTimeout(() => setSharedReelId((curr) => (curr === reel.id ? null : curr)), 2200);
+    } catch {
+      // User cancelled share sheet
+    }
+  };
 
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
@@ -380,17 +401,104 @@ export const FeedMemoriesView = ({
                           {reel.text}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onToggleLike(reel.id)}
-                        className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs cursor-pointer shrink-0 ${
-                          liked ? 'text-rose-400' : 'text-white'
-                        }`}
-                      >
-                        <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`} />
-                        <span className="text-[10px] font-bold">{reel.likes.length}</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onToggleLike(reel.id)}
+                          className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs cursor-pointer ${
+                            liked ? 'text-rose-400' : 'text-white'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`} />
+                          <span className="text-[10px] font-bold">{reel.likes.length}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenCommentsPostId(
+                              openCommentsPostId === reel.id ? null : reel.id
+                            )
+                          }
+                          className="flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs text-white cursor-pointer"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span className="text-[10px] font-bold">
+                            {(reel.comments || []).length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleShareReel(reel, videoItem)}
+                          className="flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs text-white cursor-pointer"
+                        >
+                          <Share2 className="w-4 h-4" />
+                          <span className="text-[10px] font-bold">
+                            {sharedReelId === reel.id ? 'Shared' : 'Share'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
+                    {openCommentsPostId === reel.id && (
+                      <div className="bg-white p-3 space-y-2 border-t border-[#E5E0D5]">
+                        {(reel.comments || []).length === 0 ? (
+                          <div className="text-[11px] text-[#7C8B7E] text-center py-1">
+                            No comments yet. Be the first to comment!
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                            {reel.comments.map((c) => {
+                              const commenter = getPerson(c.authorId);
+                              return (
+                                <div
+                                  key={c.id}
+                                  className="text-xs bg-[#FAF8F2] px-2.5 py-1.5 rounded-xl flex items-baseline justify-between gap-2"
+                                >
+                                  <div>
+                                    <span className="font-bold text-[#1B2A1E]">
+                                      {commenter?.name ?? 'Family'}:{' '}
+                                    </span>
+                                    <span className="text-[#4A584C]">{c.text}</span>
+                                  </div>
+                                  <span className="text-[9px] text-[#8B988D] shrink-0">
+                                    {c.createdAt}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const draft = (commentDrafts[reel.id] || '').trim();
+                            if (!draft) return;
+                            onAddComment(reel.id, draft);
+                            setCommentDrafts((prev) => ({ ...prev, [reel.id]: '' }));
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <input
+                            type="text"
+                            value={commentDrafts[reel.id] || ''}
+                            onChange={(e) =>
+                              setCommentDrafts((prev) => ({
+                                ...prev,
+                                [reel.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Comment on this reel..."
+                            className="flex-1 text-xs px-3 py-1.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+                          />
+                          <button
+                            type="submit"
+                            className="p-2 rounded-full bg-[#1B4D2B] text-white cursor-pointer"
+                            aria-label="Post comment"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -204,6 +204,12 @@ export async function syncEventToSupabase(event) {
     await supabase.from('timeline_events').upsert(event, { onConflict: 'id' });
 }
 
+export async function deleteEventFromSupabase(eventId) {
+    if (!supabase || !eventId)
+        return;
+    await supabase.from('timeline_events').delete().eq('id', eventId);
+}
+
 export async function syncCircleToSupabase(circle) {
     if (!supabase)
         return;

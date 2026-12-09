@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, MapPin, Volume2, MessageSquarePlus, Sparkles, Image as ImageIcon, Calendar, Heart, Plane, Briefcase, GraduationCap, Baby, Users, } from 'lucide-react';
+import { Plus, MapPin, Volume2, MessageSquarePlus, Sparkles, Image as ImageIcon, Calendar, Heart, Plane, Briefcase, GraduationCap, Baby, Users, Trash2, } from 'lucide-react';
 import { Avatar } from './Avatar';
 
 const CATEGORY_META = {
@@ -50,14 +50,18 @@ const CATEGORY_META = {
     },
 };
 
-export const TimelineView = ({ events, people, onOpenAddEvent, onAddEnrichment, onSelectPerson, }) => {
+export const TimelineView = ({ events, people, currentUserId, onOpenAddEvent, onAddEnrichment, onDeleteEvent, onSelectPerson, }) => {
     const [filterPersonId, setFilterPersonId] = useState('all');
     const [filterCategory, setFilterCategory] = useState('all');
     const [expandedId, setExpandedId] = useState(null);
     const [enrichDrafts, setEnrichDrafts] = useState({});
     const [playingAudioId, setPlayingAudioId] = useState(null);
 
-    const sortedEvents = [...events]
+    const personalEvents = events.filter(
+        (ev) => !currentUserId || (ev.peopleIds || []).includes(currentUserId)
+    );
+
+    const sortedEvents = [...personalEvents]
         .filter((ev) => filterPersonId === 'all' || ev.peopleIds.includes(filterPersonId))
         .filter((ev) => filterCategory === 'all' || ev.category === filterCategory)
         .sort((a, b) => b.year - a.year || b.date.localeCompare(a.date));
@@ -69,10 +73,10 @@ export const TimelineView = ({ events, people, onOpenAddEvent, onAddEnrichment, 
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
-            Family Timeline
+            My Timeline
           </h1>
           <p className="text-[11px] text-[#5C6B5E]">
-            Chronological growth story — every milestone links people, places &amp; memories.
+            Your personal milestones, memories &amp; life growth story.
           </p>
         </div>
         <button onClick={onOpenAddEvent} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-xs font-semibold shadow-xs hover:bg-[#143B20] cursor-pointer shrink-0">
@@ -145,7 +149,20 @@ export const TimelineView = ({ events, people, onOpenAddEvent, onAddEnrichment, 
                             From Circle
                           </span>)}
                       </div>
-                      <span className="text-[11px] text-[#6B7A6D] font-medium">{ev.date}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-[#6B7A6D] font-medium">{ev.date}</span>
+                        {onDeleteEvent && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteEvent(ev.id)}
+                            className="p-1 rounded-lg text-[#7C8B7E] hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                            title="Delete milestone"
+                            aria-label="Delete milestone"
+                          >
+                            <Trash2 className="w-3.5 h-3.5"/>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div>
