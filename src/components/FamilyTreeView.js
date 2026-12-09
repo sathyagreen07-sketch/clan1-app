@@ -57,8 +57,8 @@ export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, on
 
     const treePageContent = subTab === 'tree' ? (
       <div className={isFullPage
-        ? 'fixed inset-0 z-[999] bg-[#162018] flex flex-col overflow-hidden'
-        : 'relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden bg-[#162018] rounded-b-3xl'}>
+        ? `fixed inset-0 z-[999] flex flex-col overflow-hidden ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`
+        : `relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden rounded-b-3xl ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`}>
         {/* Full-Cover Tree Canvas */}
         <div className="relative flex-1 min-h-0 w-full h-full flex flex-col">
           {dimensionMode === '3d' && (<Suspense fallback={<div className="flex-1 bg-[#162018] flex flex-col items-center justify-center gap-2">

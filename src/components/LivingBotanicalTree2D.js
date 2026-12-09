@@ -334,27 +334,28 @@ export const LivingBotanicalTree2D = ({ people, currentUserId, fullPage = false,
       </div>);
     }
 
-    return (<div className={fullPage ? 'flex-1 flex flex-col gap-2 h-full' : 'space-y-2'}>
-      {/* Compact Legend Bar */}
-      <div className="flex items-center justify-between px-2 text-[10px] text-[#5C6B5E]">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1">
-            <span className="w-3 h-0.5 bg-[#2D6A4F] rounded-full"/> Parent → Child
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-3 h-0.5 bg-[#E11D48] rounded-full"/> Spouse ♥
-          </span>
+    return (<div className={fullPage ? 'relative flex-1 flex flex-col h-full w-full' : 'space-y-2'}>
+      {!fullPage && (
+        <div className="flex items-center justify-between px-2 text-[10px] text-[#5C6B5E]">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3 h-0.5 bg-[#2D6A4F] rounded-full"/> Parent → Child
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3 h-0.5 bg-[#E11D48] rounded-full"/> Spouse ♥
+            </span>
+          </div>
+          <span className="font-semibold text-[#1B4D2B]">{people.length} nodes</span>
         </div>
-        <span className="font-semibold text-[#1B4D2B]">{people.length} nodes</span>
-      </div>
+      )}
 
       {/* Phone-First Mind-Map Canvas */}
       <div ref={viewportRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} style={{
             backgroundImage: 'radial-gradient(#D5DEC9 1.1px, transparent 1.1px)',
             backgroundSize: '18px 18px',
-        }} className={`relative rounded-3xl border border-[#DCE5D8] bg-[#FAF8F2] overflow-hidden shadow-inner select-none touch-none cursor-grab active:cursor-grabbing ${fullPage ? 'flex-1 h-full min-h-[72dvh]' : 'h-[500px] sm:h-[540px]'}`}>
-        {/* Top Hint or Active Link Mode Banner */}
-        {linkMode ? (<div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[10px] font-bold shadow-md">
+        }} className={`relative bg-[#FAF8F2] overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing ${fullPage ? 'flex-1 h-full w-full' : 'rounded-3xl border border-[#DCE5D8] shadow-inner h-[500px] sm:h-[540px]'}`}>
+        {/* Top Hint or Active Link Mode Banner (offset below floating controls when fullPage) */}
+        {linkMode ? (<div className={`absolute ${fullPage ? 'top-14' : 'top-3'} left-3 right-3 z-20 flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[10px] font-bold shadow-md`}>
             <span className="truncate">
               Tap target node to link as{' '}
               <span className="underline uppercase">{linkMode.type}</span>
@@ -362,7 +363,7 @@ export const LivingBotanicalTree2D = ({ people, currentUserId, fullPage = false,
             <button type="button" onClick={() => setLinkMode(null)} className="px-2 py-0.5 rounded-full bg-white/20 text-white cursor-pointer shrink-0">
               Cancel
             </button>
-          </div>) : (<div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B4D2B] shadow-2xs pointer-events-none whitespace-nowrap">
+          </div>) : (<div className={`absolute ${fullPage ? 'top-14' : 'top-3'} left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B4D2B] shadow-2xs pointer-events-none whitespace-nowrap`}>
             Tap any node to trace connections • Pinch or drag
           </div>)}
 

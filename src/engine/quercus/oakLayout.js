@@ -421,6 +421,7 @@ export function buildOakLayout(graph) {
       const sideSign = memberCount === 1 ? 0 : mIdx === 0 ? -1 : 1;
       const spreadDist = memberCount === 1 ? 0.42 : 0.72;
 
+      const isLeafUnion = union.childUnionIds.length === 0;
       const socketOrigin = union.generation === 0
         ? new THREE.Vector3(0, 0.55, 0)
         : pos.clone();

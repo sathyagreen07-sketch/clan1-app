@@ -62,8 +62,10 @@ export const FamilyTree3D2 = ({
   const sceneRef = useRef(null);
   const peopleRef = useRef(people);
   const onSelectRef = useRef(onSelectPerson);
-  peopleRef.current = people;
-  onSelectRef.current = onSelectPerson;
+  useEffect(() => {
+    peopleRef.current = people;
+    onSelectRef.current = onSelectPerson;
+  }, [people, onSelectPerson]);
 
   const [atmosphere, setAtmosphere] = useState('golden-hour');
   const [cameraPreset, setCameraPreset] = useState('full-oak');
