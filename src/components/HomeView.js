@@ -55,12 +55,22 @@ export const HomeView = ({ currentUser, people, circles, posts = [], prompts, on
         },
     ];
 
+    const hour = new Date().getHours();
+    const greeting =
+        hour >= 5 && hour < 12
+            ? 'Good morning'
+            : hour >= 12 && hour < 17
+                ? 'Good afternoon'
+                : hour >= 17 && hour < 21
+                    ? 'Good evening'
+                    : 'Good night';
+
     return (<div className="space-y-5 pb-6">
       {/* Greeting + One-Tap Add Member */}
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
-            Good morning, {currentUser.name.split(' ')[0]}!
+            {greeting}, {currentUser.name.split(' ')[0]}!
           </h1>
           <p className="text-xs text-[#5C6B5E] mt-0.5">
             The world is one family. Every memory links back to people &amp; time.
