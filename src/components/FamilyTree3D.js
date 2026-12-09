@@ -177,6 +177,165 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
     return sprite;
 }
 
+// Hanging brass-and-walnut medallion with nameplate plaque (for 3D Tree 2)
+function createHangingSignMedallion(person, isCurrentUser, tier) {
+    const canvas = document.createElement('canvas');
+    const dpr = 2;
+    const w = 160;
+    const h = 200;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const cx = w / 2;
+    const cy = 76;
+
+    // Brass hanging ring at top
+    ctx.strokeStyle = '#C59B43';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx, 12, 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Soft drop shadow
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+
+    // Outer dark walnut wood ring
+    ctx.fillStyle = '#3D2618';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+
+    // Inner gold/brass bezel
+    ctx.strokeStyle = isCurrentUser ? '#FBBF24' : '#D4A359';
+    ctx.lineWidth = isCurrentUser ? 4.5 : 3.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 47, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Deep forest / navy circular face
+    const faceColor = tier === 'flower' ? '#1E3A2F' : tier === 'root' || tier === 'elder' ? '#1E3454' : '#1B3B2B';
+    ctx.fillStyle = faceColor;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawOverlay = () => {
+        // Subtle verified or heart emblem at top inside medallion
+        if (person.isVerified) {
+            ctx.fillStyle = '#0EA5E9';
+            ctx.beginPath();
+            ctx.arc(cx, cy - 28, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - 3.5, cy - 28);
+            ctx.lineTo(cx - 1, cy - 25.5);
+            ctx.lineTo(cx + 4, cy - 30.5);
+            ctx.stroke();
+        }
+        else {
+            ctx.strokeStyle = '#C59B43';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 28, 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Crisp initials
+        ctx.fillStyle = '#F7F3E8';
+        ctx.font = 'bold 28px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(person.initials, cx, cy + 2);
+
+        // Generation tag
+        ctx.fillStyle = '#C9B37E';
+        ctx.font = 'bold 10px Plus Jakarta Sans, sans-serif';
+        ctx.fillText(`GEN ${person.generation ?? 1}`, cx, cy + 25);
+    };
+
+    drawOverlay();
+
+    // Dark rectangular nameplate plaque beneath medallion
+    const px = 14;
+    const py = 138;
+    const pw = w - 28;
+    const ph = 46;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#18120E';
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 5);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#9A7B45';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#F7F3E8';
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const shortName = person.name.length > 16 ? `${person.name.slice(0, 15)}…` : person.name;
+    ctx.fillText(shortName, cx, py + 16);
+
+    ctx.fillStyle = '#C9B37E';
+    ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
+    const yearLabel = person.deathYear ? `${person.birthYear}–${person.deathYear}` : `${person.birthYear}–`;
+    ctx.fillText(yearLabel, cx, py + 32);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+
+    if (person.avatarUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, 43, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+            ctx.drawImage(img, cx - 43, cy - 43, 86, 86);
+            ctx.restore();
+            // Darken slightly at bottom for GEN readability
+            if (person.isVerified) {
+                ctx.fillStyle = '#0EA5E9';
+                ctx.beginPath();
+                ctx.arc(cx + 30, cy + 30, 9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            texture.needsUpdate = true;
+        };
+        img.src = person.avatarUrl;
+    }
+
+    const material = new THREE.SpriteMaterial({
+        map: texture,
+        color: '#FFFFFF',
+        transparent: true,
+        alphaTest: 0.12,
+        toneMapped: false,
+        depthTest: true,
+        depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.scale.set(0.88, 1.1, 1);
+    return sprite;
+}
+
 // Module-level GLB scene cache so switching tabs reloads in <0.1s
 const cachedTreeScenes = new Map();
 let cachedFlowerScene = null;
@@ -241,7 +400,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             }
         });
 
-        nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor }) => {
+        nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor, baseScaleX = 0.76, baseScaleY = 0.76 }) => {
             const matchesTier = filter === 'all' ||
                 (filter === 'root' && (tier === 'root' || tier === 'elder')) ||
                 tier === filter;
@@ -255,7 +414,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             sprite.renderOrder = isSelected ? 25 : isConnectedHighlight ? 15 : 2;
             anchor.material.opacity = isRelevant ? 1.0 : 0.45;
             anchor.material.transparent = !isRelevant;
-            sprite.scale.setScalar(isSelected ? 1.05 : isConnectedHighlight ? 0.84 : 0.76);
+            const mult = isSelected ? 1.32 : isConnectedHighlight ? 1.1 : 1.0;
+            sprite.scale.set(baseScaleX * mult, baseScaleY * mult, 1);
             halo.visible =
                 isSelected || (matchesTier && filter !== 'all');
             halo.material.color.set(isSelected ? '#FBBF24' : '#F4A261');
@@ -544,6 +704,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             });
         }
 
+        const isOakTree2 = modelPath.includes('clan1-tree-2');
+
         targetNodes.forEach(({ person, tier, angle, yRatio, fallbackRadius }, idx) => {
             const dirX = Math.sin(angle);
             const dirZ = Math.cos(angle);
@@ -552,7 +714,32 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             let tipPos;
             const prebuiltSlots = prebuiltSlotsRef.current;
 
-            if (prebuiltSlots.length > 0) {
+            if (isOakTree2 && prebuiltSlots.length === 0) {
+                // Connect each hanging sign medallion to the oak tree via a small curved branch
+                const sampleY = tier === 'root' || tier === 'elder'
+                    ? treeHeight * 0.28
+                    : tier === 'trunk'
+                        ? treeHeight * 0.48
+                        : treeHeight * 0.64;
+                let branchOrigin = new THREE.Vector3(dirX * fallbackRadius * 0.68, sampleY, dirZ * fallbackRadius * 0.68);
+                if (treeMeshes.length > 0) {
+                    const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
+                    const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
+                    surfaceRaycaster.set(origin, direction);
+                    const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
+                    if (hits.length > 0) {
+                        branchOrigin = hits[0].point.clone();
+                    }
+                }
+                const hookPos = new THREE.Vector3(
+                    branchOrigin.x + dirX * (0.48 + (idx % 2) * 0.14),
+                    Math.max(1.35, branchOrigin.y - 0.16),
+                    branchOrigin.z + dirZ * (0.48 + (idx % 2) * 0.14)
+                );
+                addOrganicStem(branchOrigin, hookPos, 0.036, sway);
+                tipPos = new THREE.Vector3(hookPos.x, hookPos.y - 0.36, hookPos.z);
+            }
+            else if (prebuiltSlots.length > 0) {
                 // Place directly on the prebuilt hanging signs inside the GLB without creating new branches
                 if (idx < prebuiltSlots.length) {
                     const slot = prebuiltSlots[idx];
@@ -656,8 +843,10 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             halo.visible = false;
             group.add(halo);
 
-            const sprite = createCompactMedallionSprite(person, person.id === currentUserId, tier);
-            const useExactSlot = prebuiltSlots.length > 0;
+            const sprite = isOakTree2
+                ? createHangingSignMedallion(person, person.id === currentUserId, tier)
+                : createCompactMedallionSprite(person, person.id === currentUserId, tier);
+            const useExactSlot = prebuiltSlots.length > 0 || isOakTree2;
             const baseSpriteY = useExactSlot
                 ? tipPos.y
                 : tier === 'trunk'
@@ -675,6 +864,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
                 halo,
                 anchor,
                 baseSpriteY,
+                baseScaleX: sprite.scale.x,
+                baseScaleY: sprite.scale.y,
                 phase: idx * 0.85,
             });
             clickableTargetsRef.current.push(anchor, sprite);

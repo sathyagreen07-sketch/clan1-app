@@ -27,6 +27,8 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
 
     const handleSaveEdit = (e) => {
         e.preventDefault();
+        if (!canEditProfile)
+            return;
         if (!draft.name.trim())
             return;
         const parts = draft.name.trim().split(/\s+/);
@@ -91,7 +93,7 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
           </div>
         </div>
 
-        {isEditing ? (<form onSubmit={handleSaveEdit} className="space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#E5E0D5]">
+        {canEditProfile && isEditing ? (<form onSubmit={handleSaveEdit} className="space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#E5E0D5]">
             <div className="text-xs font-bold text-[#1B4D2B]">Edit Member Details &amp; Relationships</div>
             {/* Profile Picture Upload */}
             <div className="flex items-center gap-3 p-2 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5]">
