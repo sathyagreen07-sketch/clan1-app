@@ -1414,7 +1414,7 @@ export function App() {
         {/* Scrollable Content with Smooth Tab Transition */}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
           <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
-            {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
+            {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson}/>)}
             {activeTab === 'tree' && (<FamilyTreeView people={treePeople} currentUserId={currentUser.id} onSelectPerson={setSelectedPerson} onOpenAddMember={() => setIsAddMemberOpen(true)} onLinkNodes={handleLinkNodes} onNavigate={setActiveTab}/>)}
             {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)}/>)}
             {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onSelectPerson={setSelectedPerson}/>)}

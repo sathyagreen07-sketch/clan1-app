@@ -3,10 +3,11 @@ import { Trees, Clock, MessageCircle, Camera, Globe2, UserPlus, CalendarCheck, S
 import { getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
-export const HomeView = ({ currentUser, people, circles, posts = [], prompts, onNavigate, onOpenAddMember, onAnswerPrompt, onSelectPerson, }) => {
+export const HomeView = ({ currentUser, people, allPeople, circles, posts = [], prompts, onNavigate, onOpenAddMember, onAnswerPrompt, onSelectPerson, }) => {
     const [answeringId, setAnsweringId] = useState(null);
     const [answerDraft, setAnswerDraft] = useState('');
 
+    const directory = allPeople && allPeople.length > 0 ? allPeople : people;
     const breakdown = getCountryBreakdown(people);
     const latestPosts = posts.filter((p) => p.authorId !== currentUser.id).slice(0, 3);
 
@@ -167,15 +168,15 @@ export const HomeView = ({ currentUser, people, circles, posts = [], prompts, on
                 Share First Memory
               </button>
             </div>) : latestPosts.map((post) => {
-            const author = people.find((p) => p.id === post.authorId) || currentUser;
+            const author = directory.find((p) => p.id === post.authorId);
             const circle = circles.find((c) => c.id === post.circleId);
             const firstMedia = post.mediaItems?.[0];
             return (<div key={post.id} onClick={() => onNavigate('feed')} className="p-3.5 rounded-2xl bg-white border border-[#E5E0D5] shadow-xs hover:border-[#1B4D2B]/40 transition space-y-2.5 cursor-pointer">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Avatar person={author} size="sm"/>
+                    {author && <Avatar person={author} size="sm"/>}
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#1B2A1E] truncate">{author.name}</div>
+                      <div className="text-xs font-bold text-[#1B2A1E] truncate">{author?.name ?? 'Family Member'}</div>
                       <div className="text-[10px] text-[#5C6B5E] truncate">
                         {circle ? circle.name : 'Family Feed'} • {post.createdAt}
                       </div>

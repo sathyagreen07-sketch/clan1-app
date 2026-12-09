@@ -351,11 +351,12 @@ export const FeedMemoriesView = ({
                     className="snap-start relative rounded-3xl overflow-hidden bg-black border border-[#E5E0D5] shadow-md"
                   >
                     <video
-                      src={videoItem.url}
+                      src={`${videoItem.url}#t=0.1`}
                       controls
+                      preload="metadata"
                       playsInline
                       loop
-                      className="w-full h-[58vh] object-cover"
+                      className="w-full h-[58vh] object-contain bg-zinc-950"
                     />
                     <div className="p-3.5 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white flex items-end justify-between gap-3">
                       <div className="min-w-0">
@@ -630,7 +631,7 @@ export const FeedMemoriesView = ({
           const stAuthor = getPerson(st.authorId);
           const stMedia = st.mediaItems?.[0];
           return (
-            <div className="fixed inset-0 z-50 bg-black text-white flex flex-col justify-between p-4 animate-tab-enter">
+            <div className="fixed inset-0 z-[100] bg-gradient-to-b from-[#0E1511] via-[#121D16] to-black text-white flex flex-col justify-between p-4 animate-tab-enter">
               <div className="space-y-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
                 <div className="flex gap-1">
                   {statusItems.map((s, i) => (
