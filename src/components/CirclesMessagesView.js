@@ -87,14 +87,24 @@ export const CirclesMessagesView = ({
       .map((c) => (c.fromUserId === currentUserId ? c.toUserId : c.fromUserId))
   );
 
-  const connectedVerifiedPeople = people.filter(
-    (p) =>
-      p.id !== currentUserId &&
-      !p.isPlaceholder &&
-      p.isVerified &&
-      Boolean(p.username) &&
-      acceptedPartnerIds.has(p.id)
-  );
+  const connectedVerifiedPeople = React.useMemo(() => {
+    const seen = new Set();
+    return people.filter((p) => {
+      if (
+        p.id === currentUserId ||
+        p.isPlaceholder ||
+        !p.isVerified ||
+        !p.username ||
+        !acceptedPartnerIds.has(p.id)
+      ) {
+        return false;
+      }
+      const key = p.username.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [people, currentUserId, acceptedPartnerIds]);
 
   const verifiedPeople = people.filter(
     (p) =>
@@ -688,13 +698,14 @@ export const CirclesMessagesView = ({
               <button
                 key={person.id}
                 onClick={() => onStartDirectMessage?.(person)}
-                className="flex flex-col items-center gap-1 shrink-0 cursor-pointer group"
+                className="flex flex-col items-center gap-1 px-2.5 py-2 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B]/50 shrink-0 cursor-pointer focus:outline-none transition shadow-2xs"
               >
-                <div className="p-0.5 rounded-full border-2 border-[#1B4D2B]/30 group-hover:border-[#1B4D2B] transition">
-                  <Avatar person={person} size="md" />
-                </div>
-                <span className="text-[10px] font-semibold text-[#1B2A1E] max-w-[60px] truncate">
+                <Avatar person={person} size="md" />
+                <span className="text-[11px] font-bold text-[#1B2A1E] max-w-[72px] truncate">
                   {person.name.split(' ')[0]}
+                </span>
+                <span className="text-[9px] text-[#6B7A6D] max-w-[72px] truncate">
+                  @{person.username}
                 </span>
               </button>
             ))}
@@ -712,7 +723,7 @@ export const CirclesMessagesView = ({
           <button
             key={t.id}
             onClick={() => setFilterTab(t.id)}
-            className={`py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            className={`py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none ${
               filterTab === t.id
                 ? 'bg-white text-[#1B4D2B] shadow-xs'
                 : 'text-[#5C6B5E]'

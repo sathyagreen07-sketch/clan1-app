@@ -1,10 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Heart, MessageCircle, Bookmark, Mic, Sparkles, MapPin, Send, BookOpen, ImagePlus, Video, X, Loader2, Users, } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Mic, Sparkles, MapPin, Send, BookOpen, ImagePlus, Video, X, Loader2, Users, Film, Plus, ChevronLeft, ChevronRight, } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
 export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId, onNavigate, onCreatePost, onToggleLike, onAddComment, onSaveToTimeline, onSelectPerson, }) => {
     const myCircles = circles.filter((c) => !c.isDirectMessage && (c.memberIds.includes(currentUserId) || c.memberIds.length === 0));
+    const [feedMode, setFeedMode] = useState('feed');
+    const [activeStatusIdx, setActiveStatusIdx] = useState(null);
+    const [showStatusComposer, setShowStatusComposer] = useState(false);
+    const [statusText, setStatusText] = useState('');
     const [composerText, setComposerText] = useState('');
     const [composerCircle, setComposerCircle] = useState(myCircles[0]?.id ?? '');
     const [composerPlace, setComposerPlace] = useState('India');
@@ -13,19 +17,28 @@ export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId
     const [isUploadingMedia, setIsUploadingMedia] = useState(false);
     const [commentDrafts, setCommentDrafts] = useState({});
     const [showStoryAI, setShowStoryAI] = useState(false);
-    const [feedScope, setFeedScope] = useState('all');
 
     const imageInputRef = useRef(null);
     const videoInputRef = useRef(null);
+    const reelInputRef = useRef(null);
 
     const getPerson = (id) => people.find((p) => p.id === id);
     const getCircle = (id) => circles.find((c) => c.id === id);
     const effectiveCircleId = myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
 
-    const visiblePosts = feedScope === 'all'
-        ? posts
-        : posts.filter((post) => post.authorId === currentUserId ||
-            myCircles.some((c) => c.id === post.circleId));
+    const visiblePosts = posts;
+    const reelPosts = posts.filter((p) => (p.mediaItems || []).some((m) => m.type === 'video'));
+    const statusItems = React.useMemo(() => {
+        const seenAuthors = new Set();
+        const items = [];
+        for (const post of posts) {
+            if (!seenAuthors.has(post.authorId)) {
+                seenAuthors.add(post.authorId);
+                items.push(post);
+            }
+        }
+        return items;
+    }, [posts]);
 
     const handleFilesSelected = async (e, mediaType) => {
         const files = Array.from(e.target.files ?? []);
@@ -95,6 +108,105 @@ export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId
           </p>
         </div>)}
 
+      {/* Family Status Story Bar */}
+      <div className="space-y-1.5">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B5E]">
+          Family Status
+        </div>
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" onClick={() => setShowStatusComposer(true)} className="flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none">
+            <div className="w-14 h-14 rounded-full bg-[#E6EFE6] border-2 border-dashed border-[#1B4D2B] flex items-center justify-center text-[#1B4D2B]">
+              <Plus className="w-5 h-5"/>
+            </div>
+            <span className="text-[10px] font-semibold text-[#1B2A1E]">Your Status</span>
+          </button>
+
+          {statusItems.map((st, idx) => {
+            const author = getPerson(st.authorId);
+            if (!author)
+                return null;
+            return (<button key={st.id} type="button" onClick={() => setActiveStatusIdx(idx)} className="flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none">
+                <div className="p-0.5 rounded-full bg-gradient-to-tr from-[#1B4D2B] via-[#10B981] to-[#F4A261]">
+                  <div className="p-0.5 rounded-full bg-[#F6F3EB]">
+                    <Avatar person={author} size="md"/>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold text-[#1B2A1E] max-w-[60px] truncate">
+                  {author.name.split(' ')[0]}
+                </span>
+              </button>);
+        })}
+        </div>
+      </div>
+
+      {/* Feed | Watch Reels Segmented Control */}
+      <div className="grid grid-cols-2 gap-1 bg-[#EAE5D9] p-1 rounded-2xl">
+        <button type="button" onClick={() => setFeedMode('feed')} className={`py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none inline-flex items-center justify-center gap-1.5 ${feedMode === 'feed' ? 'bg-white text-[#1B4D2B] shadow-xs' : 'text-[#5C6B5E]'}`}>
+          <Sparkles className="w-3.5 h-3.5"/>
+          <span>Family Feed</span>
+        </button>
+        <button type="button" onClick={() => setFeedMode('reels')} className={`py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer focus:outline-none inline-flex items-center justify-center gap-1.5 ${feedMode === 'reels' ? 'bg-white text-[#1B4D2B] shadow-xs' : 'text-[#5C6B5E]'}`}>
+          <Film className="w-3.5 h-3.5"/>
+          <span>Watch Reels ({reelPosts.length})</span>
+        </button>
+      </div>
+
+      {feedMode === 'reels' ? (<div className="space-y-3">
+          <input ref={reelInputRef} type="file" accept="video/*" className="hidden" onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f || !effectiveCircleId)
+                return;
+            setIsUploadingMedia(true);
+            try {
+                const uploaded = await uploadMediaToSupabase(f, 'video');
+                onCreatePost(effectiveCircleId, 'Shared a Family Reel 🎬', composerPlace.trim(), false, [uploaded]);
+            }
+            finally {
+                setIsUploadingMedia(false);
+                e.target.value = '';
+            }
+        }}/>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#1B2A1E]">Family Video Reels</span>
+            <button type="button" onClick={() => reelInputRef.current?.click()} disabled={!effectiveCircleId || isUploadingMedia} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50">
+              <Video className="w-3.5 h-3.5"/>
+              <span>{isUploadingMedia ? 'Uploading...' : '+ Post Reel'}</span>
+            </button>
+          </div>
+
+          {reelPosts.length === 0 ? (<div className="rounded-2xl bg-white border border-[#E5E0D5] p-8 text-center space-y-2">
+              <Film className="w-8 h-8 mx-auto text-[#1B4D2B]/50"/>
+              <div className="text-sm font-bold text-[#1B2A1E]">No Reels yet</div>
+              <p className="text-xs text-[#5C6B5E]">
+                Upload a short family video to watch Reels here.
+              </p>
+            </div>) : (<div className="space-y-4 snap-y snap-mandatory">
+              {reelPosts.map((reel) => {
+                const author = getPerson(reel.authorId);
+                const videoItem = (reel.mediaItems || []).find((m) => m.type === 'video');
+                const liked = reel.likes.includes(currentUserId);
+                if (!videoItem)
+                    return null;
+                return (<div key={reel.id} className="snap-start relative rounded-3xl overflow-hidden bg-black border border-[#E5E0D5] shadow-md">
+                    <video src={videoItem.url} controls playsInline loop className="w-full h-[60vh] object-cover"/>
+                    <div className="p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate">
+                          {author?.name ?? 'Family Member'}
+                        </div>
+                        <p className="text-[11px] text-white/85 line-clamp-2 mt-0.5">
+                          {reel.text}
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => onToggleLike(reel.id)} className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs cursor-pointer shrink-0 ${liked ? 'text-rose-400' : 'text-white'}`}>
+                        <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`}/>
+                        <span className="text-[10px] font-bold">{reel.likes.length}</span>
+                      </button>
+                    </div>
+                  </div>);
+            })}
+            </div>)}
+        </div>) : (<>
       {/* Share With Your Circles Composer (with Photo + Video Upload!) */}
       <div className="rounded-2xl bg-white border border-[#E5E0D5] p-3.5 shadow-xs space-y-2.5">
         <textarea rows={2} value={composerText} onChange={(e) => setComposerText(e.target.value)} placeholder="Share a memory, photo, video, or voice story..." className="w-full text-xs p-2.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B] resize-none"/>
@@ -268,6 +380,75 @@ export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId
             </div>);
         }))}
       </div>
+      </>)}
+
+      {/* Full-Screen Status Viewer Modal */}
+      {activeStatusIdx !== null && statusItems[activeStatusIdx] && (() => {
+        const st = statusItems[activeStatusIdx];
+        const stAuthor = getPerson(st.authorId);
+        const stMedia = st.mediaItems?.[0];
+        return (<div className="fixed inset-0 z-50 bg-black text-white flex flex-col justify-between p-4 animate-tab-enter">
+            <div className="space-y-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+              <div className="flex gap-1">
+                {statusItems.map((s, i) => (<div key={s.id} className={`h-1 flex-1 rounded-full ${i <= activeStatusIdx ? 'bg-white' : 'bg-white/30'}`}/>))}
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  {stAuthor && <Avatar person={stAuthor} size="sm"/>}
+                  <div>
+                    <div className="text-xs font-bold">{stAuthor?.name ?? 'Family Member'}</div>
+                    <div className="text-[10px] text-white/70">{st.createdAt}</div>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setActiveStatusIdx(null)} className="p-2 rounded-full bg-white/15 cursor-pointer">
+                  <X className="w-4 h-4"/>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 my-4 overflow-hidden">
+              {stMedia?.type === 'video' ? (<video src={stMedia.url} controls autoPlay playsInline className="max-h-[62vh] w-full rounded-2xl object-contain"/>) : stMedia?.type === 'image' ? (<img src={stMedia.url} alt="" className="max-h-[62vh] w-full rounded-2xl object-contain"/>) : null}
+              {st.text && (<p className="text-center text-sm font-medium px-4 max-w-md leading-relaxed">
+                  {st.text}
+                </p>)}
+            </div>
+
+            <div className="flex items-center justify-between pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <button type="button" disabled={activeStatusIdx === 0} onClick={() => setActiveStatusIdx((i) => Math.max(0, i - 1))} className="px-3.5 py-2 rounded-full bg-white/15 text-xs font-semibold disabled:opacity-30 cursor-pointer inline-flex items-center gap-1">
+                <ChevronLeft className="w-4 h-4"/>
+                <span>Prev</span>
+              </button>
+              <button type="button" onClick={() => activeStatusIdx < statusItems.length - 1 ? setActiveStatusIdx((i) => i + 1) : setActiveStatusIdx(null)} className="px-3.5 py-2 rounded-full bg-white/15 text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                <span>{activeStatusIdx < statusItems.length - 1 ? 'Next' : 'Done'}</span>
+                <ChevronRight className="w-4 h-4"/>
+              </button>
+            </div>
+          </div>);
+    })()}
+
+      {/* Quick Post Status Modal */}
+      {showStatusComposer && (<div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md bg-[#FAF8F2] rounded-t-3xl sm:rounded-3xl border border-[#E5E0D5] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif-display text-lg font-bold text-[#1B2A1E]">
+                Post Family Status
+              </h3>
+              <button type="button" onClick={() => setShowStatusComposer(false)} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] cursor-pointer">
+                <X className="w-4 h-4"/>
+              </button>
+            </div>
+            <textarea rows={3} value={statusText} onChange={(e) => setStatusText(e.target.value)} placeholder="What's happening in your day?" className="w-full text-xs p-3 rounded-2xl bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B] resize-none"/>
+            <button type="button" onClick={() => {
+            if (!statusText.trim() || !effectiveCircleId)
+                return;
+            onCreatePost(effectiveCircleId, statusText.trim(), composerPlace.trim(), false, []);
+            setStatusText('');
+            setShowStatusComposer(false);
+        }} className="w-full py-2.5 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold cursor-pointer">
+              Share Status
+            </button>
+          </div>
+        </div>)}
     </div>);
 };
 
