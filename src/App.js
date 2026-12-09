@@ -12,7 +12,7 @@ import { NetworkView } from './components/NetworkView';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, X, Check } from 'lucide-react';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, X, Check, Download, Smartphone } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -27,7 +27,11 @@ const APP_THEMES = [
 
 const INVITATIONS_STORAGE_KEY = 'clan1_invitations_v2';
 
+const ANDROID_APK_URL = 'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk';
+const IOS_RELEASE_URL = 'https://github.com/sathyagreen07-sketch/clan1-app/releases';
+
 export function App() {
+    const isNativeApp = Capacitor.isNativePlatform();
     const [activeTab, setActiveTab] = useState('home');
     const [appMode] = useState('production');
     const [authUserEmail, setAuthUserEmail] = useState(null);
@@ -1222,7 +1226,17 @@ export function App() {
         {/* Top App Bar */}
         <header className="px-4 py-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
           <ClanLogo />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            {!isNativeApp && (<>
+                <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold hover:bg-[#143B20] transition" title="Download Android APK">
+                  <Download className="w-3 h-3"/>
+                  <span>APK</span>
+                </a>
+                <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] text-[10px] font-semibold hover:border-[#1B4D2B] transition" title="Get iOS App">
+                  <Smartphone className="w-3 h-3"/>
+                  <span>iOS</span>
+                </a>
+              </>)}
             <button onClick={() => setIsSettingsOpen(true)} className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B] cursor-pointer" title="Settings & Theme" aria-label="Settings">
               <Settings className="w-3.5 h-3.5"/>
             </button>
@@ -1280,6 +1294,16 @@ export function App() {
               <p className="text-[10px] text-[#7C8B7E]">
                 Verified Google identity required • Production Live Workspace
               </p>
+              {!isNativeApp && (<div className="pt-2 grid grid-cols-2 gap-2">
+                  <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                    <Download className="w-3.5 h-3.5 text-[#1B4D2B]"/>
+                    <span>Install APK</span>
+                  </a>
+                  <a href={IOS_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="py-2.5 px-3 rounded-2xl bg-white border border-[#D4CEC0] text-[#1B2A1E] text-[11px] font-semibold hover:border-[#1B4D2B] flex items-center justify-center gap-1.5 transition shadow-2xs">
+                    <Smartphone className="w-3.5 h-3.5 text-[#1B4D2B]"/>
+                    <span>Install iOS</span>
+                  </a>
+                </div>)}
             </div>
           </main>) : authUserEmail && needsOnboarding ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 space-y-4">
             <div className="w-14 h-14 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-xs">
