@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
@@ -11,8 +12,6 @@ const MANIFEST_ENDPOINTS = [
   'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json',
 ];
-const GITHUB_RELEASE_TAG_URL =
-  'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/tags/v1.0.0';
 const DEFAULT_APK_URL =
   'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk';
 
@@ -23,7 +22,7 @@ async function fetchJsonSmart(url) {
       return await res.json();
     }
   } catch {
-    // Fall back to native Android HttpURLConnection (bypasses WebView CORS/network quirks)
+    // Fall back to native Android HttpURLConnection
   }
   if (Capacitor.getPlatform() === 'android') {
     const nativeRes = await ApkUpdater.fetchManifest({ url });
@@ -32,6 +31,25 @@ async function fetchJsonSmart(url) {
     }
   }
   throw new Error('Unreachable');
+}
+
+function buildResult(local, remoteCode, remoteName, apkUrl, releaseNotes) {
+  const hasUpdate =
+    remoteCode > local.versionCode ||
+    (remoteCode === local.versionCode &&
+      Boolean(remoteName) &&
+      remoteName !== local.versionName);
+
+  return {
+    hasUpdate,
+    localVersion: local.versionName,
+    localBuild: local.versionCode,
+    remoteVersion: remoteName || local.versionName,
+    remoteBuild: remoteCode || local.versionCode,
+    apkUrl: apkUrl || DEFAULT_APK_URL,
+    releaseNotes:
+      releaseNotes || 'A newer version of Clan1 is ready to install.',
+  };
 }
 
 /**
@@ -58,60 +76,64 @@ export async function getInstalledAppVersion() {
 }
 
 /**
- * Checks multiple remote manifest mirrors (jsDelivr CDN, GitHub raw, and
- * GitHub Releases API) using WebView fetch with native Android fallback.
+ * Checks Supabase `app_releases` first (always reachable even when GitHub
+ * repo is private), then falls back to public GitHub CDN mirrors.
  */
 export async function checkForAppUpdate() {
   const local = await getInstalledAppVersion();
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('app_releases')
+        .select('*')
+        .order('version_code', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && data) {
+        return buildResult(
+          local,
+          Number(data.version_code) || local.versionCode,
+          String(data.version_name || local.versionName),
+          data.apk_url || DEFAULT_APK_URL,
+          data.release_notes
+        );
+      }
+
+      // If Supabase is reachable but app_releases table isn't seeded yet, report up-to-date
+      const ping = await supabase
+        .from('people')
+        .select('id', { count: 'exact', head: true });
+      if (!ping.error) {
+        return buildResult(
+          local,
+          local.versionCode,
+          local.versionName,
+          DEFAULT_APK_URL,
+          ''
+        );
+      }
+    } catch {
+      // Fall through to CDN mirrors
+    }
+  }
 
   for (const baseUrl of MANIFEST_ENDPOINTS) {
     try {
       const data = await fetchJsonSmart(`${baseUrl}?t=${Date.now()}`);
       if (data && (data.versionCode || data.versionName)) {
-        const remoteCode = Number(data.versionCode) || 0;
-        const remoteName = String(data.versionName || '');
-        const hasUpdate =
-          remoteCode > local.versionCode ||
-          (remoteCode === local.versionCode &&
-            Boolean(remoteName) &&
-            remoteName !== local.versionName);
-
-        return {
-          hasUpdate,
-          localVersion: local.versionName,
-          localBuild: local.versionCode,
-          remoteVersion: remoteName || local.versionName,
-          remoteBuild: remoteCode || local.versionCode,
-          apkUrl: data.apkUrl || DEFAULT_APK_URL,
-          releaseNotes:
-            data.releaseNotes ||
-            'A newer version of Clan1 is ready to install.',
-        };
+        return buildResult(
+          local,
+          Number(data.versionCode) || 0,
+          String(data.versionName || ''),
+          data.apkUrl || DEFAULT_APK_URL,
+          data.releaseNotes
+        );
       }
     } catch {
       // Try next mirror
     }
-  }
-
-  try {
-    const rel = await fetchJsonSmart(GITHUB_RELEASE_TAG_URL);
-    if (rel) {
-      const apkAsset = Array.isArray(rel.assets)
-        ? rel.assets.find((a) => a.name && a.name.endsWith('.apk'))
-        : null;
-      return {
-        hasUpdate: false,
-        localVersion: local.versionName,
-        localBuild: local.versionCode,
-        remoteVersion: local.versionName,
-        remoteBuild: local.versionCode,
-        apkUrl: apkAsset?.browser_download_url || DEFAULT_APK_URL,
-        releaseNotes:
-          rel.body || 'Latest Clan1 release is available on GitHub.',
-      };
-    }
-  } catch {
-    // Offline or network restricted
   }
 
   return {

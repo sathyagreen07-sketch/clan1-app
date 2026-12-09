@@ -224,6 +224,30 @@ GRANT ALL ON TABLE
   public.family_invitations
 TO authenticated;
 
+CREATE TABLE IF NOT EXISTS public.app_releases (
+  version_code integer PRIMARY KEY,
+  version_name text NOT NULL,
+  apk_url text NOT NULL,
+  release_notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+GRANT SELECT ON TABLE
+  public.app_releases
+TO anon, authenticated;
+
+INSERT INTO public.app_releases (version_code, version_name, apk_url, release_notes)
+VALUES (
+  4,
+  '1.3',
+  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk',
+  'Personal Timeline with delete, Reel comments & share, instant DM inbox, and Android notifications.'
+)
+ON CONFLICT (version_code) DO UPDATE SET
+  version_name = EXCLUDED.version_name,
+  apk_url = EXCLUDED.apk_url,
+  release_notes = EXCLUDED.release_notes;
+
 GRANT SELECT ON TABLE
   public.people,
   public.user_profiles
@@ -239,6 +263,7 @@ ALTER TABLE public.family_prompts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clan_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.family_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_releases ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Authenticated people access" ON public.people;
 CREATE POLICY "Authenticated people access" ON public.people
@@ -289,6 +314,10 @@ CREATE POLICY "Users delete own user_profiles" ON public.user_profiles
 DROP POLICY IF EXISTS "Authenticated family_invitations access" ON public.family_invitations;
 CREATE POLICY "Authenticated family_invitations access" ON public.family_invitations
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read app_releases" ON public.app_releases;
+CREATE POLICY "Public read app_releases" ON public.app_releases
+  FOR SELECT TO anon, authenticated USING (true);
 
 -- 11. STORAGE BUCKET 'clan-media' (Photos, Videos, Voice Notes & Avatars)
 INSERT INTO storage.buckets (id, name, public)
