@@ -185,6 +185,10 @@ export function App() {
                         ? 'Unable to reach update server. Check connection.'
                         : `You're on the latest version (v${res.localVersion}).`
                 );
+                if (!res.error) {
+                    setUpdateInfo({ ...res, manualOpen: true });
+                    setUpdateDismissed(false);
+                }
             }
         } finally {
             if (manual)
@@ -2162,9 +2166,18 @@ export function App() {
                     </div>
 
                     <div className="px-3 pt-2 border-t border-[#E5E0D5] flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-[#6B7A6D] font-medium">
-                            v{APP_VERSION_NAME} (Build {APP_VERSION_CODE})
-                        </span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsSidebarOpen(false);
+                                void runUpdateCheck(true);
+                            }}
+                            className="text-[#1B4D2B] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
+                            title="Check for App Updates"
+                        >
+                            <Download className="w-3 h-3" />
+                            <span>v{APP_VERSION_NAME} • Check Update</span>
+                        </button>
                         {appMode === 'production' && authUserEmail && (
                             <button
                                 type="button"
@@ -2184,7 +2197,7 @@ export function App() {
         )}
 
         {/* Apple-Inspired In-App APK Update Pop-Up Modal */}
-        {updateInfo?.hasUpdate && !updateDismissed && (
+        {(updateInfo?.hasUpdate || updateInfo?.manualOpen) && !updateDismissed && (
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
                 <div className="w-full max-w-sm rounded-[28px] bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-5 space-y-4 text-center">
                     <div className="flex justify-end">
@@ -2202,17 +2215,17 @@ export function App() {
                     </div>
                     <div className="space-y-1">
                         <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold uppercase tracking-wider">
-                            New Update Available
+                            {updateInfo.hasUpdate ? 'New Update Available' : 'Latest Version Installed'}
                         </span>
                         <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
                             Clan1 v{updateInfo.remoteVersion}
                         </h2>
                         <p className="text-[11px] text-[#5C6B5E]">
-                            Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → New: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
+                            Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → Latest: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
                         </p>
                     </div>
                     <div className="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-left text-xs text-[#4A584C] leading-relaxed">
-                        {updateNotice || updateInfo.releaseNotes}
+                        {updateNotice || updateInfo.releaseNotes || 'Your Clan1 app is up to date with all the latest features.'}
                     </div>
                     {updateDownloading && (
                         <div className="space-y-1.5">
