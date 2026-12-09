@@ -7,8 +7,9 @@
   }
 
   html, body, #root {
+    height: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow: hidden;
     overscroll-behavior-x: none;
   }
 
@@ -19,8 +20,6 @@
     transition: background-color 220ms ease, color 220ms ease;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
   }
 
   :root[data-theme='botanical'] {

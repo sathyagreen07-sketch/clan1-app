@@ -1220,11 +1220,11 @@ export function App() {
         ? registeredPeople.find((p) => p.id === activeDmPartnerId) ?? null
         : null;
 
-    return (<div className="h-dvh w-full bg-[#F6F3EB] flex flex-col overflow-hidden">
+    return (<div className="h-full w-full bg-[#F6F3EB] flex flex-col overflow-hidden">
       {/* Full-Screen Native Mobile App Shell */}
       <div className="w-full h-full max-w-lg mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
         {/* Top App Bar */}
-        <header className="px-4 py-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
+        <header className="px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
           <ClanLogo />
           <div className="flex items-center gap-1.5">
             {!isNativeApp && (<>
@@ -1357,7 +1357,7 @@ export function App() {
         </main>
 
         {/* Apple-Inspired Floating Glass Navigation Bar */}
-        <div className="px-3 pb-2.5 pt-1.5 shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent">
+        <div className="px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent">
           <nav className="apple-glass-nav rounded-[24px] p-1 grid grid-cols-6 gap-0.5">
             {navItems.map((item) => {
                 const active = activeTab === item.id;
