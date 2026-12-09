@@ -479,9 +479,23 @@ export const DirectMessageScreen = ({
                               }`}
                             />
                             {!hasCaption && (
-                              <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white text-[9px] font-medium flex items-center gap-1 shadow-xs">
+                              <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white text-[9px] font-medium flex items-center gap-1.5 shadow-xs">
                                 <span>{msg.timestamp}</span>
                                 {isMe && <CheckCheck className="w-3 h-3 text-[#C6E8CB]" />}
+                                {onDeleteMessage && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setDeleteTargetMsg(msg);
+                                    }}
+                                    className="text-white/80 hover:text-rose-300 cursor-pointer"
+                                    title="Delete message"
+                                    aria-label="Delete message"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -496,12 +510,28 @@ export const DirectMessageScreen = ({
                         {msg.text}
                       </div>
                       <div
-                        className={`flex items-center justify-end gap-1 text-[9px] ${
+                        className={`flex items-center justify-end gap-1.5 text-[9px] ${
                           isMe ? 'text-white/75' : 'text-[#7C8B7E]'
                         }`}
                       >
                         <span>{msg.timestamp}</span>
                         {isMe && <CheckCheck className="w-3 h-3" />}
+                        {onDeleteMessage && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteTargetMsg(msg);
+                            }}
+                            className={`p-0.5 rounded cursor-pointer transition ${
+                              isMe ? 'text-white/65 hover:text-white' : 'text-[#7C8B7E] hover:text-rose-600'
+                            }`}
+                            title="Delete message"
+                            aria-label="Delete message"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
