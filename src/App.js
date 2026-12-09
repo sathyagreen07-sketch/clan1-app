@@ -16,7 +16,7 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteEventFromSupabase, deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -666,7 +666,16 @@ export function App() {
                     circleId: payload.circleId,
                 });
             })
+            .on('broadcast', { event: 'dm_delete' }, ({ payload }) => {
+                if (!payload?.id)
+                    return;
+                setMessages((prev) => prev.filter((m) => m.id !== payload.id));
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
+                if (payload.eventType === 'DELETE' && payload.old?.id) {
+                    setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
+                    return;
+                }
                 const row = payload?.new;
                 if (row && row.id && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE')) {
                     const plainText = await decryptMessageText(row.text, row.circleId);
@@ -1312,6 +1321,18 @@ export function App() {
         }
     };
 
+    const handleDeleteMessage = (messageId) => {
+        setMessages((prev) => prev.filter((m) => m.id !== messageId));
+        if (appMode === 'production') {
+            void realtimeChannelRef.current?.send({
+                type: 'broadcast',
+                event: 'dm_delete',
+                payload: { id: messageId },
+            });
+            void deleteMessageFromSupabase(messageId);
+        }
+    };
+
     const handleReactMessage = (messageId, emoji) => {
         setMessages((prev) => prev.map((m) => {
             if (m.id !== messageId)
@@ -1891,7 +1912,7 @@ export function App() {
         </div>
 
         {/* Full-Screen Apple-Style DM Screen */}
-        {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} />)}
+        {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} />)}
 
         {/* Modals */}
         <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson} />

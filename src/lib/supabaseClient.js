@@ -223,6 +223,12 @@ export async function syncMessageToSupabase(message) {
     await supabase.from('messages').upsert({ ...message, text: encryptedText }, { onConflict: 'id' });
 }
 
+export async function deleteMessageFromSupabase(messageId) {
+    if (!supabase || !messageId)
+        return;
+    await supabase.from('messages').delete().eq('id', messageId);
+}
+
 export async function syncInvitationToSupabase(invitation) {
     if (!supabase || !invitation?.id)
         return;
