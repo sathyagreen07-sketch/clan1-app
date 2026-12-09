@@ -65,6 +65,7 @@ export const CirclesMessagesView = ({
   const [showGroupMembers, setShowGroupMembers] = useState(false);
   const [showEventTools, setShowEventTools] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   // Create New Group state
   const [newGroupName, setNewGroupName] = useState('');
@@ -459,28 +460,40 @@ export const CirclesMessagesView = ({
                   ? circleMessages.find((m) => m.id === msg.replyToId)
                   : undefined;
 
+                const mediaList = msg.mediaItems ?? [];
+                const isVisualMedia =
+                  mediaList.length > 0 &&
+                  mediaList.some((m) => m.type === 'image' || m.type === 'video');
+                const hasCaption = Boolean(
+                  msg.text && msg.text.trim() && msg.text.trim() !== 'Shared media'
+                );
+
                 return (
                   <div
                     key={msg.id}
                     className={`flex items-end gap-2 group ${isMe ? 'flex-row-reverse' : ''}`}
                   >
                     {sender && !isMe && <Avatar person={sender} size="xs" />}
-                    <div className="max-w-[78%] space-y-1">
+                    <div className="max-w-[80%] space-y-1">
                       <div
-                        className={`rounded-[20px] px-3.5 py-2 text-xs ${
+                        className={`rounded-[20px] text-xs overflow-hidden ${
+                          isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2'
+                        } ${
                           isMe
                             ? 'bg-[#1B4D2B] text-white rounded-br-sm shadow-xs'
                             : 'bg-[#F2EFE8] text-[#1B2A1E] rounded-bl-sm'
                         }`}
                       >
                         {!isMe && sender && (
-                          <div className="text-[10px] font-bold text-[#1B4D2B] mb-0.5">
+                          <div className={`text-[10px] font-bold text-[#1B4D2B] ${isVisualMedia ? 'px-2 pt-1' : 'mb-0.5'}`}>
                             {sender.name}
                           </div>
                         )}
                         {quoted && (
                           <div
-                            className={`mb-1.5 px-2 py-1 rounded-lg text-[10px] border-l-2 ${
+                            className={`mb-1 px-2 py-1 rounded-lg text-[10px] border-l-2 ${
+                              isVisualMedia ? 'mx-1' : ''
+                            } ${
                               isMe
                                 ? 'bg-white/15 border-white/60 text-white/90'
                                 : 'bg-white/80 border-[#1B4D2B] text-[#5C6B5E]'
@@ -489,15 +502,21 @@ export const CirclesMessagesView = ({
                             {quoted.text}
                           </div>
                         )}
-                        {msg.mediaItems && msg.mediaItems.length > 0 && (
-                          <div className="grid grid-cols-1 gap-1.5 mb-1.5">
-                            {msg.mediaItems.map((m) =>
+                        {mediaList.length > 0 && (
+                          <div
+                            className={
+                              mediaList.length > 1 && isVisualMedia
+                                ? 'grid grid-cols-2 gap-1 w-[240px] max-w-full'
+                                : 'space-y-1.5'
+                            }
+                          >
+                            {mediaList.map((m) =>
                               m.type === 'video' ? (
                                 <video
                                   key={m.id}
                                   src={m.url}
                                   controls
-                                  className="rounded-xl max-h-40 w-full bg-black"
+                                  className="rounded-2xl max-h-56 w-full bg-black"
                                 />
                               ) : m.type === 'audio' ? (
                                 <audio
@@ -507,25 +526,44 @@ export const CirclesMessagesView = ({
                                   className="h-8 w-44 max-w-full"
                                 />
                               ) : (
-                                <img
+                                <div
                                   key={m.id}
-                                  src={m.url}
-                                  alt={m.name || 'Shared'}
-                                  className="rounded-xl max-h-40 w-full object-cover"
-                                />
+                                  onClick={() => setLightboxUrl(m.url)}
+                                  className={`relative rounded-2xl overflow-hidden bg-black/5 cursor-pointer ${
+                                    mediaList.length === 1 ? 'w-[240px] max-w-full' : 'aspect-square'
+                                  }`}
+                                >
+                                  <img
+                                    src={m.url}
+                                    alt={m.name || 'Shared'}
+                                    className={`w-full object-cover ${
+                                      mediaList.length === 1 ? 'max-h-[280px]' : 'h-full'
+                                    }`}
+                                  />
+                                  {!hasCaption && (
+                                    <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white text-[9px] flex items-center gap-1">
+                                      <span>{msg.timestamp}</span>
+                                      {isMe && <CheckCheck className="w-3 h-3 text-[#C6E8CB]" />}
+                                    </div>
+                                  )}
+                                </div>
                               )
                             )}
                           </div>
                         )}
-                        <p className="leading-relaxed">{msg.text}</p>
-                        <div
-                          className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${
-                            isMe ? 'text-white/75' : 'text-[#7B877C]'
-                          }`}
-                        >
-                          <span>{msg.timestamp}</span>
-                          {isMe && <CheckCheck className="w-3 h-3" />}
-                        </div>
+                        {(!isVisualMedia || hasCaption) && (
+                          <div className={isVisualMedia ? 'px-2 pt-0.5 pb-1' : ''}>
+                            <p className="leading-relaxed">{msg.text}</p>
+                            <div
+                              className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${
+                                isMe ? 'text-white/75' : 'text-[#7B877C]'
+                              }`}
+                            >
+                              <span>{msg.timestamp}</span>
+                              {isMe && <CheckCheck className="w-3 h-3" />}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Reactions + Quote Reply */}
@@ -588,30 +626,35 @@ export const CirclesMessagesView = ({
           )}
 
           {pendingMedia.length > 0 && (
-            <div className="px-3 py-2 bg-[#FAF8F2] border-t border-[#EAE4D7] flex gap-2 overflow-x-auto">
-              {pendingMedia.map((m) => (
-                <div key={m.id} className="relative shrink-0">
-                  {m.type === 'image' ? (
-                    <img
-                      src={m.url}
-                      alt={m.name}
-                      className="w-12 h-12 rounded-xl object-cover border border-[#D4CEC0]"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-xl bg-stone-800 text-white text-[9px] flex items-center justify-center">
-                      Video
-                    </div>
-                  )}
-                  <button
-                    onClick={() =>
-                      setPendingMedia((prev) => prev.filter((x) => x.id !== m.id))
-                    }
-                    className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </div>
-              ))}
+            <div className="px-3 py-2.5 bg-[#FAF8F2] border-t border-[#EAE4D7] space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-semibold text-[#5C6B5E]">
+                <span>{pendingMedia.length} media selected</span>
+                <span>Add caption below or tap Send</span>
+              </div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                {pendingMedia.map((m) => (
+                  <div key={m.id} className="relative w-16 h-20 rounded-2xl overflow-hidden border border-[#D4CEC0] shrink-0 bg-black/5">
+                    {m.type === 'image' ? (
+                      <img
+                        src={m.url}
+                        alt={m.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <video src={m.url} className="w-full h-full object-cover" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingMedia((prev) => prev.filter((x) => x.id !== m.id))
+                      }
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -908,6 +951,28 @@ export const CirclesMessagesView = ({
               </button>
             </form>
           </div>
+        </div>
+      )}
+
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+            aria-label="Close photo"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Full screen view"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>

@@ -60,6 +60,7 @@ export const DirectMessageScreen = ({
   const [gifQuery, setGifQuery] = useState('');
   const [showPartnerProfile, setShowPartnerProfile] = useState(false);
   const [partnerExtProfile, setPartnerExtProfile] = useState(null);
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   // Voice recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -296,6 +297,13 @@ export const DirectMessageScreen = ({
               ([, users]) => users.length > 0
             );
             const showPicker = activeReactMsgId === msg.id;
+            const mediaList = msg.mediaItems ?? [];
+            const isVisualMedia =
+              mediaList.length > 0 &&
+              mediaList.some((m) => m.type === 'image' || m.type === 'video');
+            const hasCaption = Boolean(
+              msg.text && msg.text.trim() && msg.text.trim() !== 'Shared media'
+            );
 
             return (
               <div
@@ -306,7 +314,9 @@ export const DirectMessageScreen = ({
                   onClick={() =>
                     setActiveReactMsgId(showPicker ? null : msg.id)
                   }
-                  className={`max-w-[80%] rounded-[22px] px-3.5 py-2.5 space-y-1.5 cursor-pointer transition ${
+                  className={`max-w-[82%] rounded-[22px] cursor-pointer transition overflow-hidden ${
+                    isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2.5 space-y-1.5'
+                  } ${
                     isMe
                       ? 'bg-gradient-to-br from-[#1B4D2B] to-[#26643A] text-white rounded-br-sm shadow-sm'
                       : 'bg-white text-[#1B2A1E] rounded-bl-sm border border-[#E5E0D5] shadow-2xs'
@@ -315,6 +325,8 @@ export const DirectMessageScreen = ({
                   {quoted && (
                     <div
                       className={`text-[10px] px-2.5 py-1 rounded-xl border-l-2 truncate ${
+                        isVisualMedia ? 'mx-1 mt-0.5' : ''
+                      } ${
                         isMe
                           ? 'bg-white/15 border-white/70 text-white/90'
                           : 'bg-[#F6F3EB] border-[#1B4D2B] text-[#5C6B5E]'
@@ -327,16 +339,24 @@ export const DirectMessageScreen = ({
                     </div>
                   )}
 
-                  {msg.mediaItems && msg.mediaItems.length > 0 && (
-                    <div className="space-y-1.5">
-                      {msg.mediaItems.map((m) =>
+                  {mediaList.length > 0 && (
+                    <div
+                      className={
+                        mediaList.length > 1 && isVisualMedia
+                          ? 'grid grid-cols-2 gap-1 w-[260px] max-w-full'
+                          : 'space-y-1.5'
+                      }
+                    >
+                      {mediaList.map((m) =>
                         m.type === 'video' ? (
-                          <video
-                            key={m.id}
-                            src={m.url}
-                            controls
-                            className="rounded-2xl max-h-52 w-full bg-black"
-                          />
+                          <div key={m.id} className="relative rounded-[18px] overflow-hidden bg-black">
+                            <video
+                              src={m.url}
+                              controls
+                              onClick={(e) => e.stopPropagation()}
+                              className="max-h-64 w-full bg-black object-cover"
+                            />
+                          </div>
                         ) : m.type === 'audio' ? (
                           <div
                             key={m.id}
@@ -356,29 +376,50 @@ export const DirectMessageScreen = ({
                             />
                           </div>
                         ) : (
-                          <img
+                          <div
                             key={m.id}
-                            src={m.url}
-                            alt={m.name ?? 'Attachment'}
-                            className="rounded-2xl max-h-52 w-full object-cover"
-                          />
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLightboxUrl(m.url);
+                            }}
+                            className={`relative rounded-[18px] overflow-hidden bg-black/5 ${
+                              mediaList.length === 1 ? 'w-[252px] max-w-full' : 'aspect-square'
+                            }`}
+                          >
+                            <img
+                              src={m.url}
+                              alt={m.name ?? 'Photo'}
+                              className={`w-full object-cover transition-transform duration-300 active:scale-[0.98] ${
+                                mediaList.length === 1 ? 'max-h-[310px]' : 'h-full'
+                              }`}
+                            />
+                            {!hasCaption && (
+                              <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white text-[9px] font-medium flex items-center gap-1 shadow-xs">
+                                <span>{msg.timestamp}</span>
+                                {isMe && <CheckCheck className="w-3 h-3 text-[#C6E8CB]" />}
+                              </div>
+                            )}
+                          </div>
                         )
                       )}
                     </div>
                   )}
 
-                  <div className="text-[13px] leading-relaxed whitespace-pre-wrap">
-                    {msg.text}
-                  </div>
-
-                  <div
-                    className={`flex items-center justify-end gap-1 text-[9px] ${
-                      isMe ? 'text-white/75' : 'text-[#7C8B7E]'
-                    }`}
-                  >
-                    <span>{msg.timestamp}</span>
-                    {isMe && <CheckCheck className="w-3 h-3" />}
-                  </div>
+                  {(!isVisualMedia || hasCaption) && (
+                    <div className={isVisualMedia ? 'px-2.5 pt-1 pb-1.5 space-y-1' : 'space-y-1'}>
+                      <div className="text-[13px] leading-relaxed whitespace-pre-wrap">
+                        {msg.text}
+                      </div>
+                      <div
+                        className={`flex items-center justify-end gap-1 text-[9px] ${
+                          isMe ? 'text-white/75' : 'text-[#7C8B7E]'
+                        }`}
+                      >
+                        <span>{msg.timestamp}</span>
+                        {isMe && <CheckCheck className="w-3 h-3" />}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Clean Active Reactions + Tap-to-React Bar */}
@@ -475,28 +516,46 @@ export const DirectMessageScreen = ({
         )}
 
         {pendingMedia.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {pendingMedia.map((m) => (
-              <div
-                key={m.id}
-                className="relative w-14 h-14 rounded-2xl overflow-hidden border border-[#E5E0D5] shrink-0"
-              >
-                {m.type === 'video' ? (
-                  <video src={m.url} className="w-full h-full object-cover" />
-                ) : (
-                  <img src={m.url} alt="" className="w-full h-full object-cover" />
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPendingMedia((prev) => prev.filter((item) => item.id !== m.id))
-                  }
-                  className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+          <div className="p-2.5 rounded-2xl bg-[#F6F3EB] border border-[#E5E0D5] space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-[#4A584C] px-0.5">
+              <span>
+                {pendingMedia.length}{' '}
+                {pendingMedia.length === 1 ? 'media item ready' : 'media items ready'}
+              </span>
+              <span className="text-[#7B877C]">Add a caption below or tap Send</span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {pendingMedia.map((m) => (
+                <div
+                  key={m.id}
+                  className="relative w-20 h-24 rounded-2xl overflow-hidden border border-[#D4CEC0] shadow-xs shrink-0 bg-black/5"
                 >
-                  <X className="w-2.5 h-2.5" />
-                </button>
-              </div>
-            ))}
+                  {m.type === 'video' ? (
+                    <video src={m.url} className="w-full h-full object-cover" />
+                  ) : (
+                    <img src={m.url} alt="" className="w-full h-full object-cover" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingMedia((prev) => prev.filter((item) => item.id !== m.id))
+                    }
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 backdrop-blur-xs text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Remove attachment"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => mediaInputRef.current?.click()}
+                className="w-20 h-24 rounded-2xl border-2 border-dashed border-[#CFE0D0] bg-white/70 hover:bg-white text-[#1B4D2B] flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer transition"
+              >
+                <ImagePlus className="w-5 h-5" />
+                <span className="text-[10px] font-semibold">Add</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -859,6 +918,29 @@ export const DirectMessageScreen = ({
                 </div>
               )}
           </div>
+        </div>
+      )}
+
+      {/* Full-Screen Apple Photo Lightbox */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 animate-fade-in"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+            aria-label="Close photo"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Full screen view"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>
