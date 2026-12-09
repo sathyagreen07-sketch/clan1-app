@@ -12,6 +12,7 @@ function jsxInJsPlugin() {
       return transformWithOxc(code, id, {
         lang: 'jsx',
         jsx: { runtime: 'automatic' },
+        tsconfig: false,
       });
     },
   };
