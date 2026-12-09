@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ZoomIn, ZoomOut, RotateCcw, UserPlus, Filter, GitBranch, EyeOff, Box, Layers, HelpCircle, Loader2, Maximize2, Minimize2, } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, UserPlus, Filter, GitBranch, EyeOff, Box, Layers, HelpCircle, Loader2, Maximize2, Minimize2, Users, TreePine, ChevronDown, Lock } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { LivingBotanicalTree2D } from './LivingBotanicalTree2D';
 import { BlossomIcon, FruitSproutIcon, LeafAccentIcon, RootsIcon, TrunkTreeIcon, } from './BotanicalIcons';
@@ -8,14 +8,36 @@ import { BlossomIcon, FruitSproutIcon, LeafAccentIcon, RootsIcon, TrunkTreeIcon,
 const FamilyTree3D = lazy(() => import('./FamilyTree3D').then((m) => ({ default: m.FamilyTree3D })));
 const FamilyTree3D2 = lazy(() => import('./FamilyTree3D2').then((m) => ({ default: m.FamilyTree3D2 })));
 
-export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, onExitReadOnly, onSelectPerson, onOpenAddMember, onLinkNodes, onNavigate, }) => {
+export const FamilyTreeView = ({
+  people,
+  currentUserId,
+  readOnlyOwner = null,
+  activeCircleTree = null,
+  connectedPeople = [],
+  memberCircles = [],
+  onExitReadOnly,
+  onSelectMemberTree,
+  onSelectCircleTree,
+  onClearTreeScope,
+  onSelectPerson,
+  onOpenAddMember,
+  onLinkNodes,
+  onNavigate,
+}) => {
     const [subTab, setSubTab] = useState('tree');
-    const [dimensionMode, setDimensionMode] = useState(readOnlyOwner ? '3d' : '2d');
+    const [dimensionMode, setDimensionMode] = useState(readOnlyOwner || activeCircleTree ? '3d' : '2d');
     const [zoom, setZoom] = useState(1);
     const [showMuted, setShowMuted] = useState(false);
     const [showBlended, setShowBlended] = useState(true);
     const [showHelper, setShowHelper] = useState(false);
+    const [showTreeSwitcher, setShowTreeSwitcher] = useState(false);
     const [isFullPage, setIsFullPage] = useState(false);
+
+    useEffect(() => {
+        if ((readOnlyOwner || activeCircleTree) && dimensionMode === '2d') {
+            setDimensionMode('3d');
+        }
+    }, [readOnlyOwner, activeCircleTree]);
 
     useEffect(() => {
         const id = window.setTimeout(() => {
@@ -112,13 +134,28 @@ export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, on
                 <button onClick={() => setSubTab('descendants')} className="px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-white/90 hover:bg-black/75 cursor-pointer">
                   Fruits
                 </button>
+                {(connectedPeople.length > 0 || memberCircles.length > 0) && (
+                  <button
+                    onClick={() => setShowTreeSwitcher((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full backdrop-blur-md border text-[10px] font-semibold cursor-pointer ${
+                      showTreeSwitcher || readOnlyOwner || activeCircleTree
+                        ? 'bg-[#1B4D2B] border-[#C6E8CB]/40 text-white'
+                        : 'bg-black/55 border-white/15 text-white/90 hover:bg-black/75'
+                    }`}
+                    title="Switch between My Tree, Connected Members, and Circle Trees"
+                  >
+                    <Users className="w-3 h-3" />
+                    <span>Trees</span>
+                    <ChevronDown className="w-3 h-3" />
+                  </button>
+                )}
                 <button onClick={() => setIsFullPage((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title={isFullPage ? 'Exit full screen' : 'Full screen'}>
                   {isFullPage ? <Minimize2 className="w-3.5 h-3.5"/> : <Maximize2 className="w-3.5 h-3.5"/>}
                 </button>
                 <button onClick={() => setShowHelper((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title="Tree Guide">
                   <HelpCircle className="w-3.5 h-3.5"/>
                 </button>
-                {!readOnlyOwner && (
+                {!readOnlyOwner && !activeCircleTree && (
                   <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-md hover:bg-[#143B20] cursor-pointer">
                     <UserPlus className="w-3 h-3"/>
                     <span>Add</span>
@@ -126,6 +163,138 @@ export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, on
                 )}
               </div>
             </div>
+
+            {showTreeSwitcher && (
+              <div className="pointer-events-auto rounded-2xl bg-[#162018]/95 backdrop-blur-md border border-white/15 p-3 text-xs text-white shadow-2xl space-y-2.5 max-h-[55vh] overflow-y-auto">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#C6E8CB] text-[11px] uppercase tracking-wider">
+                    Select 3D Tree View
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTreeSwitcher(false)}
+                    className="text-[11px] text-white/70 hover:text-white cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearTreeScope?.();
+                    setShowTreeSwitcher(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                    !readOnlyOwner && !activeCircleTree
+                      ? 'bg-[#1B4D2B] border-[#C6E8CB]/50 text-white'
+                      : 'bg-white/5 border-white/10 text-white/90 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="font-semibold">My Family Tree</span>
+                  {!readOnlyOwner && !activeCircleTree && (
+                    <span className="text-[10px] text-[#C6E8CB] font-bold">Active</span>
+                  )}
+                </button>
+
+                {connectedPeople.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                      Connected Members&apos; 3D Trees
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {connectedPeople.map((member) => {
+                        const isActive = readOnlyOwner?.id === member.id;
+                        return (
+                          <button
+                            key={member.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectMemberTree?.(member);
+                              setDimensionMode('3d');
+                              setShowTreeSwitcher(false);
+                            }}
+                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition cursor-pointer ${
+                              isActive
+                                ? 'bg-[#1B4D2B] border-[#C6E8CB]/50 text-white'
+                                : 'bg-white/5 border-white/10 text-white/90 hover:bg-white/10'
+                            }`}
+                          >
+                            <Avatar person={member} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[11px] font-semibold truncate">{member.name}</div>
+                              <div className="text-[9px] text-white/60 truncate">
+                                @{member.username || 'verified'} • Read-Only
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {memberCircles.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-white/60 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-[#F4BA62]" />
+                      <span>Circle Shared 3D Trees (Members Only)</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {memberCircles.map((circle) => {
+                        const isActive = activeCircleTree?.id === circle.id;
+                        return (
+                          <button
+                            key={circle.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectCircleTree?.(circle);
+                              setDimensionMode('3d');
+                              setShowTreeSwitcher(false);
+                            }}
+                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left transition cursor-pointer ${
+                              isActive
+                                ? 'bg-[#1B4D2B] border-[#F4BA62]/60 text-white'
+                                : 'bg-white/5 border-white/10 text-white/90 hover:bg-white/10'
+                            }`}
+                          >
+                            <div className="w-7 h-7 rounded-full bg-[#F4BA62]/20 text-[#F4BA62] flex items-center justify-center shrink-0">
+                              <TreePine className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[11px] font-semibold truncate">{circle.name}</div>
+                              <div className="text-[9px] text-white/60 truncate">
+                                {circle.memberIds.length} members • Shared 3D Tree
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeCircleTree && (
+              <div className="pointer-events-auto rounded-2xl bg-black/65 backdrop-blur-md border border-[#F4BA62]/30 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-white">
+                <span className="font-semibold truncate flex items-center gap-1.5">
+                  <TreePine className="w-3.5 h-3.5 text-[#F4BA62] shrink-0" />
+                  <span className="truncate">
+                    {activeCircleTree.name} • Shared Circle 3D Tree ({activeCircleTree.memberIds.length} members)
+                  </span>
+                </span>
+                {(onClearTreeScope || onExitReadOnly) && (
+                  <button
+                    type="button"
+                    onClick={onClearTreeScope || onExitReadOnly}
+                    className="px-2.5 py-0.5 rounded-full bg-white text-[#1B4D2B] text-[10px] font-bold cursor-pointer shrink-0"
+                  >
+                    My Tree
+                  </button>
+                )}
+              </div>
+            )}
 
             {readOnlyOwner && (
               <div className="pointer-events-auto rounded-2xl bg-black/65 backdrop-blur-md border border-white/15 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-white">

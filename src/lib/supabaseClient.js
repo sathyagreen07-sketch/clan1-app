@@ -217,6 +217,23 @@ export async function deletePersonFromSupabase(personId) {
     await supabase.from('people').delete().eq('id', personId);
 }
 
+export async function deleteAccountFromSupabase(userId) {
+    if (!supabase || !userId)
+        return { ok: true };
+    try {
+        await supabase.from('people').delete().eq('ownerUserId', userId);
+        await supabase.from('people').delete().eq('linkedUserId', userId);
+        await supabase.from('people').delete().eq('id', userId);
+        await supabase.from('clan_connections').delete().or(`fromUserId.eq.${userId},toUserId.eq.${userId}`);
+        await supabase.from('posts').delete().eq('authorId', userId);
+        await supabase.auth.signOut();
+        return { ok: true };
+    } catch (err) {
+        console.error('Delete account failed:', err);
+        return { ok: false, error: err?.message || 'Failed to delete account' };
+    }
+}
+
 export async function syncEventToSupabase(event) {
     if (!supabase)
         return;

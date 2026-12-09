@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Shield,
   Sparkles,
+  Trash2,
   Type,
   Zap,
 } from 'lucide-react';
@@ -41,11 +42,14 @@ export const SettingsView = ({
   updateStatusMsg,
   onCheckUpdate,
   onSignOut,
+  onDeleteAccount,
   onExportData,
   onOpenLegal,
   onBack,
 }) => {
   const [exported, setExported] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const uiStyles = [
     { id: 'apple-glass', label: 'Apple Glass', desc: 'Frosted translucency & soft depth' },
@@ -382,6 +386,64 @@ export const SettingsView = ({
           </button>
         )}
       </section>
+
+      {/* Delete Account */}
+      {onDeleteAccount && (
+        <section className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-rose-900">Delete Account</div>
+              <div className="text-[10px] text-rose-700">
+                Permanently remove your profile, personal tree nodes, and connections.
+              </div>
+            </div>
+            {!confirmDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 hover:bg-rose-100 transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+          </div>
+          {confirmDelete && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-200">
+              <span className="text-[11px] font-semibold text-rose-900">
+                This cannot be undone. Confirm deletion?
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-[#1B2A1E] text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      await onDeleteAccount();
+                    } finally {
+                      setDeleting(false);
+                      setConfirmDelete(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deleting ? 'Deleting...' : 'Confirm Delete'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

@@ -111,6 +111,8 @@ export class OakTreeScene {
    layout = null;
    oakMeshes = null;
    medallionRig = null;
+   leylinesGroup = null;
+   leylineLinks = [];
 
    selectedMemberId = null;
    selectionAnimStartMs = 0;
@@ -380,6 +382,7 @@ export class OakTreeScene {
       this.medallionRig.dispose();
       this.medallionRig = null;
     }
+    this.disposeLeylines();
 
     this.graph = normalizeFamilyGraph(data);
     this.layout = buildOakLayout(this.graph);
@@ -398,6 +401,7 @@ export class OakTreeScene {
       maxAnisotropy,
     );
     this.treeGroup.add(this.medallionRig.group);
+    this.buildLeylines();
 
     if (!preserveSelection || (this.selectedMemberId && !this.graph.membersById.has(this.selectedMemberId))) {
       this.selectedMemberId = null;
@@ -461,7 +465,133 @@ export class OakTreeScene {
     const highlight = computeLineageHighlight(this.graph, this.selectedMemberId);
     this.oakMeshes?.updateLineageHighlight(highlight);
     this.medallionRig?.updateStates(highlight, this.hoveredMemberId);
+
+    for (const link of this.leylineLinks) {
+      if (!this.selectedMemberId) {
+        link.group.visible = false;
+        continue;
+      }
+      const isDirect = link.fromId === this.selectedMemberId || link.toId === this.selectedMemberId;
+      const inLineage =
+        highlight.highlightedMemberIds.has(link.fromId) &&
+        highlight.highlightedMemberIds.has(link.toId);
+      link.group.visible = isDirect || inLineage;
+      link.isDirect = isDirect;
+      if (link.group.visible) {
+        link.tubeMat.opacity = isDirect ? 0.94 : 0.48;
+        link.haloMat.opacity = isDirect ? 0.28 : 0.13;
+      }
+    }
+
     return highlight;
+  }
+
+  disposeLeylines() {
+    if (this.leylinesGroup) {
+      this.treeGroup.remove(this.leylinesGroup);
+    }
+    for (const link of this.leylineLinks) {
+      link.tubeGeo?.dispose();
+      link.haloGeo?.dispose();
+      link.sparkGeo?.dispose();
+      link.tubeMat?.dispose();
+      link.haloMat?.dispose();
+      link.sparkMat?.dispose();
+    }
+    this.leylinesGroup = null;
+    this.leylineLinks = [];
+  }
+
+  buildLeylines() {
+    this.disposeLeylines();
+    if (!this.graph || !this.medallionRig) return;
+
+    const group = new THREE.Group();
+    group.name = 'oak-member-leylines';
+    const seenKeys = new Set();
+    let idx = 0;
+
+    const addEdge = (fromId, toId, kind) => {
+      const a = fromId < toId ? fromId : toId;
+      const b = fromId < toId ? toId : fromId;
+      const key = `${kind}:${a}:${b}`;
+      if (seenKeys.has(key)) return;
+      const fromInst = this.medallionRig.byMemberId.get(fromId);
+      const toInst = this.medallionRig.byMemberId.get(toId);
+      if (!fromInst || !toInst) return;
+      seenKeys.add(key);
+
+      const p1 = fromInst.socket.hangPosition.clone();
+      const p2 = toInst.socket.hangPosition.clone();
+      const dist = p1.distanceTo(p2);
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += kind === 'spouse' ? 0.34 : Math.max(0.28, dist * 0.14);
+
+      const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.028 : 0.036, 8, false);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        color: kind === 'spouse' ? 0xFB7185 : 0xFBBF24,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      });
+
+      const haloGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.072 : 0.09, 8, false);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: kind === 'spouse' ? 0xFDA4AF : 0xFDE68A,
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const sparkGeo = new THREE.SphereGeometry(0.085, 10, 10);
+      const sparkMat = new THREE.MeshBasicMaterial({
+        color: kind === 'spouse' ? 0xFFE4E6 : 0xFEF08A,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const spark = new THREE.Mesh(sparkGeo, sparkMat);
+
+      const linkGroup = new THREE.Group();
+      linkGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      linkGroup.add(new THREE.Mesh(haloGeo, haloMat));
+      linkGroup.add(spark);
+      linkGroup.visible = false;
+      group.add(linkGroup);
+
+      this.leylineLinks.push({
+        group: linkGroup,
+        curve,
+        tubeGeo,
+        haloGeo,
+        sparkGeo,
+        tubeMat,
+        haloMat,
+        sparkMat,
+        spark,
+        fromId,
+        toId,
+        kind,
+        isDirect: false,
+        phase: (idx * 0.23) % 1,
+      });
+      idx += 1;
+    };
+
+    for (const [memberId, member] of this.graph.membersById.entries()) {
+      for (const pid of member.parentIds || []) {
+        addEdge(pid, memberId, 'lineage');
+      }
+      for (const sid of member.spouseIds || []) {
+        addEdge(memberId, sid, 'spouse');
+      }
+    }
+
+    this.leylinesGroup = group;
+    this.treeGroup.add(group);
   }
 
    setCameraPreset(preset, immediate = false) {
@@ -640,7 +770,20 @@ export class OakTreeScene {
         this.oakMeshes.barkUniforms.uTime.value = elapsed;
         this.oakMeshes.canopyUniforms.uTime.value = elapsed;
         if (this.selectedMemberId !== null) {
-          this.oakMeshes.updateSelectionAnimation(performance.now() - this.selectionAnimStartMs);
+          const animMs = performance.now() - this.selectionAnimStartMs;
+          this.oakMeshes.updateSelectionAnimation(animMs);
+          const pulse = 0.88 + 0.12 * Math.sin(elapsed * 3.4);
+          const fadeIn = Math.min(1, animMs / 420);
+          for (const link of this.leylineLinks) {
+            if (!link.group.visible) continue;
+            const t = (elapsed * 0.44 + link.phase) % 1;
+            link.curve.getPointAt(t, link.spark.position);
+            const baseTube = link.isDirect ? 0.94 : 0.48;
+            const baseHalo = link.isDirect ? 0.28 : 0.13;
+            link.tubeMat.opacity = baseTube * fadeIn * pulse;
+            link.haloMat.opacity = baseHalo * fadeIn * pulse;
+            link.sparkMat.opacity = 0.96 * fadeIn;
+          }
         }
       }
 
@@ -705,6 +848,7 @@ export class OakTreeScene {
 
     this.oakMeshes?.dispose();
     this.medallionRig?.dispose();
+    this.disposeLeylines();
     this.textures.dispose();
     this.pollenPoints.geometry.dispose();
     (this.pollenPoints.material ).dispose();

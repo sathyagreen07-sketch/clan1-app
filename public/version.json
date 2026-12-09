@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "2.8",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.8.0/clan1-v2.8.apk",
-  "releaseNotes": "Clan1 v2.8: Live-updating Feed timestamps, brighter 3D Tree 2 placeholders & names, bigger 3D Tree icons with subtle magic-lore connection flow.",
-  "updatedAt": "2026-12-09T20:30:00+05:30"
+  "versionCode": 15,
+  "versionName": "2.9",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.9.0/clan1-v2.9.apk",
+  "releaseNotes": "Clan1 v2.9: Clickable magic-lore leylines on 3D Tree 2, Connected Members 3D Tree switcher, Members-Only Circle Shared 3D Trees, and Delete Account in Settings.",
+  "updatedAt": "2026-12-09T21:00:00+05:30"
 }

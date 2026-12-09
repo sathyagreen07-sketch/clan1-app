@@ -19,6 +19,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  TreePine,
   UserPlus,
   Users,
   X,
@@ -48,6 +49,7 @@ export const CirclesMessagesView = ({
   onAddTask,
   onRsvp,
   onFreezeToTimeline,
+  onOpenCircleTree,
 }) => {
   const myCircles = circles.filter(
     (c) => c.memberIds.includes(currentUserId) || c.memberIds.length === 0
@@ -232,6 +234,18 @@ export const CirclesMessagesView = ({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              {!activeCircle.isDirectMessage &&
+                activeCircle.memberIds.includes(currentUserId) &&
+                onOpenCircleTree && (
+                  <button
+                    onClick={() => onOpenCircleTree(activeCircle)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#E5E0D5] bg-[#1B4D2B] text-white text-[11px] font-medium cursor-pointer hover:bg-[#143B20] transition"
+                    title="View Circle Shared 3D Tree (Members Only)"
+                  >
+                    <TreePine className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Tree</span>
+                  </button>
+                )}
               {activeCircle.isEventCircle && (
                 <button
                   onClick={() => setShowEventTools((v) => !v)}
