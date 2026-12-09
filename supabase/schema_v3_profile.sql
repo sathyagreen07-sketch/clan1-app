@@ -12,9 +12,12 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
   workplace text DEFAULT '',
   favorite_memory text DEFAULT '',
   website text DEFAULT '',
+  social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
   languages text[] NOT NULL DEFAULT '{}'::text[],
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.user_profiles ADD COLUMN IF NOT EXISTS social_links jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_user_profiles_email
   ON public.user_profiles (lower(email));

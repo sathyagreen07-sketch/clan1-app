@@ -69,6 +69,10 @@ export const ProfileView = ({
   const [workplace, setWorkplace] = useState('');
   const [favoriteMemory, setFavoriteMemory] = useState('');
   const [website, setWebsite] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [linkedin, setLinkedin] = useState('');
+  const [twitter, setTwitter] = useState('');
+  const [youtube, setYoutube] = useState('');
   const [hobbies, setHobbies] = useState([]);
   const [hobbyDraft, setHobbyDraft] = useState('');
   const [languages, setLanguages] = useState([]);
@@ -91,6 +95,10 @@ export const ProfileView = ({
         setWorkplace(p.workplace || '');
         setFavoriteMemory(p.favorite_memory || '');
         setWebsite(p.website || '');
+        setInstagram(p.social_links?.instagram || '');
+        setLinkedin(p.social_links?.linkedin || '');
+        setTwitter(p.social_links?.twitter || '');
+        setYoutube(p.social_links?.youtube || '');
         setHobbies(Array.isArray(p.hobbies) ? p.hobbies : []);
         setLanguages(Array.isArray(p.languages) ? p.languages : []);
       }
@@ -103,6 +111,10 @@ export const ProfileView = ({
       setWorkplace(remote.workplace || '');
       setFavoriteMemory(remote.favorite_memory || '');
       setWebsite(remote.website || '');
+      setInstagram(remote.social_links?.instagram || '');
+      setLinkedin(remote.social_links?.linkedin || '');
+      setTwitter(remote.social_links?.twitter || '');
+      setYoutube(remote.social_links?.youtube || '');
       setHobbies(Array.isArray(remote.hobbies) ? remote.hobbies : []);
       setLanguages(Array.isArray(remote.languages) ? remote.languages : []);
     });
@@ -160,6 +172,12 @@ export const ProfileView = ({
         workplace: workplace.trim(),
         favorite_memory: favoriteMemory.trim(),
         website: website.trim(),
+        social_links: {
+          instagram: instagram.trim(),
+          linkedin: linkedin.trim(),
+          twitter: twitter.trim(),
+          youtube: youtube.trim(),
+        },
         languages,
       };
 
@@ -468,7 +486,7 @@ export const ProfileView = ({
 
           <div>
             <label className="text-[10px] font-semibold text-[#5C6B5E]">
-              Website / Social Link
+              Website / Portfolio Link
             </label>
             <input
               type="url"
@@ -477,6 +495,43 @@ export const ProfileView = ({
               placeholder="https://..."
               className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5]"
             />
+          </div>
+
+          {/* Social Profile Setup */}
+          <div className="p-3 rounded-2xl bg-[#FAF8F2] border border-[#E5E0D5] space-y-2">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#1B4D2B]">
+              Social Profile Links
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={instagram}
+                onChange={(e) => setInstagram(e.target.value)}
+                placeholder="Instagram (@username or URL)"
+                className="text-xs px-2.5 py-2 rounded-xl bg-white border border-[#E5E0D5]"
+              />
+              <input
+                type="text"
+                value={linkedin}
+                onChange={(e) => setLinkedin(e.target.value)}
+                placeholder="LinkedIn URL or handle"
+                className="text-xs px-2.5 py-2 rounded-xl bg-white border border-[#E5E0D5]"
+              />
+              <input
+                type="text"
+                value={twitter}
+                onChange={(e) => setTwitter(e.target.value)}
+                placeholder="X / Twitter (@handle)"
+                className="text-xs px-2.5 py-2 rounded-xl bg-white border border-[#E5E0D5]"
+              />
+              <input
+                type="text"
+                value={youtube}
+                onChange={(e) => setYoutube(e.target.value)}
+                placeholder="YouTube channel URL"
+                className="text-xs px-2.5 py-2 rounded-xl bg-white border border-[#E5E0D5]"
+              />
+            </div>
           </div>
 
           {/* Hobbies */}
@@ -674,6 +729,50 @@ export const ProfileView = ({
                 >
                   {website}
                 </a>
+              </div>
+            )}
+            {(instagram || linkedin || twitter || youtube) && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {instagram && (
+                  <a
+                    href={instagram.startsWith('http') ? instagram : `https://instagram.com/${instagram.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-800 text-[10px] font-semibold"
+                  >
+                    Instagram: {instagram}
+                  </a>
+                )}
+                {linkedin && (
+                  <a
+                    href={linkedin.startsWith('http') ? linkedin : `https://linkedin.com/in/${linkedin}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-semibold"
+                  >
+                    LinkedIn
+                  </a>
+                )}
+                {twitter && (
+                  <a
+                    href={twitter.startsWith('http') ? twitter : `https://x.com/${twitter.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-300 text-zinc-800 text-[10px] font-semibold"
+                  >
+                    X: {twitter}
+                  </a>
+                )}
+                {youtube && (
+                  <a
+                    href={youtube.startsWith('http') ? youtube : `https://youtube.com/${youtube}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-800 text-[10px] font-semibold"
+                  >
+                    YouTube
+                  </a>
+                )}
               </div>
             )}
             {favoriteMemory && (

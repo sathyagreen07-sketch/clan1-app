@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { uploadMediaToSupabase } from '../lib/supabaseClient';
+import { fetchUserProfileFromSupabase, uploadMediaToSupabase } from '../lib/supabaseClient';
 
 const QUICK_EMOJIS = ['❤️', '👍', '🙏', '🎉'];
 const EMOJI_PALETTE = [
@@ -58,6 +58,8 @@ export const DirectMessageScreen = ({
   const [showExprDrawer, setShowExprDrawer] = useState(false);
   const [exprTab, setExprTab] = useState('emojis');
   const [gifQuery, setGifQuery] = useState('');
+  const [showPartnerProfile, setShowPartnerProfile] = useState(false);
+  const [partnerExtProfile, setPartnerExtProfile] = useState(null);
 
   // Voice recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -76,6 +78,13 @@ export const DirectMessageScreen = ({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [threadMessages.length]);
+
+  useEffect(() => {
+    if (!showPartnerProfile || !partner?.id) return;
+    fetchUserProfileFromSupabase(partner.id).then((ext) => {
+      if (ext) setPartnerExtProfile(ext);
+    });
+  }, [showPartnerProfile, partner?.id]);
 
   useEffect(() => {
     return () => {
@@ -229,11 +238,16 @@ export const DirectMessageScreen = ({
           <span>Back</span>
         </button>
 
-        <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => setShowPartnerProfile(true)}
+          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer hover:opacity-85 transition"
+          title="View Profile"
+        >
           <Avatar person={partner} size="sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-1">
-              <span className="text-sm font-bold text-[#1B2A1E] truncate">
+              <span className="text-sm font-bold text-[#1B2A1E] truncate underline-offset-2 hover:underline">
                 {partner.name}
               </span>
               {partner.isVerified && (
@@ -241,10 +255,10 @@ export const DirectMessageScreen = ({
               )}
             </div>
             <div className="text-[10px] text-[#5C6B5E] truncate">
-              {partner.username ? `@${partner.username}` : 'Verified Family'}
+              {partner.username ? `@${partner.username} • Tap for profile` : 'Tap for profile'}
             </div>
           </div>
-        </div>
+        </button>
 
         <span
           className="p-2 rounded-full bg-[#E6EFE6] text-[#1B4D2B] shrink-0"
@@ -683,6 +697,170 @@ export const DirectMessageScreen = ({
           </div>
         )}
       </div>
+
+      {/* Partner Full & Social Profile Sheet */}
+      {showPartnerProfile && (
+        <div
+          onClick={() => setShowPartnerProfile(false)}
+          className="fixed inset-0 z-[60] bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto bg-[#FAF8F2] rounded-t-3xl sm:rounded-3xl border border-[#E5E0D5] shadow-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar person={partner} size="lg" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-serif-display text-lg font-bold text-[#1B2A1E] truncate">
+                      {partner.name}
+                    </h3>
+                    {partner.isVerified && (
+                      <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
+                    )}
+                  </div>
+                  <div className="text-xs text-[#5C6B5E] truncate">
+                    {partner.username ? `@${partner.username} • ` : ''}
+                    {partner.city}, {partner.country}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPartnerProfile(false)}
+                className="p-1.5 rounded-full bg-white border border-[#E5E0D5] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {partner.bio && (
+              <p className="text-xs text-[#1B2A1E] bg-white p-3 rounded-2xl border border-[#E5E0D5] leading-relaxed">
+                {partner.bio}
+              </p>
+            )}
+
+            <div className="bg-white p-3.5 rounded-2xl border border-[#E5E0D5] space-y-2 text-xs text-[#1B2A1E]">
+              {partner.occupation && (
+                <div>
+                  <strong>Occupation:</strong> {partner.occupation}
+                  {partnerExtProfile?.workplace ? ` at ${partnerExtProfile.workplace}` : ''}
+                </div>
+              )}
+              {partnerExtProfile?.education && (
+                <div>
+                  <strong>Education:</strong> {partnerExtProfile.education}
+                </div>
+              )}
+              {partner.phone && (
+                <div>
+                  <strong>Phone:</strong> {partner.phone}
+                </div>
+              )}
+              {partnerExtProfile?.favorite_memory && (
+                <div>
+                  <strong>Favorite Memory:</strong> {partnerExtProfile.favorite_memory}
+                </div>
+              )}
+              {partnerExtProfile?.website && (
+                <div>
+                  <strong>Website:</strong>{' '}
+                  <a
+                    href={partnerExtProfile.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1D6FA5] underline"
+                  >
+                    {partnerExtProfile.website}
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {partnerExtProfile?.social_links &&
+              Object.values(partnerExtProfile.social_links).some(Boolean) && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B5E]">
+                    Social Profiles
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {partnerExtProfile.social_links.instagram && (
+                      <a
+                        href={
+                          partnerExtProfile.social_links.instagram.startsWith('http')
+                            ? partnerExtProfile.social_links.instagram
+                            : `https://instagram.com/${partnerExtProfile.social_links.instagram.replace(/^@/, '')}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-semibold"
+                      >
+                        Instagram: {partnerExtProfile.social_links.instagram}
+                      </a>
+                    )}
+                    {partnerExtProfile.social_links.linkedin && (
+                      <a
+                        href={
+                          partnerExtProfile.social_links.linkedin.startsWith('http')
+                            ? partnerExtProfile.social_links.linkedin
+                            : `https://linkedin.com/in/${partnerExtProfile.social_links.linkedin}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold"
+                      >
+                        LinkedIn
+                      </a>
+                    )}
+                    {partnerExtProfile.social_links.twitter && (
+                      <a
+                        href={
+                          partnerExtProfile.social_links.twitter.startsWith('http')
+                            ? partnerExtProfile.social_links.twitter
+                            : `https://x.com/${partnerExtProfile.social_links.twitter.replace(/^@/, '')}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 rounded-full bg-zinc-100 border border-zinc-300 text-zinc-800 text-[11px] font-semibold"
+                      >
+                        X: {partnerExtProfile.social_links.twitter}
+                      </a>
+                    )}
+                    {partnerExtProfile.social_links.youtube && (
+                      <a
+                        href={
+                          partnerExtProfile.social_links.youtube.startsWith('http')
+                            ? partnerExtProfile.social_links.youtube
+                            : `https://youtube.com/${partnerExtProfile.social_links.youtube}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-800 text-[11px] font-semibold"
+                      >
+                        YouTube
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {Array.isArray(partnerExtProfile?.hobbies) &&
+              partnerExtProfile.hobbies.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {partnerExtProfile.hobbies.map((h) => (
+                    <span
+                      key={h}
+                      className="px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-semibold"
+                    >
+                      {h}
+                    </span>
+                  ))}
+                </div>
+              )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
