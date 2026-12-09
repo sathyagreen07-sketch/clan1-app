@@ -6,8 +6,16 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { Pause, Play, Maximize2, Loader2, X, User } from 'lucide-react';
 
 const TREE_THEMES = {
-    emerald: {
-        label: 'Emerald',
+    spring: {
+        label: '🌸 Spring',
+        swatch: '#F472B6',
+        leafTint: '#FF8FB8',
+        leafMix: 0.94,
+        bg: '#FBF2F4',
+        pedestal: '#EEDCE0',
+    },
+    summer: {
+        label: '☀️ Summer',
         swatch: '#2E7D32',
         leafTint: '#2E7D32',
         leafMix: 0.0,
@@ -15,30 +23,30 @@ const TREE_THEMES = {
         pedestal: '#EAE4D5',
     },
     autumn: {
-        label: 'Autumn',
+        label: '🍂 Autumn',
         swatch: '#F59E0B',
         leafTint: '#F59E0B',
         leafMix: 0.92,
         bg: '#FAF3EA',
         pedestal: '#EADBC8',
     },
-    blossom: {
-        label: 'Blossom',
-        swatch: '#F472B6',
-        leafTint: '#FF8FB8',
-        leafMix: 0.94,
-        bg: '#FBF2F4',
-        pedestal: '#EEDCE0',
-    },
-    mystic: {
-        label: 'Teal',
-        swatch: '#2DD4BF',
-        leafTint: '#2DD4BF',
+    winter: {
+        label: '❄️ Winter',
+        swatch: '#93C5FD',
+        leafTint: '#BFDBFE',
         leafMix: 0.9,
-        bg: '#EEF6F5',
-        pedestal: '#D6E6E3',
+        bg: '#EFF6FF',
+        pedestal: '#DCE7F5',
     },
 };
+
+function getCurrentSeasonKey() {
+    const month = new Date().getMonth(); // 0 = Jan ... 11 = Dec
+    if (month >= 2 && month <= 4) return 'spring';
+    if (month >= 5 && month <= 7) return 'summer';
+    if (month >= 8 && month <= 10) return 'autumn';
+    return 'winter';
+}
 
 function createCompactMedallionSprite(person, isCurrentUser, tier) {
     const canvas = document.createElement('canvas');
@@ -179,10 +187,11 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
     const autoRotateRef = useRef(true);
     const [tierFilter, setTierFilter] = useState('all');
     const tierFilterRef = useRef('all');
-    const [themeKey, setThemeKey] = useState('emerald');
+    const [themeKey, setThemeKey] = useState(() => getCurrentSeasonKey());
+    const initialSeasonTheme = TREE_THEMES[themeKey] ?? TREE_THEMES.summer;
     const leafUniformsRef = useRef({
-        uLeafTint: { value: new THREE.Color('#2E7D32') },
-        uLeafMix: { value: 0.0 },
+        uLeafTint: { value: new THREE.Color(initialSeasonTheme.leafTint) },
+        uLeafMix: { value: initialSeasonTheme.leafMix },
     });
     const [selectedPersonId, setSelectedPersonId] = useState(null);
     const selectedPersonIdRef = useRef(null);
@@ -1269,9 +1278,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
           </div>)}
       </div>
 
-      {/* Bottom Tree Leaves Theme Switcher */}
+      {/* Bottom Seasonal Tree Leaves Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#E5E0D5] shadow-2xs">
-        <span className="text-[11px] font-bold text-[#5C6B5E]">Tree Leaves</span>
+        <span className="text-[11px] font-bold text-[#5C6B5E]">Season Leaves</span>
         <div className="flex flex-wrap items-center gap-1">
           {Object.keys(TREE_THEMES).map((key) => {
             const theme = TREE_THEMES[key];
