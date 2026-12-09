@@ -1,133 +1,252 @@
--- Clan1 Living Family Network — Production Postgres Schema (Supabase Free Tier)
--- Sized & indexed for 10–50 active family members with Row-Level Security (RLS).
+-- ============================================================================
+-- Clan1 Living Family Network — Complete Database Schema & RLS Policies
+-- Run this entire file once in Supabase Dashboard -> SQL Editor:
+-- https://supabase.com/dashboard/project/chrgwmucuvftopzymbdf/sql/new
+-- ============================================================================
 
-create table if not exists public.people (
-  id text primary key,
-  name text not null,
-  gender text not null check (gender in ('M', 'F', 'Other')),
-  "birthYear" integer not null,
+-- 1. PEOPLE (Family Tree & Verified Users)
+CREATE TABLE IF NOT EXISTS public.people (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  email text,
+  username text,
+  phone text,
+  "avatarUrl" text,
+  "isVerified" boolean NOT NULL DEFAULT false,
+  "isPlaceholder" boolean NOT NULL DEFAULT false,
+  "ownerUserId" text,
+  "linkedUserId" text,
+  gender text NOT NULL DEFAULT 'M' CHECK (gender IN ('M', 'F', 'Other')),
+  "birthYear" integer NOT NULL DEFAULT 1995,
   "birthDate" text,
   "deathYear" integer,
-  generation integer not null default 2,
+  generation integer NOT NULL DEFAULT 2,
   "birthOrder" integer,
-  "roleLabel" text not null,
-  "relationToCurrentUser" text not null,
-  city text not null default 'India',
-  country text not null default 'India',
-  initials text not null,
-  "avatarBg" text not null default '#1B4D2B',
-  bio text not null default '',
+  "roleLabel" text NOT NULL DEFAULT 'Family Member',
+  "relationToCurrentUser" text NOT NULL DEFAULT 'Family',
+  city text NOT NULL DEFAULT 'India',
+  country text NOT NULL DEFAULT 'India',
+  initials text NOT NULL DEFAULT 'C1',
+  "avatarBg" text NOT NULL DEFAULT '#1B4D2B',
+  bio text NOT NULL DEFAULT '',
   occupation text,
-  "parentIds" jsonb not null default '[]'::jsonb,
-  "spouseIds" jsonb not null default '[]'::jsonb,
-  "isNonCordialMuted" boolean not null default false,
-  "privacyLevel" text not null default 'extended',
-  "networkTags" jsonb not null default '["Family"]'::jsonb,
-  created_at timestamptz not null default now()
+  "parentIds" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "spouseIds" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "isNonCordialMuted" boolean NOT NULL DEFAULT false,
+  "privacyLevel" text NOT NULL DEFAULT 'extended',
+  "networkTags" jsonb NOT NULL DEFAULT '["Family"]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists public.timeline_events (
-  id text primary key,
-  title text not null,
-  date text not null,
-  year integer not null,
-  category text not null,
-  description text not null default '',
-  place text not null default '',
-  "peopleIds" jsonb not null default '[]'::jsonb,
+CREATE UNIQUE INDEX IF NOT EXISTS idx_people_username_unique
+  ON public.people (lower(username))
+  WHERE username IS NOT NULL AND username <> '';
+
+-- 2. TIMELINE EVENTS
+CREATE TABLE IF NOT EXISTS public.timeline_events (
+  id text PRIMARY KEY,
+  title text NOT NULL,
+  date text NOT NULL,
+  year integer NOT NULL,
+  category text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  place text NOT NULL DEFAULT '',
+  "peopleIds" jsonb NOT NULL DEFAULT '[]'::jsonb,
   "circleId" text,
-  "mediaLabels" jsonb not null default '[]'::jsonb,
-  "mediaItems" jsonb not null default '[]'::jsonb,
-  "hasAudioStory" boolean default false,
+  "mediaLabels" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "mediaItems" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "hasAudioStory" boolean DEFAULT false,
   "audioTranscript" text,
   "fromEventCircleId" text,
-  enrichments jsonb not null default '[]'::jsonb,
-  created_at timestamptz not null default now()
+  enrichments jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists public.circles (
-  id text primary key,
-  name text not null,
-  type text not null,
-  "memberIds" jsonb not null default '[]'::jsonb,
-  description text not null default '',
-  "isEventCircle" boolean default false,
+-- 3. CIRCLES (Family Groups, Event Circles & 1-on-1 DMs)
+CREATE TABLE IF NOT EXISTS public.circles (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  type text NOT NULL,
+  "memberIds" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  description text NOT NULL DEFAULT '',
+  "isDirectMessage" boolean DEFAULT false,
+  "isEventCircle" boolean DEFAULT false,
   "eventDate" text,
   "eventPlace" text,
-  "isFrozenToTimeline" boolean default false,
-  rsvps jsonb not null default '{}'::jsonb,
-  tasks jsonb not null default '[]'::jsonb,
+  "isFrozenToTimeline" boolean DEFAULT false,
+  rsvps jsonb NOT NULL DEFAULT '{}'::jsonb,
+  tasks jsonb NOT NULL DEFAULT '[]'::jsonb,
   poll jsonb,
-  "privacyRule" text not null default 'Family Only',
-  created_at timestamptz not null default now()
+  "privacyRule" text NOT NULL DEFAULT 'Family Only',
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists public.messages (
-  id text primary key,
-  "circleId" text not null references public.circles(id) on delete cascade,
-  "senderId" text not null,
-  text text not null,
-  timestamp text not null,
-  "isSystem" boolean default false,
-  created_at timestamptz not null default now()
+-- 4. MESSAGES (Group Chats & Direct Messages)
+CREATE TABLE IF NOT EXISTS public.messages (
+  id text PRIMARY KEY,
+  "circleId" text NOT NULL REFERENCES public.circles(id) ON DELETE CASCADE,
+  "senderId" text NOT NULL,
+  text text NOT NULL,
+  timestamp text NOT NULL,
+  "isSystem" boolean DEFAULT false,
+  "replyToId" text,
+  reactions jsonb DEFAULT '{}'::jsonb,
+  "mediaItems" jsonb DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create index if not exists idx_messages_circle_created
-  on public.messages ("circleId", created_at asc);
+CREATE INDEX IF NOT EXISTS idx_messages_circle_created
+  ON public.messages ("circleId", created_at ASC);
 
-create table if not exists public.feed_posts (
-  id text primary key,
-  "authorId" text not null,
-  "circleId" text not null,
-  text text not null,
-  "createdAt" text not null,
+-- 5. FEED POSTS (Moments, Reels & Status Updates)
+CREATE TABLE IF NOT EXISTS public.feed_posts (
+  id text PRIMARY KEY,
+  "authorId" text NOT NULL,
+  "circleId" text NOT NULL,
+  text text NOT NULL,
+  "createdAt" text NOT NULL,
   place text,
-  "taggedPeopleIds" jsonb not null default '[]'::jsonb,
+  "taggedPeopleIds" jsonb NOT NULL DEFAULT '[]'::jsonb,
   "eventYear" integer,
-  likes jsonb not null default '[]'::jsonb,
-  comments jsonb not null default '[]'::jsonb,
-  "mediaItems" jsonb not null default '[]'::jsonb,
-  "isVoiceStory" boolean default false,
+  likes jsonb NOT NULL DEFAULT '[]'::jsonb,
+  comments jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "mediaItems" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "isVoiceStory" boolean DEFAULT false,
   "voiceDuration" text,
-  "isSavedToTimeline" boolean default false,
-  created_at timestamptz not null default now()
+  "isSavedToTimeline" boolean DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists public.family_prompts (
-  id text primary key,
-  type text not null,
-  title text not null,
-  question text not null,
+-- 6. FAMILY PROMPTS
+CREATE TABLE IF NOT EXISTS public.family_prompts (
+  id text PRIMARY KEY,
+  type text NOT NULL,
+  title text NOT NULL,
+  question text NOT NULL,
   "targetPersonId" text,
-  answered boolean not null default false,
+  answered boolean NOT NULL DEFAULT false,
   "answerText" text
 );
 
--- Enable Row-Level Security (RLS) on all tables
-alter table public.people enable row level security;
-alter table public.timeline_events enable row level security;
-alter table public.circles enable row level security;
-alter table public.messages enable row level security;
-alter table public.feed_posts enable row level security;
-alter table public.family_prompts enable row level security;
+-- 7. CLAN CONNECTIONS (Username Friend / Family Requests)
+CREATE TABLE IF NOT EXISTS public.clan_connections (
+  id text PRIMARY KEY,
+  "fromUserId" text NOT NULL,
+  "toUserId" text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+  "createdAt" text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
--- Authenticated family member policies (for 10–50 invited users)
-create policy "Authenticated family read people" on public.people
-  for select to authenticated using (true);
-create policy "Authenticated family write people" on public.people
-  for all to authenticated using (true) with check (true);
+CREATE INDEX IF NOT EXISTS idx_clan_connections_users
+  ON public.clan_connections ("fromUserId", "toUserId");
 
-create policy "Authenticated family access events" on public.timeline_events
-  for all to authenticated using (true) with check (true);
+-- 8. USER PROFILES (Extended Profile & Social Links)
+CREATE TABLE IF NOT EXISTS public.user_profiles (
+  person_id text PRIMARY KEY,
+  auth_uid uuid DEFAULT auth.uid(),
+  email text,
+  cover_theme text NOT NULL DEFAULT 'botanical',
+  hobbies text[] NOT NULL DEFAULT '{}'::text[],
+  education text DEFAULT '',
+  workplace text DEFAULT '',
+  favorite_memory text DEFAULT '',
+  website text DEFAULT '',
+  social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
+  languages text[] NOT NULL DEFAULT '{}'::text[],
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 
-create policy "Authenticated family access circles" on public.circles
-  for all to authenticated using (true) with check (true);
+CREATE INDEX IF NOT EXISTS idx_user_profiles_email
+  ON public.user_profiles (lower(email));
 
-create policy "Authenticated family access messages" on public.messages
-  for all to authenticated using (true) with check (true);
+-- 9. GRANTS
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE
+  public.people,
+  public.timeline_events,
+  public.circles,
+  public.messages,
+  public.feed_posts,
+  public.family_prompts,
+  public.clan_connections,
+  public.user_profiles
+TO authenticated;
 
-create policy "Authenticated family access posts" on public.feed_posts
-  for all to authenticated using (true) with check (true);
+GRANT SELECT ON TABLE
+  public.people,
+  public.user_profiles
+TO anon;
 
-create policy "Authenticated family access prompts" on public.family_prompts
-  for all to authenticated using (true) with check (true);
+-- 10. ROW LEVEL SECURITY (RLS) POLICIES
+ALTER TABLE public.people ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.timeline_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.circles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.feed_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.family_prompts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.clan_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Authenticated people access" ON public.people;
+CREATE POLICY "Authenticated people access" ON public.people
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated events access" ON public.timeline_events;
+CREATE POLICY "Authenticated events access" ON public.timeline_events
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated circles access" ON public.circles;
+CREATE POLICY "Authenticated circles access" ON public.circles
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated messages access" ON public.messages;
+CREATE POLICY "Authenticated messages access" ON public.messages
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated feed_posts access" ON public.feed_posts;
+CREATE POLICY "Authenticated feed_posts access" ON public.feed_posts
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated family_prompts access" ON public.family_prompts;
+CREATE POLICY "Authenticated family_prompts access" ON public.family_prompts
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated clan_connections access" ON public.clan_connections;
+CREATE POLICY "Authenticated clan_connections access" ON public.clan_connections
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated read user_profiles" ON public.user_profiles;
+CREATE POLICY "Authenticated read user_profiles" ON public.user_profiles
+  FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS "Users insert own user_profiles" ON public.user_profiles;
+CREATE POLICY "Users insert own user_profiles" ON public.user_profiles
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = auth_uid OR auth_uid IS NULL);
+
+DROP POLICY IF EXISTS "Users update own user_profiles" ON public.user_profiles;
+CREATE POLICY "Users update own user_profiles" ON public.user_profiles
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = auth_uid OR auth_uid IS NULL)
+  WITH CHECK (auth.uid() = auth_uid OR auth_uid IS NULL);
+
+DROP POLICY IF EXISTS "Users delete own user_profiles" ON public.user_profiles;
+CREATE POLICY "Users delete own user_profiles" ON public.user_profiles
+  FOR DELETE TO authenticated USING (auth.uid() = auth_uid);
+
+-- 11. STORAGE BUCKET 'clan-media' (Photos, Videos, Voice Notes & Avatars)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('clan-media', 'clan-media', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read clan-media" ON storage.objects;
+CREATE POLICY "Public read clan-media" ON storage.objects
+  FOR SELECT TO public USING (bucket_id = 'clan-media');
+
+DROP POLICY IF EXISTS "Authenticated upload clan-media" ON storage.objects;
+CREATE POLICY "Authenticated upload clan-media" ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (bucket_id = 'clan-media');
+
+DROP POLICY IF EXISTS "Authenticated update clan-media" ON storage.objects;
+CREATE POLICY "Authenticated update clan-media" ON storage.objects
+  FOR UPDATE TO authenticated USING (bucket_id = 'clan-media');
