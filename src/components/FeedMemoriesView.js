@@ -13,6 +13,7 @@ export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId
     const [isUploadingMedia, setIsUploadingMedia] = useState(false);
     const [commentDrafts, setCommentDrafts] = useState({});
     const [showStoryAI, setShowStoryAI] = useState(false);
+    const [feedScope, setFeedScope] = useState('all');
 
     const imageInputRef = useRef(null);
     const videoInputRef = useRef(null);
@@ -21,8 +22,10 @@ export const FeedMemoriesView = ({ posts, circles, people, events, currentUserId
     const getCircle = (id) => circles.find((c) => c.id === id);
     const effectiveCircleId = myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
 
-    const visiblePosts = posts.filter((post) => post.authorId === currentUserId ||
-        myCircles.some((c) => c.id === post.circleId));
+    const visiblePosts = feedScope === 'all'
+        ? posts
+        : posts.filter((post) => post.authorId === currentUserId ||
+            myCircles.some((c) => c.id === post.circleId));
 
     const handleFilesSelected = async (e, mediaType) => {
         const files = Array.from(e.target.files ?? []);
