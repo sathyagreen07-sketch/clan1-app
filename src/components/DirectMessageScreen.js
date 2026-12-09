@@ -105,6 +105,25 @@ export const DirectMessageScreen = ({
   const mediaInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const bottomRef = useRef(null);
+  const longPressTimerRef = useRef(null);
+  const longPressFiredRef = useRef(false);
+
+  const startLongPress = (msg) => {
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressFiredRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressFiredRef.current = true;
+      setDeleteTargetMsg(msg);
+      setActiveReactMsgId(msg.id);
+    }, 450);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
   const threadMessages = messages.filter(
     (m) => m.circleId === circle.id && !deletedForMeIds.includes(m.id)
@@ -350,10 +369,22 @@ export const DirectMessageScreen = ({
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  onClick={() =>
-                    setActiveReactMsgId(showPicker ? null : msg.id)
-                  }
-                  className={`max-w-[82%] rounded-[22px] cursor-pointer transition overflow-hidden ${
+                  onClick={() => {
+                    if (longPressFiredRef.current) {
+                      longPressFiredRef.current = false;
+                      return;
+                    }
+                    setActiveReactMsgId(showPicker ? null : msg.id);
+                  }}
+                  onPointerDown={() => startLongPress(msg)}
+                  onPointerUp={cancelLongPress}
+                  onPointerCancel={cancelLongPress}
+                  onPointerMove={cancelLongPress}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setDeleteTargetMsg(msg);
+                  }}
+                  className={`max-w-[82%] rounded-[22px] cursor-pointer select-none transition overflow-hidden ${
                     isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2.5 space-y-1.5'
                   } ${
                     isMe
