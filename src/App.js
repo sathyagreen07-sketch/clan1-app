@@ -69,6 +69,8 @@ export function App() {
     const [acceptedLegal, setAcceptedLegal] = useState(true);
     const [legalModalTab, setLegalModalTab] = useState(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [unreadDmCount, setUnreadDmCount] = useState(0);
+    const authUserEmailRef = useRef(null);
     const [updateInfo, setUpdateInfo] = useState(null);
     const [updateDismissed, setUpdateDismissed] = useState(false);
     const [updateChecking, setUpdateChecking] = useState(false);
@@ -407,9 +409,14 @@ export function App() {
     // Production Mode: load real Supabase data for the authenticated Google user
     useEffect(() => {
         if (!isSupabaseConfigured || !authUserEmail) {
+            authUserEmailRef.current = null;
+            currentUserIdRef.current = null;
+            setIncomingToast(null);
+            setUnreadDmCount(0);
             setProdDataLoaded(false);
             return;
         }
+        authUserEmailRef.current = authUserEmail;
         const initProd = async () => {
             const data = await fetchProductionClanData();
             const dbPeople = data?.people ?? [];
@@ -706,6 +713,8 @@ export function App() {
                 });
             })
             .on('broadcast', { event: 'dm_msg' }, async ({ payload }) => {
+                if (!authUserEmailRef.current || !currentUserIdRef.current)
+                    return;
                 if (!payload?.id || payload.senderId === currentUserIdRef.current)
                     return;
                 let targetCircle = circlesRef.current.find((c) => c.id === payload.circleId);
@@ -741,6 +750,9 @@ export function App() {
                     isDm: Boolean(targetCircle?.isDirectMessage),
                     senderId: payload.senderId,
                 });
+                if (targetCircle?.isDirectMessage && backStateRef.current.activeDmPartnerId !== payload.senderId) {
+                    setUnreadDmCount((c) => c + 1);
+                }
                 setTimeout(() => {
                     setIncomingToast((curr) => (curr?.id === payload.id ? null : curr));
                 }, 5500);
@@ -795,7 +807,7 @@ export function App() {
                             ? prev.map((m) => (m.id === hydrated.id ? hydrated : m))
                             : [...prev, hydrated];
                     });
-                    if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current) {
+                    if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current && authUserEmailRef.current && currentUserIdRef.current) {
                         const sender = peopleRef.current.find((p) => p.id === row.senderId);
                         const senderName = sender?.name || 'Family Member';
                         const previewText = hydrated.mediaItems?.length && hydrated.text === 'Shared media'
@@ -812,6 +824,9 @@ export function App() {
                             isDm: Boolean(targetCircle?.isDirectMessage),
                             senderId: row.senderId,
                         });
+                        if (targetCircle?.isDirectMessage && backStateRef.current.activeDmPartnerId !== row.senderId) {
+                            setUnreadDmCount((c) => c + 1);
+                        }
                         setTimeout(() => {
                             setIncomingToast((curr) => (curr?.id === hydrated.id ? null : curr));
                         }, 5500);
@@ -1798,9 +1813,9 @@ export function App() {
         ? registeredPeople.find((p) => p.id === activeDmPartnerId) ?? null
         : null;
 
-    return (<div className="h-full w-full bg-[#F6F3EB] flex flex-col overflow-hidden">
-        {/* Full-Screen Native Mobile App Shell */}
-        <div className="w-full h-full max-w-lg mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
+    return (<div className="h-[100dvh] w-full bg-[#F6F3EB] flex flex-col overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {/* Responsive Full-Screen Mobile & Landscape Shell */}
+        <div className="w-full h-full max-w-2xl lg:max-w-4xl landscape:max-w-full mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
             {/* Top App Bar */}
             <header className="px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 bg-[#FAF8F2]/80 backdrop-blur-xl border-b border-black/5 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
@@ -2071,11 +2086,16 @@ export function App() {
                         : 'grid grid-cols-5 gap-1'}>
                         {navItems.map((item) => {
                             const active = activeTab === item.id;
-                            return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
+                            return (<button key={item.id} onClick={() => { setActiveTab(item.id); if (item.id === 'dms') setUnreadDmCount(0); }} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
                                 ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
                                 : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
-                                <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
+                                <span className={`relative transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
                                     {item.icon}
+                                    {item.id === 'dms' && unreadDmCount > 0 && (
+                                        <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                                            {unreadDmCount > 99 ? '99+' : unreadDmCount}
+                                        </span>
+                                    )}
                                 </span>
                                 {showNavLabels && (<span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-full">
                                     {item.label}
@@ -2306,26 +2326,28 @@ export function App() {
             </div>
         )}
 
-        {/* Apple-Inspired In-App APK Update Pop-Up Modal */}
-        {(updateInfo?.hasUpdate || updateInfo?.manualOpen) && !updateDismissed && (
-            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
+        {/* Apple-Inspired In-App APK Update Pop-Up Modal (Blocks outdated versions) */}
+        {(updateInfo?.hasUpdate || updateInfo?.manualOpen) && (!updateDismissed || updateInfo?.hasUpdate) && (
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-5 animate-fade-in">
                 <div className="w-full max-w-sm rounded-[28px] bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-5 space-y-4 text-center">
-                    <div className="flex justify-end">
-                        <button
-                            type="button"
-                            onClick={() => setUpdateDismissed(true)}
-                            className="p-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#5C6B5E] cursor-pointer transition"
-                            aria-label="Close update pop-up"
-                        >
-                            <X className="w-4 h-4" />
-                        </button>
-                    </div>
-                    <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1B4D2B] text-white flex items-center justify-center shadow-md -mt-4">
+                    {!updateInfo.hasUpdate && (
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setUpdateDismissed(true)}
+                                className="p-1.5 rounded-full bg-black/5 hover:bg-black/10 text-[#5C6B5E] cursor-pointer transition"
+                                aria-label="Close update pop-up"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                    )}
+                    <div className={`w-14 h-14 mx-auto rounded-2xl bg-[#1B4D2B] text-white flex items-center justify-center shadow-md ${!updateInfo.hasUpdate ? '-mt-4' : ''}`}>
                         <Sparkles className="w-7 h-7 text-[#C6E8CB]" />
                     </div>
                     <div className="space-y-1">
                         <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold uppercase tracking-wider">
-                            {updateInfo.hasUpdate ? 'New Update Available' : 'Latest Version Installed'}
+                            {updateInfo.hasUpdate ? 'Update Required' : 'Latest Version Installed'}
                         </span>
                         <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
                             Clan1 v{updateInfo.remoteVersion}
@@ -2357,13 +2379,15 @@ export function App() {
                             <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`} />
                             <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setUpdateDismissed(true)}
-                            className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
-                        >
-                            Remind Me Later
-                        </button>
+                        {!updateInfo.hasUpdate && (
+                            <button
+                                type="button"
+                                onClick={() => setUpdateDismissed(true)}
+                                className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
+                            >
+                                Close
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
