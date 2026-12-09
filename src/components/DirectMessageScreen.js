@@ -67,6 +67,15 @@ export const DirectMessageScreen = ({
   const [viewOnceSeconds, setViewOnceSeconds] = useState(0);
   const [viewedOnceIds, setViewedOnceIds] = useState([]);
   const [timedLightbox, setTimedLightbox] = useState(null);
+  const [deleteTargetMsg, setDeleteTargetMsg] = useState(null);
+  const [deletedForMeIds, setDeletedForMeIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`clan1_dm_hidden_${circle.id}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (!timedLightbox) return;
@@ -97,7 +106,9 @@ export const DirectMessageScreen = ({
   const cameraInputRef = useRef(null);
   const bottomRef = useRef(null);
 
-  const threadMessages = messages.filter((m) => m.circleId === circle.id);
+  const threadMessages = messages.filter(
+    (m) => m.circleId === circle.id && !deletedForMeIds.includes(m.id)
+  );
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -543,13 +554,13 @@ export const DirectMessageScreen = ({
                           <button
                             type="button"
                             onClick={() => {
-                              onDeleteMessage(msg.id);
+                              setDeleteTargetMsg(msg);
                               setActiveReactMsgId(null);
                             }}
                             className="text-[10px] text-rose-600 font-semibold pl-1.5 border-l border-[#E5E0D5] cursor-pointer flex items-center gap-0.5"
                           >
                             <Trash2 className="w-3 h-3" />
-                            <span>{isMe ? 'Unsend' : 'Delete'}</span>
+                            <span>Delete</span>
                           </button>
                         )}
                       </div>
@@ -1025,6 +1036,59 @@ export const DirectMessageScreen = ({
                   ))}
                 </div>
               )}
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp-Style Delete Message Sheet */}
+      {deleteTargetMsg && (
+        <div
+          onClick={() => setDeleteTargetMsg(null)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-4 space-y-2.5"
+          >
+            <div className="text-center space-y-0.5 pb-1">
+              <div className="text-sm font-bold text-[#1B2A1E]">Delete message?</div>
+              <p className="text-[11px] text-[#5C6B5E] truncate">
+                &ldquo;{deleteTargetMsg.text}&rdquo;
+              </p>
+            </div>
+            {deleteTargetMsg.senderId === currentUserId && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteMessage?.(deleteTargetMsg.id);
+                  setDeleteTargetMsg(null);
+                }}
+                className="w-full py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 cursor-pointer transition"
+              >
+                Delete for everyone
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const next = [...deletedForMeIds, deleteTargetMsg.id];
+                setDeletedForMeIds(next);
+                try {
+                  localStorage.setItem(`clan1_dm_hidden_${circle.id}`, JSON.stringify(next));
+                } catch {}
+                setDeleteTargetMsg(null);
+              }}
+              className="w-full py-2.5 rounded-2xl bg-white border border-[#E5E0D5] text-rose-600 text-xs font-bold hover:bg-rose-50 cursor-pointer transition"
+            >
+              Delete for me
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteTargetMsg(null)}
+              className="w-full py-2.5 rounded-2xl bg-transparent text-[#5C6B5E] text-xs font-semibold hover:bg-black/5 cursor-pointer transition"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}

@@ -16,7 +16,7 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -80,6 +80,7 @@ export function App() {
     const circlesRef = useRef([]);
     const currentUserIdRef = useRef(null);
     const realtimeChannelRef = useRef(null);
+    const backStateRef = useRef({});
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -212,6 +213,44 @@ export function App() {
     const handleInstallApkUpdate = async () => {
         await startApkDownload(updateInfo);
     };
+
+    // Native Android Back Gesture / Hardware Back Button support
+    useEffect(() => {
+        if (!isNativeApp)
+            return;
+        const listener = CapApp.addListener('backButton', () => {
+            const st = backStateRef.current;
+            if (st.activeDmPartnerId) {
+                setActiveDmPartnerId(null);
+                setSelectedDmCircleId(null);
+                return;
+            }
+            if (st.selectedPerson) {
+                setSelectedPerson(null);
+                return;
+            }
+            if (st.isAddMemberOpen) {
+                setIsAddMemberOpen(false);
+                return;
+            }
+            if (st.isAddEventOpen) {
+                setIsAddEventOpen(false);
+                return;
+            }
+            if (st.legalModalTab) {
+                setLegalModalTab(null);
+                return;
+            }
+            if (st.activeTab && st.activeTab !== 'home') {
+                setActiveTab(st.prevTab && st.prevTab !== st.activeTab ? st.prevTab : 'home');
+                return;
+            }
+            void CapApp.minimizeApp();
+        });
+        return () => {
+            void listener.then((h) => h.remove());
+        };
+    }, [isNativeApp]);
 
     // Native Android Deep-Link Callback (closes Chrome Custom Tab and returns to APK!)
     useEffect(() => {
@@ -883,6 +922,12 @@ export function App() {
         }
 
         setOnboardingSaving(true);
+        const availableInDb = await isUsernameAvailableInSupabase(cleanUsername, selfInDb?.id);
+        if (!availableInDb) {
+            setOnboardingSaving(false);
+            setOnboardingError(`@${cleanUsername} is already taken. Try another username.`);
+            return;
+        }
         const normalizedEmail = authUserEmail.toLowerCase();
         const matchedInvite = invitations.find((inv) => inv.status === 'Pending' &&
             ((pendingUrlInvite &&
@@ -998,6 +1043,33 @@ export function App() {
             void syncConnectionToSupabase(updated);
             return updated;
         }));
+    };
+
+    const handleSharePostToDm = (person, post) => {
+        if (!person?.id || !post)
+            return;
+        let dmCircle = circles.find((c) => c.isDirectMessage &&
+            c.memberIds.includes(currentUser.id) &&
+            c.memberIds.includes(person.id));
+        if (!dmCircle) {
+            dmCircle = {
+                id: `dm-${[currentUser.id, person.id].sort().join('-')}`,
+                name: person.name,
+                type: 'custom',
+                memberIds: [currentUser.id, person.id],
+                description: `Direct chat with @${person.username ?? person.name}`,
+                isDirectMessage: true,
+                rsvps: {},
+                tasks: [],
+                privacyRule: 'Verified Connected Users Only',
+            };
+            setCircles((prev) => [...prev, dmCircle]);
+            void syncCircleToSupabase(dmCircle);
+        }
+        const shareText = post.text && post.text.trim() ? post.text : 'Shared from Family Feed';
+        handleSendMessage(dmCircle.id, shareText, undefined, post.mediaItems || []);
+        setSelectedDmCircleId(dmCircle.id);
+        setActiveDmPartnerId(person.id);
     };
 
     const handleStartDirectMessage = (person) => {
@@ -1668,6 +1740,18 @@ export function App() {
         catch { }
     };
 
+    useEffect(() => {
+        backStateRef.current = {
+            activeTab,
+            prevTab,
+            activeDmPartnerId,
+            selectedPerson,
+            isAddMemberOpen,
+            isAddEventOpen,
+            legalModalTab,
+        };
+    }, [activeTab, prevTab, activeDmPartnerId, selectedPerson, isAddMemberOpen, isAddEventOpen, legalModalTab]);
+
     const activeDmCircle = selectedDmCircleId
         ? circles.find((c) => c.id === selectedDmCircleId) ?? null
         : null;
@@ -1800,7 +1884,7 @@ export function App() {
                         </a>
                     </div>)}
                 </div>
-            </main>) : authUserEmail && needsOnboarding ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 space-y-4">
+            </main>) : authUserEmail && needsOnboarding ? (<main className="flex-1 overflow-y-auto flex flex-col items-center px-5 pt-5 pb-10 space-y-4">
                 <div className="w-14 h-14 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-xs">
                     <CheckCircle2 className="w-7 h-7 text-[#1B4D2B]" />
                 </div>
@@ -1834,6 +1918,13 @@ export function App() {
                                 <AtSign className="w-3 h-3" /> Username *
                             </label>
                             <input type="text" required value={onboardingUsername} onChange={(e) => setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="arun_kumar" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none font-mono" />
+                            {onboardingUsername.length >= 3 && (
+                                <p className={`text-[10px] mt-0.5 font-medium ${people.some((p) => p.id !== selfInDb?.id && (p.username ?? '').toLowerCase() === onboardingUsername) ? 'text-rose-600' : 'text-[#1B4D2B]'}`}>
+                                    {people.some((p) => p.id !== selfInDb?.id && (p.username ?? '').toLowerCase() === onboardingUsername)
+                                        ? `@${onboardingUsername} is already taken`
+                                        : `@${onboardingUsername} looks available`}
+                                </p>
+                            )}
                         </div>
                         <div>
                             <label className="text-[11px] font-semibold text-[#5C6B5E]">City</label>
@@ -1924,7 +2015,7 @@ export function App() {
                         {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} />)}
                         {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} />)}
                         {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
                         {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onNavigate={setActiveTab} />)}
                         {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
                         {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}

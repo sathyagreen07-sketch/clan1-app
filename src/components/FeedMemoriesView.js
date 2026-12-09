@@ -44,6 +44,7 @@ export const FeedMemoriesView = ({
   onToggleLike,
   onAddComment,
   onSaveToTimeline,
+  onShareToDm,
   onSelectPerson,
 }) => {
   const myCircles = circles.filter(
@@ -73,6 +74,7 @@ export const FeedMemoriesView = ({
   const [commentDrafts, setCommentDrafts] = useState({});
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null);
   const [sharedReelId, setSharedReelId] = useState(null);
+  const [sharePostTarget, setSharePostTarget] = useState(null);
 
   const handleShareReel = async (reel, videoItem) => {
     const shareText = `${reel.text || 'Watch this Family Reel on Clan1'}\n${videoItem?.url || ''}`.trim();
@@ -387,7 +389,9 @@ export const FeedMemoriesView = ({
                     <video
                       src={`${videoItem.url}#t=0.1`}
                       controls
-                      preload="metadata"
+                      autoPlay
+                      muted
+                      preload="auto"
                       playsInline
                       loop
                       className="w-full h-[58vh] object-contain bg-zinc-950"
@@ -428,7 +432,13 @@ export const FeedMemoriesView = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleShareReel(reel, videoItem)}
+                          onClick={() => {
+                            if (onShareToDm) {
+                              setSharePostTarget(reel);
+                            } else {
+                              void handleShareReel(reel, videoItem);
+                            }
+                          }}
                           className="flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl bg-white/15 backdrop-blur-xs text-white cursor-pointer"
                         >
                           <Share2 className="w-4 h-4" />
@@ -637,6 +647,10 @@ export const FeedMemoriesView = ({
                             key={m.id}
                             src={m.url}
                             controls
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
                             className="w-full max-h-80 bg-black object-cover"
                           />
                         ) : (
@@ -689,6 +703,16 @@ export const FeedMemoriesView = ({
                           <MessageCircle className="w-4 h-4" />
                           <span>{post.comments.length}</span>
                         </button>
+                        {onShareToDm && (
+                          <button
+                            type="button"
+                            onClick={() => setSharePostTarget(post)}
+                            className="inline-flex items-center gap-1.5 font-semibold cursor-pointer hover:text-[#1B4D2B]"
+                          >
+                            <Share2 className="w-4 h-4" />
+                            <span>Send to DM</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -1077,6 +1101,61 @@ export const FeedMemoriesView = ({
               {isUploadingMedia && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{isUploadingMedia ? 'Uploading...' : 'Post Moment'}</span>
             </button>
+          </div>
+        </div>
+      )}
+      {/* Share Reel / Post to Any DM Sheet */}
+      {sharePostTarget && (
+        <div
+          onClick={() => setSharePostTarget(null)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-[#FAF8F2] border border-[#E5E0D5] shadow-2xl p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-bold text-[#1B2A1E]">Send to Direct Message</div>
+              <button
+                type="button"
+                onClick={() => setSharePostTarget(null)}
+                className="p-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#5C6B5E] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="max-h-64 overflow-y-auto space-y-1.5">
+              {people
+                .filter((p) => p.id !== currentUserId && !p.isPlaceholder && p.isVerified)
+                .map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => {
+                      const target = sharePostTarget;
+                      setSharePostTarget(null);
+                      onShareToDm?.(person, target);
+                    }}
+                    className="w-full p-2.5 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar person={person} size="xs" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#1B2A1E] truncate">
+                          {person.name}
+                        </div>
+                        <div className="text-[10px] text-[#5C6B5E] truncate">
+                          {person.username ? `@${person.username}` : person.city}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold shrink-0 inline-flex items-center gap-1">
+                      <Send className="w-3 h-3" />
+                      Send
+                    </span>
+                  </button>
+                ))}
+            </div>
           </div>
         </div>
       )}

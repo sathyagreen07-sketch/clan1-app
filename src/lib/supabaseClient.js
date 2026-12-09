@@ -170,6 +170,25 @@ export async function uploadMediaToSupabase(file, type) {
     };
 }
 
+export async function isUsernameAvailableInSupabase(username, excludePersonId) {
+    const clean = (username || '').trim().toLowerCase().replace(/^@/, '');
+    if (!clean)
+        return false;
+    if (!supabase)
+        return true;
+    let query = supabase
+        .from('people')
+        .select('id')
+        .ilike('username', clean);
+    if (excludePersonId) {
+        query = query.neq('id', excludePersonId);
+    }
+    const { data, error } = await query.limit(1);
+    if (error)
+        return true;
+    return !data || data.length === 0;
+}
+
 export async function syncPersonToSupabase(person) {
     if (!supabase)
         return { ok: true };
