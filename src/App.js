@@ -14,7 +14,7 @@ import { SettingsView } from './components/SettingsView';
 import { ProfileView } from './components/ProfileView';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
-import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, } from './lib/supabaseClient';
+import { deletePersonFromSupabase, fetchProductionClanData, isSupabaseConfigured, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -47,6 +47,20 @@ export function App() {
     const [onboardingName, setOnboardingName] = useState('');
     const [onboardingPhone, setOnboardingPhone] = useState('');
     const [onboardingUsername, setOnboardingUsername] = useState('');
+    const [onboardingCity, setOnboardingCity] = useState('India');
+    const [onboardingCountry, setOnboardingCountry] = useState('India');
+    const [onboardingBirthYear, setOnboardingBirthYear] = useState('1996');
+    const [onboardingGender, setOnboardingGender] = useState('M');
+    const [onboardingOccupation, setOnboardingOccupation] = useState('');
+    const [onboardingBio, setOnboardingBio] = useState('');
+    const [onboardingEducation, setOnboardingEducation] = useState('');
+    const [onboardingWorkplace, setOnboardingWorkplace] = useState('');
+    const [onboardingHobbies, setOnboardingHobbies] = useState('');
+    const [onboardingLanguages, setOnboardingLanguages] = useState('');
+    const [onboardingInstagram, setOnboardingInstagram] = useState('');
+    const [onboardingLinkedin, setOnboardingLinkedin] = useState('');
+    const [onboardingTwitter, setOnboardingTwitter] = useState('');
+    const [onboardingWebsite, setOnboardingWebsite] = useState('');
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -608,6 +622,12 @@ export function App() {
                 name: cleanName,
                 phone: cleanPhone,
                 username: cleanUsername,
+                city: onboardingCity.trim() || selfInDb.city || 'India',
+                country: onboardingCountry.trim() || selfInDb.country || 'India',
+                birthYear: Number(onboardingBirthYear) || selfInDb.birthYear || 1996,
+                gender: onboardingGender || selfInDb.gender || 'M',
+                occupation: onboardingOccupation.trim() || selfInDb.occupation || '',
+                bio: onboardingBio.trim() || selfInDb.bio || '',
                 avatarUrl: selfInDb.avatarUrl || authAvatarUrl || undefined,
                 isVerified: true,
                 initials,
@@ -620,19 +640,20 @@ export function App() {
                 email: normalizedEmail,
                 isVerified: true,
                 avatarUrl: authAvatarUrl || undefined,
-                gender: matchedInvite?.gender ?? 'M',
-                birthYear: matchedInvite?.birthYear ?? 1996,
+                gender: onboardingGender || matchedInvite?.gender || 'M',
+                birthYear: Number(onboardingBirthYear) || matchedInvite?.birthYear || 1996,
                 generation: matchedInvite?.generation ?? 2,
                 birthOrder: 1,
                 roleLabel: matchedInvite?.relation ?? 'Family Member',
                 relationToCurrentUser: matchedInvite ? matchedInvite.relation : 'You',
-                city: matchedInvite?.city ?? 'India',
-                country: matchedInvite?.country ?? 'India',
+                city: onboardingCity.trim() || matchedInvite?.city || 'India',
+                country: onboardingCountry.trim() || matchedInvite?.country || 'India',
                 initials,
                 avatarBg: '#1B4D2B',
-                bio: matchedInvite
+                occupation: onboardingOccupation.trim(),
+                bio: onboardingBio.trim() || (matchedInvite
                     ? `Verified member via invitation ${matchedInvite.id}.`
-                    : 'Verified Clan1 member.',
+                    : 'Verified Clan1 member.'),
                 parentIds: matchedInvite?.parentId ? [matchedInvite.parentId] : [],
                 spouseIds: [],
                 privacyLevel: 'immediate',
@@ -640,6 +661,28 @@ export function App() {
             };
 
         await syncPersonToSupabase(updatedSelf);
+        const extProfile = {
+            person_id: updatedSelf.id,
+            email: normalizedEmail,
+            cover_theme: 'botanical',
+            hobbies: onboardingHobbies.split(',').map((s) => s.trim()).filter(Boolean),
+            education: onboardingEducation.trim(),
+            workplace: onboardingWorkplace.trim(),
+            favorite_memory: '',
+            website: onboardingWebsite.trim(),
+            social_links: {
+                instagram: onboardingInstagram.trim(),
+                linkedin: onboardingLinkedin.trim(),
+                twitter: onboardingTwitter.trim(),
+                youtube: '',
+            },
+            languages: onboardingLanguages.split(',').map((s) => s.trim()).filter(Boolean),
+        };
+        try {
+            localStorage.setItem(`clan1_ext_profile_${updatedSelf.id}`, JSON.stringify(extProfile));
+        }
+        catch { }
+        await syncUserProfileToSupabase(extProfile);
         setPeople((prev) => selfInDb
             ? prev.map((p) => (p.id === selfInDb.id ? updatedSelf : p))
             : [...prev, updatedSelf]);
@@ -1388,22 +1431,84 @@ export function App() {
                 {onboardingError}
               </div>)}
 
-            <form onSubmit={handleCompleteOnboarding} className="w-full max-w-xs space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold text-[#5C6B5E]">Full Name *</label>
-                <input type="text" required value={onboardingName} onChange={(e) => setOnboardingName(e.target.value)} placeholder="Your full name" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
-                  <Phone className="w-3 h-3"/> Phone Number *
-                </label>
-                <input type="tel" required value={onboardingPhone} onChange={(e) => setOnboardingPhone(e.target.value)} placeholder="e.g., +91 98765 43210" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
-                  <AtSign className="w-3 h-3"/> Unique Username (for Networking) *
-                </label>
-                <input type="text" required value={onboardingUsername} onChange={(e) => setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="e.g., arun_kumar" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B] font-mono"/>
+            <form onSubmit={handleCompleteOnboarding} className="w-full max-w-sm space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="col-span-2">
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Full Name *</label>
+                  <input type="text" required value={onboardingName} onChange={(e) => setOnboardingName(e.target.value)} placeholder="Your full name" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
+                    <Phone className="w-3 h-3"/> Phone *
+                  </label>
+                  <input type="tel" required value={onboardingPhone} onChange={(e) => setOnboardingPhone(e.target.value)} placeholder="+91 98765 43210" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E] flex items-center gap-1">
+                    <AtSign className="w-3 h-3"/> Username *
+                  </label>
+                  <input type="text" required value={onboardingUsername} onChange={(e) => setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="arun_kumar" className="w-full mt-0.5 text-xs px-3 py-2.5 rounded-xl bg-white border border-[#D4CEC0] focus:outline-none focus:border-[#1B4D2B] font-mono"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">City</label>
+                  <input type="text" value={onboardingCity} onChange={(e) => setOnboardingCity(e.target.value)} placeholder="Chennai" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Country</label>
+                  <input type="text" value={onboardingCountry} onChange={(e) => setOnboardingCountry(e.target.value)} placeholder="India" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Birth Year</label>
+                  <input type="number" value={onboardingBirthYear} onChange={(e) => setOnboardingBirthYear(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Gender</label>
+                  <select value={onboardingGender} onChange={(e) => setOnboardingGender(e.target.value)} className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]">
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Occupation</label>
+                  <input type="text" value={onboardingOccupation} onChange={(e) => setOnboardingOccupation(e.target.value)} placeholder="Engineer, Doctor..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Workplace</label>
+                  <input type="text" value={onboardingWorkplace} onChange={(e) => setOnboardingWorkplace(e.target.value)} placeholder="Company" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Education / College</label>
+                  <input type="text" value={onboardingEducation} onChange={(e) => setOnboardingEducation(e.target.value)} placeholder="University or School" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Bio / About You</label>
+                  <textarea rows={2} value={onboardingBio} onChange={(e) => setOnboardingBio(e.target.value)} placeholder="Tell your family a little about yourself..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0] resize-none"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Hobbies (comma-separated)</label>
+                  <input type="text" value={onboardingHobbies} onChange={(e) => setOnboardingHobbies(e.target.value)} placeholder="Music, Travel" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Languages</label>
+                  <input type="text" value={onboardingLanguages} onChange={(e) => setOnboardingLanguages(e.target.value)} placeholder="English, Tamil" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Instagram</label>
+                  <input type="text" value={onboardingInstagram} onChange={(e) => setOnboardingInstagram(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">LinkedIn</label>
+                  <input type="text" value={onboardingLinkedin} onChange={(e) => setOnboardingLinkedin(e.target.value)} placeholder="URL or handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">X / Twitter</label>
+                  <input type="text" value={onboardingTwitter} onChange={(e) => setOnboardingTwitter(e.target.value)} placeholder="@handle" className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B5E]">Website</label>
+                  <input type="url" value={onboardingWebsite} onChange={(e) => setOnboardingWebsite(e.target.value)} placeholder="https://..." className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#D4CEC0]"/>
+                </div>
               </div>
               <button type="submit" disabled={onboardingSaving} className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer disabled:opacity-60">
                 {onboardingSaving ? 'Saving Profile...' : 'Save & Enter Family Space'}
