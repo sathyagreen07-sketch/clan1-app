@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "2.0",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk",
-  "releaseNotes": "Clan1 v2.0: Apple-inspired UI makeover, full-menu sidebar, DM unread badge, WhatsApp-style delete, timed one-time photos, force-update gate, and landscape support.",
-  "updatedAt": "2026-12-09T15:36:00+05:30"
+  "versionCode": 7,
+  "versionName": "2.1",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.1.0/clan1-v2.1.apk",
+  "releaseNotes": "Clan1 v2.1: Automatic update check & download on open, brighter highlightable 3D tree icons, seasonal 3D leaves, and 3D Tree 2.",
+  "updatedAt": "2026-12-09T15:52:00+05:30"
 }
