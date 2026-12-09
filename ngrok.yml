@@ -1,0 +1,17 @@
+version: "2"
+# Set your authtoken once via: ngrok config add-authtoken <YOUR_NGROK_TOKEN>
+# Or copy to ngrok.local.yml (gitignored) and add: authtoken: <YOUR_NGROK_TOKEN>
+
+tunnels:
+  clan1-web:
+    proto: http
+    addr: 5173
+    inspect: true
+    schemes:
+      - https
+    request_header:
+      add:
+        - "ngrok-skip-browser-warning: true"
+    response_header:
+      add:
+        - "X-Served-Via: ngrok-clan1"

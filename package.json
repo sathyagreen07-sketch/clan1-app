@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tunnel": "ngrok start --config ngrok.yml clan1-web",
+    "tunnel:quick": "npx ngrok http 5173"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

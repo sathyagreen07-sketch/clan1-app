@@ -32,4 +32,5 @@ android/build
 android/app/build
 android/local.properties
 *.keystore
+ngrok.local.yml
 releases/
