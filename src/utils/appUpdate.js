@@ -9,8 +9,10 @@ export const APP_VERSION_CODE = 4;
 export const APP_VERSION_NAME = '1.3';
 
 const MANIFEST_ENDPOINTS = [
+  'https://chrgwmucuvftopzymbdf.supabase.co/storage/v1/object/public/clan-media/version.json',
   'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json',
+  ...(Capacitor.isNativePlatform() ? [] : ['/version.json']),
 ];
 const DEFAULT_APK_URL =
   'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v1.0.0/clan1-v1.0.apk';

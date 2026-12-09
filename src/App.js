@@ -137,7 +137,28 @@ export function App() {
         catch { }
     }, [appTheme, uiStyle, fontScale, fontStyle, navStyle, showNavLabels, reduceMotion, defaultPrivacy]);
 
-    // Check for APK updates on launch & resume across all installed APK devices
+    // Check for updates automatically every time the app opens/resumes and auto-download if available
+    const autoDownloadBuildRef = useRef(0);
+    const startApkDownload = async (info) => {
+        if (!info?.apkUrl || updateDownloading)
+            return;
+        setUpdateDownloading(true);
+        setUpdateProgress(0);
+        setUpdateNotice('Downloading update...');
+        try {
+            const status = await openApkUpdateDownload(info.apkUrl, (pct) => setUpdateProgress(pct));
+            if (status === 'permission_required') {
+                setUpdateNotice('Allow "Install unknown apps" for Clan1, then tap Update again.');
+            } else if (status === 'installing') {
+                setUpdateNotice('Opening Android installer...');
+            } else if (status === 'browser') {
+                setUpdateNotice('Opened update download in browser.');
+            }
+        } finally {
+            setUpdateDownloading(false);
+        }
+    };
+
     const runUpdateCheck = async (manual = false) => {
         if (manual) {
             setUpdateChecking(true);
@@ -150,6 +171,11 @@ export function App() {
                 setUpdateDismissed(false);
                 if (manual) {
                     setUpdateStatusMsg(`Update v${res.remoteVersion} available!`);
+                }
+                const targetBuild = Number(res.remoteBuild) || 1;
+                if (isNativeApp && autoDownloadBuildRef.current !== targetBuild) {
+                    autoDownloadBuildRef.current = targetBuild;
+                    void startApkDownload(res);
                 }
             } else if (manual) {
                 setUpdateStatusMsg(
@@ -165,34 +191,26 @@ export function App() {
     };
 
     useEffect(() => {
-        if (!isNativeApp)
-            return;
         void runUpdateCheck(false);
-        const listener = CapApp.addListener('appStateChange', ({ isActive }) => {
-            if (isActive)
+        if (isNativeApp) {
+            const listener = CapApp.addListener('appStateChange', ({ isActive }) => {
+                if (isActive)
+                    void runUpdateCheck(false);
+            });
+            return () => {
+                void listener.then((h) => h.remove());
+            };
+        }
+        const onVisible = () => {
+            if (document.visibilityState === 'visible')
                 void runUpdateCheck(false);
-        });
-        return () => {
-            void listener.then((h) => h.remove());
         };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => document.removeEventListener('visibilitychange', onVisible);
     }, [isNativeApp]);
 
     const handleInstallApkUpdate = async () => {
-        if (!updateInfo?.apkUrl || updateDownloading)
-            return;
-        setUpdateDownloading(true);
-        setUpdateProgress(0);
-        setUpdateNotice('');
-        try {
-            const status = await openApkUpdateDownload(updateInfo.apkUrl, (pct) => setUpdateProgress(pct));
-            if (status === 'permission_required') {
-                setUpdateNotice('Allow "Install unknown apps" for Clan1, then tap Update again.');
-            } else if (status === 'installing') {
-                setUpdateNotice('Opening Android installer...');
-            }
-        } finally {
-            setUpdateDownloading(false);
-        }
+        await startApkDownload(updateInfo);
     };
 
     // Native Android Deep-Link Callback (closes Chrome Custom Tab and returns to APK!)
