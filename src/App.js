@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Home, Trees, CalendarCheck, MessageCircle, Camera, Globe2, } from 'lucide-react';
+import { Home, Trees, MessageCircle, Camera, Globe2, } from 'lucide-react';
 import { CURRENT_USER_ID, } from './data/seedData';
 import { ClanLogo } from './components/ClanLogo';
 import { Avatar } from './components/Avatar';
@@ -1244,7 +1244,6 @@ export function App() {
     const navItems = [
         { id: 'home', label: 'Home', icon: <Home className="w-4 h-4"/> },
         { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4"/> },
-        { id: 'events', label: 'Events', icon: <CalendarCheck className="w-4 h-4"/> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4"/> },
         { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4"/> },
         { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4"/> },
@@ -1431,8 +1430,8 @@ export function App() {
                 ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
                 : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
           <nav className={navStyle === 'floating'
-                ? 'apple-glass-nav rounded-[24px] p-1 grid grid-cols-6 gap-0.5'
-                : 'grid grid-cols-6 gap-1'}>
+                ? 'apple-glass-nav rounded-[24px] p-1 grid grid-cols-5 gap-0.5'
+                : 'grid grid-cols-5 gap-1'}>
             {navItems.map((item) => {
                 const active = activeTab === item.id;
                 return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
