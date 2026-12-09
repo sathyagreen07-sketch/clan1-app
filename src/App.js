@@ -1433,7 +1433,7 @@ export function App() {
                 : 'grid grid-cols-6 gap-1'}>
             {navItems.map((item) => {
                 const active = activeTab === item.id;
-                return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 cursor-pointer ${active
+                return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
                         ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
                         : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
                   <span className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>

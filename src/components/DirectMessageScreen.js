@@ -18,6 +18,29 @@ import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
 const QUICK_EMOJIS = ['❤️', '👍', '🙏', '🎉'];
+const EMOJI_PALETTE = [
+  '😀', '😂', '🥰', '😍', '🤩', '🥳', '🙏', '❤️',
+  '🔥', '✨', '🎉', '👏', '🤗', '😊', '🥹', '😎',
+  '🌿', '🏡', '💐', '☕', '🎂', '📸', '🫶', '💯',
+];
+const STICKER_PACK = [
+  { id: 'hug', emoji: '🫂', label: 'Big Hug' },
+  { id: 'love', emoji: '💖', label: 'Love You' },
+  { id: 'namaste', emoji: '🙏', label: 'Namaste' },
+  { id: 'party', emoji: '🥳', label: 'Celebrate' },
+  { id: 'roots', emoji: '🌳', label: 'Family Roots' },
+  { id: 'chai', emoji: '☕', label: 'Chai Time' },
+  { id: 'clap', emoji: '👏', label: 'Proud!' },
+  { id: 'blessed', emoji: '✨', label: 'Blessed' },
+];
+const GIF_PACK = [
+  { id: 'g1', label: 'Happy Dance', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' },
+  { id: 'g2', label: 'Sending Love', url: 'https://media.giphy.com/media/3o7TKoWXm3okO1kgHC/giphy.gif' },
+  { id: 'g3', label: 'Thumbs Up', url: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif' },
+  { id: 'g4', label: 'Party Time', url: 'https://media.giphy.com/media/26tOZ42Mg6pbTUPHW/giphy.gif' },
+  { id: 'g5', label: 'Big Hug', url: 'https://media.giphy.com/media/od5H3PmEG5EVq/giphy.gif' },
+  { id: 'g6', label: 'Applause', url: 'https://media.giphy.com/media/l3q2XhfQ8oCkm1Ts4/giphy.gif' },
+];
 
 export const DirectMessageScreen = ({
   circle,
@@ -32,6 +55,9 @@ export const DirectMessageScreen = ({
   const [replyTo, setReplyTo] = useState(null);
   const [pendingMedia, setPendingMedia] = useState([]);
   const [activeReactMsgId, setActiveReactMsgId] = useState(null);
+  const [showExprDrawer, setShowExprDrawer] = useState(false);
+  const [exprTab, setExprTab] = useState('emojis');
+  const [gifQuery, setGifQuery] = useState('');
 
   // Voice recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -158,6 +184,29 @@ export const DirectMessageScreen = ({
     setDraft('');
     setReplyTo(null);
     setPendingMedia([]);
+    setShowExprDrawer(false);
+  };
+
+  const handleSendSticker = (sticker) => {
+    onSendMessage(
+      circle.id,
+      `${sticker.emoji} ${sticker.label}`,
+      replyTo?.id,
+      []
+    );
+    setReplyTo(null);
+    setShowExprDrawer(false);
+  };
+
+  const handleSendGif = (gif) => {
+    onSendMessage(
+      circle.id,
+      gif.label,
+      replyTo?.id,
+      [{ id: `gif-${Date.now()}`, type: 'image', url: gif.url, name: `${gif.label}.gif` }]
+    );
+    setReplyTo(null);
+    setShowExprDrawer(false);
   };
 
   const formatTimer = (sec) => {
@@ -454,6 +503,100 @@ export const DirectMessageScreen = ({
           onChange={handleMediaPick}
         />
 
+        {showExprDrawer && !isRecording && (
+          <div className="rounded-2xl bg-white border border-[#E5E0D5] p-2.5 space-y-2 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="grid grid-cols-3 gap-1 bg-[#F3EFE6] p-0.5 rounded-xl flex-1">
+                {[
+                  { id: 'emojis', label: 'Emojis' },
+                  { id: 'stickers', label: 'Stickers' },
+                  { id: 'gifs', label: 'GIFs' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setExprTab(t.id)}
+                    className={`py-1 rounded-lg text-[11px] font-semibold cursor-pointer focus:outline-none ${
+                      exprTab === t.id ? 'bg-white text-[#1B4D2B] shadow-2xs' : 'text-[#5C6B5E]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExprDrawer(false)}
+                className="p-1 rounded-full text-[#5C6B5E] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {exprTab === 'emojis' && (
+              <div className="grid grid-cols-8 gap-1">
+                {EMOJI_PALETTE.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => setDraft((d) => d + em)}
+                    className="text-lg py-1 rounded-lg hover:bg-[#F3EFE6] cursor-pointer"
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {exprTab === 'stickers' && (
+              <div className="grid grid-cols-4 gap-1.5">
+                {STICKER_PACK.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => handleSendSticker(st)}
+                    className="flex flex-col items-center gap-0.5 p-2 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] cursor-pointer"
+                  >
+                    <span className="text-2xl">{st.emoji}</span>
+                    <span className="text-[9px] font-bold text-[#1B2A1E] truncate w-full text-center">
+                      {st.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {exprTab === 'gifs' && (
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  value={gifQuery}
+                  onChange={(e) => setGifQuery(e.target.value)}
+                  placeholder="Filter GIFs (dance, love, hug, party)..."
+                  className="w-full text-[11px] px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+                />
+                <div className="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
+                  {GIF_PACK.filter((g) =>
+                    g.label.toLowerCase().includes(gifQuery.toLowerCase())
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => handleSendGif(g)}
+                      className="relative rounded-xl overflow-hidden border border-[#E5E0D5] h-20 cursor-pointer group"
+                    >
+                      <img src={g.url} alt={g.label} className="w-full h-full object-cover" />
+                      <span className="absolute inset-x-0 bottom-0 bg-black/55 text-white text-[9px] font-semibold px-1 py-0.5 truncate">
+                        {g.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {isRecording ? (
           <div className="flex items-center justify-between gap-2 bg-white border border-rose-200 rounded-full px-3 py-1.5 shadow-xs">
             <button
@@ -479,6 +622,18 @@ export const DirectMessageScreen = ({
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowExprDrawer((v) => !v)}
+              className={`p-2.5 rounded-full border cursor-pointer shrink-0 ${
+                showExprDrawer
+                  ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                  : 'bg-white border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B]'
+              }`}
+              title="Emojis, Stickers & GIFs"
+            >
+              <SmilePlus className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={() => cameraInputRef.current?.click()}

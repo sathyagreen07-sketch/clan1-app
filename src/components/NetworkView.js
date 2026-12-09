@@ -117,52 +117,54 @@ export const NetworkView = ({ people, currentUserId, connections, onSendConnecti
             <p className="text-[11px] text-[#5C6B5E]">
               Ask family members to sign in with Google and set their @username so you can search &amp; connect here.
             </p>
-          </div>) : (filtered.map((person) => {
+          </div>) : (<div className="grid grid-cols-2 gap-2.5">
+            {filtered.map((person) => {
             const conn = getConnectionState(person.id);
             const isConnected = conn?.status === 'accepted';
             const isPendingOut = conn?.status === 'pending' && conn.fromUserId === currentUserId;
             const isPendingIn = conn?.status === 'pending' && conn.toUserId === currentUserId;
             const isVerifiedReady = Boolean(person.isVerified && person.username);
 
-            return (<div key={person.id} onClick={() => onSelectPerson(person)} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B]/50 shadow-xs transition cursor-pointer">
-                <div className="flex items-center gap-3 min-w-0">
+            return (<div key={person.id} onClick={() => onSelectPerson(person)} className="flex flex-col items-center text-center justify-between gap-2 p-3 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B]/50 shadow-xs transition cursor-pointer">
+                <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
                   <Avatar person={person} size="md"/>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-[#1B2A1E] truncate">
+                  <div className="min-w-0 w-full">
+                    <div className="flex items-center justify-center gap-1">
+                      <span className="text-xs font-bold text-[#1B2A1E] truncate">
                         {person.name}
                       </span>
-                      {person.isVerified && (<CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0"/>)}
-                      {person.username && (<span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B]">
-                          <AtSign className="w-2.5 h-2.5"/>
-                          {person.username}
-                        </span>)}
+                      {person.isVerified && (<CheckCircle2 className="w-3 h-3 text-sky-600 shrink-0"/>)}
                     </div>
-                    <div className="text-[11px] text-[#5C6B5E] mt-0.5 truncate">
-                      {person.relationToCurrentUser} • {person.city}, {person.country}
+                    {person.username && (<span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 mt-0.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] max-w-full truncate">
+                        <AtSign className="w-2.5 h-2.5 shrink-0"/>
+                        <span className="truncate">{person.username}</span>
+                      </span>)}
+                    <div className="text-[10px] text-[#5C6B5E] mt-1 truncate">
+                      {person.city || person.country}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  {isConnected ? (isVerifiedReady ? (<button onClick={() => onStartDirectMessage(person)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[11px] font-bold cursor-pointer hover:bg-[#143B20]" title="Open WhatsApp-style DM">
+                <div className="w-full pt-1" onClick={(e) => e.stopPropagation()}>
+                  {isConnected ? (isVerifiedReady ? (<button onClick={() => onStartDirectMessage(person)} className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[11px] font-bold cursor-pointer hover:bg-[#143B20]" title="Open Apple-style DM">
                         <MessageCircle className="w-3.5 h-3.5"/>
                         <span>DM</span>
-                      </button>) : (<span className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#E6EFE6] text-[#1B4D2B]">
+                      </button>) : (<span className="w-full inline-block text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#E6EFE6] text-[#1B4D2B]">
                         Connected
-                      </span>)) : isPendingOut ? (<span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
+                      </span>)) : isPendingOut ? (<span className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
                       <Clock className="w-3 h-3"/>
                       <span>Requested</span>
-                    </span>) : isPendingIn && conn ? (<button onClick={() => onRespondConnectionRequest(conn.id, true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[10px] font-bold cursor-pointer">
+                    </span>) : isPendingIn && conn ? (<button onClick={() => onRespondConnectionRequest(conn.id, true)} className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[10px] font-bold cursor-pointer">
                       <Check className="w-3 h-3"/>
                       <span>Accept</span>
-                    </button>) : (<button onClick={() => onSendConnectionRequest(person.id)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#CFE0D0] text-[#1B4D2B] hover:bg-[#E6EFE6] text-[11px] font-bold cursor-pointer">
+                    </button>) : (<button onClick={() => onSendConnectionRequest(person.id)} className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#CFE0D0] text-[#1B4D2B] hover:bg-[#E6EFE6] text-[11px] font-bold cursor-pointer">
                       <UserPlus className="w-3.5 h-3.5"/>
                       <span>Connect</span>
                     </button>)}
                 </div>
               </div>);
-        }))}
+        })}
+          </div>)}
       </div>
 
       {/* Connected Count Summary + Path Finder */}
