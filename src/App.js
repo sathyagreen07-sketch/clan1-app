@@ -1562,6 +1562,7 @@ export function App() {
     const navItems = [
         { id: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
         { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4" /> },
+        { id: 'dms', label: 'DMs', icon: <Send className="w-4 h-4" /> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4" /> },
         { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
         { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4" /> },
@@ -1621,9 +1622,6 @@ export function App() {
                             <span>iOS</span>
                         </a>
                     </>)}
-                    <button onClick={() => { if (activeTab !== 'dms') { setPrevTab(activeTab); setActiveTab('dms'); } else { setActiveTab(prevTab || 'home'); } }} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'dms' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Direct Messages" aria-label="Direct Messages">
-                        <Send className="w-3.5 h-3.5" />
-                    </button>
                     <button onClick={handleOpenSettings} className={`p-1.5 rounded-full border cursor-pointer transition ${activeTab === 'settings' ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]' : 'bg-white border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'}`} title="Settings & UI Studio" aria-label="Settings">
                         <Settings className="w-3.5 h-3.5" />
                     </button>
@@ -1868,8 +1866,8 @@ export function App() {
                     ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-linear-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
                     : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
                     <nav className={navStyle === 'floating'
-                        ? 'apple-glass-nav rounded-3xl p-1 grid grid-cols-5 gap-0.5'
-                        : 'grid grid-cols-5 gap-1'}>
+                        ? 'apple-glass-nav rounded-3xl p-1 grid grid-cols-6 gap-0.5'
+                        : 'grid grid-cols-6 gap-1'}>
                         {navItems.map((item) => {
                             const active = activeTab === item.id;
                             return (<button key={item.id} onClick={() => setActiveTab(item.id)} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
