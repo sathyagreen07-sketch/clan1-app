@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "2.7",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.7.0/clan1-v2.7.apk",
-  "releaseNotes": "Clan1 v2.7: Fixed 3D Tree 2 white-screen crash (isLeafUnion), adjusted 2D Mind Map full-cover layout & floating controls.",
-  "updatedAt": "2026-12-09T20:20:00+05:30"
+  "versionCode": 14,
+  "versionName": "2.8",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.8.0/clan1-v2.8.apk",
+  "releaseNotes": "Clan1 v2.8: Live-updating Feed timestamps, brighter 3D Tree 2 placeholders & names, bigger 3D Tree icons with subtle magic-lore connection flow.",
+  "updatedAt": "2026-12-09T20:30:00+05:30"
 }

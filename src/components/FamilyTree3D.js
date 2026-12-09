@@ -173,7 +173,7 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
         depthWrite: false,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.66, 0.66, 1);
+    sprite.scale.set(0.78, 0.78, 1);
     return sprite;
 }
 
@@ -390,18 +390,20 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
         if (selId)
             connectedIds.add(selId);
 
-        linkVisualsRef.current.forEach(({ fromId, toId, mesh }) => {
+        linkVisualsRef.current.forEach(({ fromId, toId, mesh, sparkMesh }) => {
             const isConnected = selId !== null && (fromId === selId || toId === selId);
             mesh.visible = isConnected;
+            if (sparkMesh)
+                sparkMesh.visible = isConnected;
             if (isConnected) {
                 connectedIds.add(fromId);
                 connectedIds.add(toId);
-                mesh.material.opacity = 0.95;
+                mesh.material.opacity = 0.92;
             }
         });
 
         nodeVisualsRef.current.forEach((item) => {
-            const { person, tier, sprite, halo, anchor, baseScaleX = 0.66, baseScaleY = 0.66 } = item;
+            const { person, tier, sprite, halo, anchor, baseScaleX = 0.78, baseScaleY = 0.78 } = item;
             const matchesTier = filter === 'all' ||
                 (filter === 'root' && (tier === 'root' || tier === 'elder')) ||
                 tier === filter;
@@ -884,16 +886,36 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             mid.y += 0.14;
 
             const curve = new THREE.CatmullRomCurve3([from.pos, mid, to.pos]);
-            const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.036, 8, false);
+            const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.032, 8, false);
             const tubeMat = new THREE.MeshBasicMaterial({
                 color,
                 transparent: true,
-                opacity: 0.95,
+                opacity: 0.88,
             });
             const mesh = new THREE.Mesh(tubeGeo, tubeMat);
             mesh.visible = false;
             group.add(mesh);
-            linkVisualsRef.current.push({ fromId, toId, mesh });
+
+            // Subtle "magic lore" flowing spark orb traveling along the connection
+            const sparkGeo = new THREE.SphereGeometry(0.068, 10, 10);
+            const sparkMat = new THREE.MeshBasicMaterial({
+                color: '#FDE68A',
+                transparent: true,
+                opacity: 0.95,
+                toneMapped: false,
+            });
+            const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
+            sparkMesh.visible = false;
+            group.add(sparkMesh);
+
+            linkVisualsRef.current.push({
+                fromId,
+                toId,
+                mesh,
+                sparkMesh,
+                curve,
+                phase: (linkVisualsRef.current.length * 0.23) % 1,
+            });
         };
 
         const seenSpousePairs = new Set();
@@ -1353,6 +1375,17 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
                 if (halo.visible) {
                     const s = 1 + Math.sin(t * 4) * 0.12;
                     halo.scale.set(s, s, 1);
+                }
+            });
+
+            // Subtle magic-lore flow along connected leylines
+            linkVisualsRef.current.forEach(({ mesh, sparkMesh, curve, phase = 0 }) => {
+                if (mesh.visible && sparkMesh && curve) {
+                    const u = (t * 0.38 + phase) % 1;
+                    curve.getPointAt(u, sparkMesh.position);
+                    const pulse = 0.85 + Math.sin(t * 4.5 + phase * 6.28) * 0.25;
+                    sparkMesh.scale.setScalar(pulse);
+                    mesh.material.opacity = 0.62 + 0.28 * Math.sin(t * 2.8 + phase * 6.28);
                 }
             });
 

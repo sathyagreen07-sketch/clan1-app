@@ -124,9 +124,13 @@ export function buildMedallionRig(
     const portraitTexture = createMemberPortraitTexture(member, maxAnisotropy, onAsyncTextureReady);
     const portraitMaterial = new THREE.MeshPhysicalMaterial({
       map: portraitTexture,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: portraitTexture,
+      emissiveIntensity: 0.36,
+      toneMapped: false,
       roughness: 0.34,
       metalness: 0.02,
-      clearcoat: 0.65,
+      clearcoat: 0.55,
       clearcoatRoughness: 0.2,
     });
 
@@ -134,8 +138,12 @@ export function buildMedallionRig(
     const selectedNameplateTex = createMemberNameplateTexture(member, maxAnisotropy, true);
     const nameplateMaterial = new THREE.MeshStandardMaterial({
       map: normalNameplateTex,
-      roughness: 0.52,
-      metalness: 0.08,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: normalNameplateTex,
+      emissiveIntensity: 0.55,
+      toneMapped: false,
+      roughness: 0.45,
+      metalness: 0.05,
     });
 
     // Carved Oak Outer Frame
@@ -239,33 +247,41 @@ export function buildMedallionRig(
         inst.brassMaterial.emissive.setHex(0xe8a832);
         inst.brassMaterial.emissiveIntensity = 0.85;
         inst.portraitMaterial.color.setHex(0xffffff);
+        inst.portraitMaterial.emissiveIntensity = 0.52;
         inst.nameplateMaterial.map = inst.selectedNameplateTex;
-        inst.nameplateMaterial.emissive.setHex(0x4a310a);
-        inst.nameplateMaterial.emissiveIntensity = 0.35;
+        inst.nameplateMaterial.emissiveMap = inst.selectedNameplateTex;
+        inst.nameplateMaterial.emissive.setHex(0xffffff);
+        inst.nameplateMaterial.emissiveIntensity = 0.72;
       } else if (isLineage) {
-        inst.targetScale = isHovered ? 1.12 : 1.05;
+        inst.targetScale = isHovered ? 1.16 : 1.08;
         inst.brassMaterial.emissive.setHex(0xc98924);
-        inst.brassMaterial.emissiveIntensity = 0.42;
+        inst.brassMaterial.emissiveIntensity = 0.48;
         inst.portraitMaterial.color.setHex(0xffffff);
+        inst.portraitMaterial.emissiveIntensity = 0.42;
         inst.nameplateMaterial.map = inst.selectedNameplateTex;
-        inst.nameplateMaterial.emissive.setHex(0x281a06);
-        inst.nameplateMaterial.emissiveIntensity = 0.18;
+        inst.nameplateMaterial.emissiveMap = inst.selectedNameplateTex;
+        inst.nameplateMaterial.emissive.setHex(0xffffff);
+        inst.nameplateMaterial.emissiveIntensity = 0.62;
       } else if (hasSel) {
         inst.targetScale = isHovered ? 1.04 : 0.92;
         inst.brassMaterial.emissive.setHex(0x000000);
         inst.brassMaterial.emissiveIntensity = 0.0;
-        inst.portraitMaterial.color.setHex(0x9b958b);
+        inst.portraitMaterial.color.setHex(0xbab3a8);
+        inst.portraitMaterial.emissiveIntensity = 0.16;
         inst.nameplateMaterial.map = inst.normalNameplateTex;
-        inst.nameplateMaterial.emissive.setHex(0x000000);
-        inst.nameplateMaterial.emissiveIntensity = 0.0;
+        inst.nameplateMaterial.emissiveMap = inst.normalNameplateTex;
+        inst.nameplateMaterial.emissive.setHex(0xffffff);
+        inst.nameplateMaterial.emissiveIntensity = 0.22;
       } else {
-        inst.targetScale = isHovered ? 1.12 : 1.0;
+        inst.targetScale = isHovered ? 1.14 : 1.0;
         inst.brassMaterial.emissive.setHex(isHovered ? 0xb78932 : 0x000000);
-        inst.brassMaterial.emissiveIntensity = isHovered ? 0.35 : 0.0;
+        inst.brassMaterial.emissiveIntensity = isHovered ? 0.4 : 0.0;
         inst.portraitMaterial.color.setHex(0xffffff);
+        inst.portraitMaterial.emissiveIntensity = 0.36;
         inst.nameplateMaterial.map = inst.normalNameplateTex;
-        inst.nameplateMaterial.emissive.setHex(0x000000);
-        inst.nameplateMaterial.emissiveIntensity = 0.0;
+        inst.nameplateMaterial.emissiveMap = inst.normalNameplateTex;
+        inst.nameplateMaterial.emissive.setHex(0xffffff);
+        inst.nameplateMaterial.emissiveIntensity = 0.55;
       }
       inst.nameplateMaterial.needsUpdate = true;
     }

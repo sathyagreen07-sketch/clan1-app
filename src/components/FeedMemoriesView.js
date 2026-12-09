@@ -1,9 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
-function formatRelativeTime(value) {
-  if (!value) return 'Just now';
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return value;
+function formatRelativeTime(value, fallback) {
+  const raw = value && value !== 'Just now' ? value : (fallback || value);
+  if (!raw) return 'Just now';
+  const normalized = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
+    ? raw.replace(' ', 'T')
+    : raw;
+  const parsed = Date.parse(normalized);
+  if (Number.isNaN(parsed)) return raw;
   const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
   if (diffSec < 60) return 'Just now';
   const mins = Math.floor(diffSec / 60);
@@ -71,6 +75,11 @@ export const FeedMemoriesView = ({
   );
 
   const [viewMode, setViewMode] = useState('feed'); // 'feed' | 'reels' | 'grid'
+  const [, setTimeTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTimeTick((t) => t + 1), 30000);
+    return () => window.clearInterval(id);
+  }, []);
   const [activeStatusIdx, setActiveStatusIdx] = useState(null);
   const [showStatusComposer, setShowStatusComposer] = useState(false);
   const [showPostComposer, setShowPostComposer] = useState(false);
@@ -628,7 +637,7 @@ export const FeedMemoriesView = ({
                         <div className="text-[10px] text-[#6B7A6D] flex items-center gap-1 truncate">
                           <span>{circle?.name ?? 'Family'}</span>
                           <span>•</span>
-                          <span>{formatRelativeTime(post.createdAt)}</span>
+                          <span>{formatRelativeTime(post.createdAt, post.created_at)}</span>
                           {post.place && (
                             <>
                               <span>•</span>
