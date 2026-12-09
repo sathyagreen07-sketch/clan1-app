@@ -25,7 +25,7 @@ export const DirectMessagesPage = ({
       circles.filter(
         (c) =>
           c.isDirectMessage &&
-          (c.memberIds.includes(currentUserId) || c.memberIds.length === 0)
+          (c.memberIds || []).includes(currentUserId)
       ),
     [circles, currentUserId]
   );
@@ -85,7 +85,7 @@ export const DirectMessagesPage = ({
           </h1>
           <p className="text-[11px] text-[#5C6B5E] flex items-center gap-1 mt-0.5">
             <Lock className="w-3 h-3 text-[#1B4D2B]" />
-            <span>Private 1-on-1 • End-to-End Encrypted</span>
+            <span>Strictly Personal 1-on-1 • No Sharing • E2E Encrypted</span>
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[10px] font-bold">

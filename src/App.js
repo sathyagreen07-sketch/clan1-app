@@ -603,17 +603,27 @@ export function App() {
                 }
             }
 
+            const meInDb = nextPeople.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
+            const myId = meInDb?.id;
+            const rawCircles = data?.circles ?? [];
+            const visibleCircles = myId
+                ? rawCircles.filter((c) => !c.isDirectMessage || (c.memberIds || []).includes(myId))
+                : rawCircles.filter((c) => !c.isDirectMessage);
+            const allowedCircleIds = new Set(visibleCircles.map((c) => c.id));
+            const visibleMessages = (data?.messages ?? []).filter(
+                (m) => allowedCircleIds.has(m.circleId)
+            );
+
             setPeople(nextPeople);
             setEvents(data?.events ?? []);
-            setCircles(data?.circles ?? []);
-            setMessages(data?.messages ?? []);
+            setCircles(visibleCircles);
+            setMessages(visibleMessages);
             setPosts(data?.posts ?? []);
             setPrompts(data?.prompts ?? []);
             setConnections(data?.connections ?? []);
             if (data?.invitations)
                 setInvitations(data.invitations);
 
-            const meInDb = nextPeople.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
             if (meInDb?.id) {
                 currentUserIdRef.current = meInDb.id;
                 void requestNotificationPermission();
@@ -650,15 +660,23 @@ export function App() {
             .on('broadcast', { event: 'dm_msg' }, async ({ payload }) => {
                 if (!payload?.id || payload.senderId === currentUserIdRef.current)
                     return;
-                setMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [...prev, payload]));
                 let targetCircle = circlesRef.current.find((c) => c.id === payload.circleId);
                 if (!targetCircle) {
                     const fresh = await fetchProductionClanData();
                     if (fresh?.circles) {
-                        setCircles(fresh.circles);
-                        targetCircle = fresh.circles.find((c) => c.id === payload.circleId);
+                        const myId = currentUserIdRef.current;
+                        const filteredCircles = fresh.circles.filter(
+                            (c) => !c.isDirectMessage || (myId && (c.memberIds || []).includes(myId))
+                        );
+                        setCircles(filteredCircles);
+                        targetCircle = filteredCircles.find((c) => c.id === payload.circleId);
                     }
                 }
+                if (!targetCircle)
+                    return;
+                if (targetCircle.isDirectMessage && !(targetCircle.memberIds || []).includes(currentUserIdRef.current))
+                    return;
+                setMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [...prev, payload]));
                 const sender = peopleRef.current.find((p) => p.id === payload.senderId);
                 const senderName = sender?.name || 'Family Member';
                 const previewText = payload.mediaItems?.length && payload.text === 'Shared media'
@@ -696,6 +714,26 @@ export function App() {
                 }
                 const row = payload?.new;
                 if (row && row.id && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE')) {
+                    let targetCircle = circlesRef.current.find((c) => c.id === row.circleId);
+                    if (!targetCircle) {
+                        const fresh = await fetchProductionClanData();
+                        if (fresh?.circles) {
+                            const myId = currentUserIdRef.current;
+                            const filteredCircles = fresh.circles.filter(
+                                (c) => !c.isDirectMessage || (myId && (c.memberIds || []).includes(myId))
+                            );
+                            setCircles(filteredCircles);
+                            targetCircle = filteredCircles.find((c) => c.id === row.circleId);
+                        }
+                        if (fresh?.people) {
+                            setPeople(fresh.people);
+                        }
+                    }
+                    if (!targetCircle)
+                        return;
+                    if (targetCircle.isDirectMessage && !(targetCircle.memberIds || []).includes(currentUserIdRef.current))
+                        return;
+
                     const plainText = await decryptMessageText(row.text, row.circleId);
                     const hydrated = { ...row, text: plainText };
                     setMessages((prev) => {
@@ -705,17 +743,6 @@ export function App() {
                             : [...prev, hydrated];
                     });
                     if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current) {
-                        let targetCircle = circlesRef.current.find((c) => c.id === row.circleId);
-                        if (!targetCircle) {
-                            const fresh = await fetchProductionClanData();
-                            if (fresh?.circles) {
-                                setCircles(fresh.circles);
-                                targetCircle = fresh.circles.find((c) => c.id === row.circleId);
-                            }
-                            if (fresh?.people) {
-                                setPeople(fresh.people);
-                            }
-                        }
                         const sender = peopleRef.current.find((p) => p.id === row.senderId);
                         const senderName = sender?.name || 'Family Member';
                         const previewText = hydrated.mediaItems?.length && hydrated.text === 'Shared media'
