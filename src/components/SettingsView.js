@@ -389,60 +389,76 @@ export const SettingsView = ({
 
       {/* Delete Account */}
       {onDeleteAccount && (
-        <section className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-rose-900">Delete Account</div>
-              <div className="text-[10px] text-rose-700">
-                Permanently remove your profile, personal tree nodes, and connections.
+        <section className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-rose-900">Delete Account</div>
+            <div className="text-[10px] text-rose-700">
+              Permanently remove your profile, personal tree nodes, and connections.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 hover:bg-rose-100 transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Account</span>
+          </button>
+        </section>
+      )}
+
+      {/* Delete Account Confirmation Modal */}
+      {confirmDelete && onDeleteAccount && (
+        <div
+          className="fixed inset-0 z-[1000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !deleting && setConfirmDelete(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white border border-rose-200 p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-[#1B2A1E]">
+                  Confirm Account Deletion
+                </h3>
+                <p className="text-xs text-[#5C6B5E] leading-relaxed">
+                  Are you sure you want to permanently delete your Clan1 account? Your profile, personal tree nodes, posts, and connections will be removed and cannot be recovered.
+                </p>
               </div>
             </div>
-            {!confirmDelete && (
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 hover:bg-rose-100 transition"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+                className="px-4 py-2 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] text-[#1B2A1E] text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await onDeleteAccount();
+                  } finally {
+                    setDeleting(false);
+                    setConfirmDelete(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 hover:bg-rose-700 transition"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
+                <span>{deleting ? 'Deleting...' : 'Yes, Delete Account'}</span>
               </button>
-            )}
-          </div>
-          {confirmDelete && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-200">
-              <span className="text-[11px] font-semibold text-rose-900">
-                This cannot be undone. Confirm deletion?
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => setConfirmDelete(false)}
-                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-[#1B2A1E] text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={async () => {
-                    setDeleting(true);
-                    try {
-                      await onDeleteAccount();
-                    } finally {
-                      setDeleting(false);
-                      setConfirmDelete(false);
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{deleting ? 'Deleting...' : 'Confirm Delete'}</span>
-                </button>
-              </div>
             </div>
-          )}
-        </section>
+          </div>
+        </div>
       )}
     </div>
   );

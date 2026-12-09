@@ -16,7 +16,7 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteAccountFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { deleteAccountFromSupabase, deleteConnectionFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
 import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -1078,6 +1078,18 @@ export function App() {
         }));
     };
 
+    const handleDisconnectConnection = (otherUserId) => {
+        const target = connections.find((c) => c.status === 'accepted' &&
+            ((c.fromUserId === currentUser.id && c.toUserId === otherUserId) ||
+                (c.toUserId === currentUser.id && c.fromUserId === otherUserId)));
+        if (!target)
+            return;
+        setConnections((prev) => prev.filter((c) => c.id !== target.id));
+        if (appMode === 'production') {
+            void deleteConnectionFromSupabase(target.id);
+        }
+    };
+
     const handleSharePostToDm = (person, post) => {
         if (!person?.id || !post)
             return;
@@ -1796,9 +1808,9 @@ export function App() {
     const navItems = [
         { id: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
         { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4" /> },
+        { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
         { id: 'dms', label: 'DMs', icon: <Send className="w-4 h-4" /> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4" /> },
-        { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
     ];
 
     const sidebarItems = [
@@ -2171,7 +2183,7 @@ export function App() {
                         {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} onOpenCircleTree={(c) => { if (c && !c.isDirectMessage && c.memberIds.includes(currentUser.id)) { setViewingTreeOwner(null); setViewingCircleTree(c); setActiveTab('tree'); } }} />)}
                         {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
                         {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onDeletePost={handleDeletePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); setActiveTab('tree'); }} onNavigate={setActiveTab} />)}
+                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onDisconnectConnection={handleDisconnectConnection} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); setActiveTab('tree'); }} onNavigate={setActiveTab} />)}
                         {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onDeleteAccount={handleDeleteAccount} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
                         {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}
                     </div>

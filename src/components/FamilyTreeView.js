@@ -32,12 +32,23 @@ export const FamilyTreeView = ({
     const [showHelper, setShowHelper] = useState(false);
     const [showTreeSwitcher, setShowTreeSwitcher] = useState(false);
     const [isFullPage, setIsFullPage] = useState(false);
+    const [opened3D, setOpened3D] = useState(dimensionMode === '3d');
+    const [opened3D2, setOpened3D2] = useState(dimensionMode === '3d2');
 
     useEffect(() => {
         if ((readOnlyOwner || activeCircleTree) && dimensionMode === '2d') {
             setDimensionMode('3d');
         }
     }, [readOnlyOwner, activeCircleTree]);
+
+    useEffect(() => {
+        if (dimensionMode === '3d') setOpened3D(true);
+        if (dimensionMode === '3d2') setOpened3D2(true);
+        const id = window.setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+        }, 40);
+        return () => window.clearTimeout(id);
+    }, [dimensionMode]);
 
     useEffect(() => {
         const id = window.setTimeout(() => {
@@ -83,23 +94,31 @@ export const FamilyTreeView = ({
         : `relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden rounded-b-3xl ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`}>
         {/* Full-Cover Tree Canvas */}
         <div className="relative flex-1 min-h-0 w-full h-full flex flex-col">
-          {dimensionMode === '3d' && (<Suspense fallback={<div className="flex-1 bg-[#162018] flex flex-col items-center justify-center gap-2">
-                  <Loader2 className="w-6 h-6 text-[#C6E8CB] animate-spin"/>
-                  <span className="text-xs font-semibold text-white">
-                    Preparing 3D Living Tree...
-                  </span>
-                </div>}>
-              <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
-            </Suspense>)}
+          {opened3D && (
+            <div className={dimensionMode === '3d' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+              <Suspense fallback={<div className="flex-1 bg-[#162018] flex flex-col items-center justify-center gap-2">
+                    <Loader2 className="w-6 h-6 text-[#C6E8CB] animate-spin"/>
+                    <span className="text-xs font-semibold text-white">
+                      Preparing 3D Living Tree...
+                    </span>
+                  </div>}>
+                <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} isCircleTree={Boolean(activeCircleTree)} onSelectPerson={onSelectPerson}/>
+              </Suspense>
+            </div>
+          )}
 
-          {dimensionMode === '3d2' && (<Suspense fallback={<div className="flex-1 bg-[#1C251D] flex flex-col items-center justify-center gap-2">
-                  <Loader2 className="w-6 h-6 text-[#F4BA62] animate-spin"/>
-                  <span className="text-xs font-semibold text-white">
-                    Preparing 3D Tree 2...
-                  </span>
-                </div>}>
-              <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
-            </Suspense>)}
+          {opened3D2 && (
+            <div className={dimensionMode === '3d2' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+              <Suspense fallback={<div className="flex-1 bg-[#1C251D] flex flex-col items-center justify-center gap-2">
+                    <Loader2 className="w-6 h-6 text-[#F4BA62] animate-spin"/>
+                    <span className="text-xs font-semibold text-white">
+                      Preparing 3D Tree 2...
+                    </span>
+                  </div>}>
+                <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
+              </Suspense>
+            </div>
+          )}
 
           {dimensionMode === '2d' && (<LivingBotanicalTree2D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson} onOpenAddMember={onOpenAddMember} onLinkNodes={onLinkNodes}/>)}
 

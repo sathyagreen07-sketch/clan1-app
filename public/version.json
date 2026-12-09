@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "2.9",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.9.0/clan1-v2.9.apk",
-  "releaseNotes": "Clan1 v2.9: Clickable magic-lore leylines on 3D Tree 2, Connected Members 3D Tree switcher, Members-Only Circle Shared 3D Trees, and Delete Account in Settings.",
-  "updatedAt": "2026-12-09T21:00:00+05:30"
+  "versionCode": 16,
+  "versionName": "2.10",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.10.0/clan1-v2.10.apk",
+  "releaseNotes": "Clan1 v2.10: Fixed 3D Tree 2 zoom & glowing leylines, clear big-icon Circle 3D trees, instant zero-lag tree switching, Feed centered in bottom bar, Connected Members tab with Disconnect, and Delete Account confirmation modal.",
+  "updatedAt": "2026-12-09T21:30:00+05:30"
 }

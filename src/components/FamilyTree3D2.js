@@ -71,6 +71,7 @@ export const FamilyTree3D2 = ({
   const [cameraPreset, setCameraPreset] = useState('full-oak');
   const [hoveredMember, setHoveredMember] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
+  const lastSelectedIdRef = useRef(null);
 
   const familyData = useMemo(
     () => toQuercusFamilyData(people, currentUserId),
@@ -83,8 +84,11 @@ export const FamilyTree3D2 = ({
 
     const treeScene = new OakTreeScene(el, familyData, {
       onMemberSelected: (member) => {
+        const prevId = lastSelectedIdRef.current;
+        lastSelectedIdRef.current = member?.id ?? null;
         setSelectedMember(member || null);
-        if (member) {
+        // First tap highlights member & glowing leylines; second tap opens profile modal
+        if (member && prevId === member.id) {
           const matched = peopleRef.current.find((p) => p.id === member.id);
           if (matched && onSelectRef.current) {
             onSelectRef.current(matched);
@@ -180,14 +184,28 @@ export const FamilyTree3D2 = ({
 
       {/* Bottom Hover / Selection Pill */}
       {(hoveredMember || selectedMember) && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-[#F4BA62]/40 text-white text-xs flex items-center gap-2 shadow-lg pointer-events-none">
-          <User className="w-3.5 h-3.5 text-[#F4BA62]" />
-          <span className="font-semibold">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#F4BA62]/45 text-white text-xs flex items-center gap-2.5 shadow-lg">
+          <User className="w-3.5 h-3.5 text-[#F4BA62] shrink-0" />
+          <span className="font-semibold whitespace-nowrap">
             {(hoveredMember || selectedMember).name}
           </span>
-          <span className="text-[10px] text-[#E6D5B8]">
+          <span className="text-[10px] text-[#E6D5B8] whitespace-nowrap">
             • {(hoveredMember || selectedMember).role}
           </span>
+          {selectedMember && (
+            <button
+              type="button"
+              onClick={() => {
+                const matched = peopleRef.current.find((p) => p.id === selectedMember.id);
+                if (matched && onSelectRef.current) {
+                  onSelectRef.current(matched);
+                }
+              }}
+              className="px-2.5 py-0.5 rounded-full bg-[#F4BA62] text-[#1A140D] text-[10px] font-bold cursor-pointer hover:bg-[#FDE68A] transition whitespace-nowrap"
+            >
+              Profile →
+            </button>
+          )}
         </div>
       )}
     </div>

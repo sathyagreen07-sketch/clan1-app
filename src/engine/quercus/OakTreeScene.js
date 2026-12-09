@@ -422,21 +422,19 @@ export class OakTreeScene {
       const inst = this.medallionRig.byMemberId.get(memberId);
       if (inst) {
         const pos = inst.socket.hangPosition;
-        // Frame medallion from a flattering outward radial vantage point
-        this._tmpVecA.set(pos.x, 0, pos.z);
-        if (this._tmpVecA.lengthSq() < 0.05) {
-          this._tmpVecA.set(0.3, 0, 1).normalize();
+        // Gently pan focus toward the selected member while keeping the full tree & connection lines in view (no aggressive zoom-in)
+        const height = this.layout?.treeHeight ?? 9.5;
+        this.desiredTarget.set(pos.x * 0.22, Math.max(2.4, Math.min(height * 0.65, pos.y * 0.78)), pos.z * 0.22);
+        const curDist = this.camera.position.distanceTo(this.controls.target);
+        if (curDist < 10.5) {
+          this._tmpVecA.copy(this.camera.position).sub(this.controls.target).normalize();
+          this.desiredCamPos.copy(this.desiredTarget).addScaledVector(this._tmpVecA, 12.2);
+          this.desiredCamPos.y = Math.max(3.0, this.desiredCamPos.y);
+          this.cameraFlyActive = true;
         } else {
-          this._tmpVecA.normalize();
+          this.desiredCamPos.copy(this.camera.position);
+          this.cameraFlyActive = true;
         }
-        this.desiredTarget.copy(pos).add(new THREE.Vector3(0, -0.1, 0));
-        this.desiredCamPos
-          .copy(pos)
-          .addScaledVector(this._tmpVecA, 3.6)
-          .add(new THREE.Vector3(0, 0.55, 0));
-        // Clamp camera above ground
-        this.desiredCamPos.y = Math.max(1.1, this.desiredCamPos.y);
-        this.cameraFlyActive = true;
       }
     }
 
@@ -528,36 +526,45 @@ export class OakTreeScene {
       mid.y += kind === 'spouse' ? 0.34 : Math.max(0.28, dist * 0.14);
 
       const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.028 : 0.036, 8, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.036 : 0.045, 8, false);
       const tubeMat = new THREE.MeshBasicMaterial({
         color: kind === 'spouse' ? 0xFB7185 : 0xFBBF24,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
+        depthTest: false,
         depthWrite: false,
       });
 
-      const haloGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.072 : 0.09, 8, false);
+      const haloGeo = new THREE.TubeGeometry(curve, 24, kind === 'spouse' ? 0.085 : 0.105, 8, false);
       const haloMat = new THREE.MeshBasicMaterial({
         color: kind === 'spouse' ? 0xFDA4AF : 0xFDE68A,
         transparent: true,
-        opacity: 0.25,
+        opacity: 0.28,
         blending: THREE.AdditiveBlending,
+        depthTest: false,
         depthWrite: false,
       });
 
-      const sparkGeo = new THREE.SphereGeometry(0.085, 10, 10);
+      const sparkGeo = new THREE.SphereGeometry(0.1, 10, 10);
       const sparkMat = new THREE.MeshBasicMaterial({
         color: kind === 'spouse' ? 0xFFE4E6 : 0xFEF08A,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.98,
         blending: THREE.AdditiveBlending,
+        depthTest: false,
         depthWrite: false,
       });
       const spark = new THREE.Mesh(sparkGeo, sparkMat);
+      spark.renderOrder = 26;
+
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      tubeMesh.renderOrder = 25;
+      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+      haloMesh.renderOrder = 24;
 
       const linkGroup = new THREE.Group();
-      linkGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
-      linkGroup.add(new THREE.Mesh(haloGeo, haloMat));
+      linkGroup.add(tubeMesh);
+      linkGroup.add(haloMesh);
       linkGroup.add(spark);
       linkGroup.visible = false;
       group.add(linkGroup);

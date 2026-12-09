@@ -340,7 +340,7 @@ function createHangingSignMedallion(person, isCurrentUser, tier) {
 const cachedTreeScenes = new Map();
 let cachedFlowerScene = null;
 
-export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPath = '/models/clan1-tree.glb', onSelectPerson, }) => {
+export const FamilyTree3D = ({ people, currentUserId, fullPage = false, isCircleTree = false, modelPath = '/models/clan1-tree.glb', onSelectPerson, }) => {
     const mountRef = useRef(null);
     const [autoRotate, setAutoRotate] = useState(true);
     const autoRotateRef = useRef(true);
@@ -447,24 +447,37 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
         const treeMeshes = treeMeshesRef.current;
         const treeHeight = treeHeightRef.current;
 
-        // Group ALL people cleanly by generation so newly added members always render!
+        // Group ALL people cleanly by generation (or evenly around outer canopy for Circle Shared Trees!)
         const targetNodes = [];
 
-        // 1. Roots (Gen 0 & Gen 1)
-        const rootPeople = people.filter((p) => p.generation <= 1);
-        rootPeople.forEach((person, idx) => {
-            const angle = (idx / Math.max(1, rootPeople.length)) * Math.PI * 2;
-            targetNodes.push({
-                person,
-                tier: person.generation === 0 ? 'elder' : 'root',
-                angle,
-                yRatio: person.generation === 0 ? 0.08 : 0.15,
-                fallbackRadius: 1.25,
+        if (isCircleTree) {
+            people.forEach((person, idx) => {
+                const angle = (idx / Math.max(1, people.length)) * Math.PI * 2;
+                targetNodes.push({
+                    person,
+                    tier: 'circle',
+                    angle,
+                    yRatio: 0.46 + (idx % 2) * 0.14,
+                    fallbackRadius: 2.55,
+                });
             });
-        });
+        } else {
+            // 1. Roots (Gen 0 & Gen 1)
+            const rootPeople = people.filter((p) => p.generation <= 1);
+            rootPeople.forEach((person, idx) => {
+                const angle = (idx / Math.max(1, rootPeople.length)) * Math.PI * 2;
+                targetNodes.push({
+                    person,
+                    tier: person.generation === 0 ? 'elder' : 'root',
+                    angle,
+                    yRatio: person.generation === 0 ? 0.08 : 0.15,
+                    fallbackRadius: 1.25,
+                });
+            });
+        }
 
         // 2. Trunk (Gen 2, sorted by birthOrder)
-        const trunkPeople = people
+        const trunkPeople = isCircleTree ? [] : people
             .filter((p) => p.generation === 2)
             .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || a.birthYear - b.birthYear);
         const trunkPhase = Math.PI / Math.max(2, trunkPeople.length);
@@ -483,7 +496,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
         });
 
         // 3. Flowers (Gen 3+, grouped near their parent's sector if available)
-        const flowerPeople = people.filter((p) => p.generation >= 3);
+        const flowerPeople = isCircleTree ? [] : people.filter((p) => p.generation >= 3);
         flowerPeople.forEach((person, idx) => {
             const parentAngle = person.parentIds
                 .map((pid) => trunkAngleById.get(pid))
@@ -781,6 +794,13 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
                     }
                 }
             }
+            else if (tier === 'circle') {
+                const circleRadius = 2.55 + (idx % 2) * 0.35;
+                const circleY = treeHeight * (0.45 + (idx % 2) * 0.14);
+                tipPos = new THREE.Vector3(dirX * circleRadius, circleY, dirZ * circleRadius);
+                const hubOrigin = new THREE.Vector3(dirX * 0.45, treeHeight * 0.42, dirZ * 0.45);
+                addOrganicStem(hubOrigin, tipPos, 0.032, sway);
+            }
             else if (tier === 'trunk') {
                 // Raycast onto upper .glb bough and drop a half-branched Banyan aerial root
                 const sampleY = treeHeight * 0.58;
@@ -850,6 +870,11 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const sprite = isOakTree2
                 ? createHangingSignMedallion(person, person.id === currentUserId, tier)
                 : createCompactMedallionSprite(person, person.id === currentUserId, tier);
+            if (isCircleTree) {
+                sprite.scale.set(1.24, 1.54, 1);
+                sprite.material.depthTest = false;
+                sprite.renderOrder = 10;
+            }
             // Attach icon directly at tipPos so there is zero floating gap from branches/roots
             const baseSpriteY = tipPos.y;
             sprite.position.set(tipPos.x, baseSpriteY, tipPos.z);
@@ -944,8 +969,17 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             });
         });
 
+        if (isCircleTree && targetNodes.length > 1) {
+            const hubNode = targetNodes.find((n) => n.person.id === currentUserId) || targetNodes[0];
+            targetNodes.forEach(({ person }) => {
+                if (person.id !== hubNode.person.id) {
+                    addHierarchyLeyline(hubNode.person.id, person.id, '#34D399');
+                }
+            });
+        }
+
         applySelectionAndFilter(selectedPersonIdRef.current, tierFilterRef.current);
-    }, [people, currentUserId, applySelectionAndFilter]);
+    }, [people, currentUserId, isCircleTree, applySelectionAndFilter]);
 
     useEffect(() => {
         autoRotateRef.current = autoRotate;
