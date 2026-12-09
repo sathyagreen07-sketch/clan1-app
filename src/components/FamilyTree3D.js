@@ -115,6 +115,7 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
     }
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.needsUpdate = true;
 
     // Draw custom profile picture into medallion when available
@@ -156,13 +157,15 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
 
     const material = new THREE.SpriteMaterial({
         map: texture,
+        color: '#FFFFFF',
         transparent: true,
-        alphaTest: 0.15,
+        alphaTest: 0.12,
+        toneMapped: false,
         depthTest: true,
         depthWrite: false,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.68, 0.68, 1);
+    sprite.scale.set(0.76, 0.76, 1);
     return sprite;
 }
 
@@ -234,12 +237,20 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, onSelect
                 tier === filter;
 
             const isRelevant = selId ? connectedIds.has(person.id) : matchesTier;
-            sprite.material.opacity = isRelevant ? 1.0 : 0.24;
-            anchor.material.opacity = isRelevant ? 1.0 : 0.25;
+            const isSelected = person.id === selId;
+            const isConnectedHighlight = Boolean(selId && connectedIds.has(person.id) && !isSelected);
+            sprite.material.opacity = isRelevant ? 1.0 : 0.48;
+            sprite.material.color.set(isRelevant ? '#FFFFFF' : '#CBD5E1');
+            sprite.material.depthTest = !(isSelected || isConnectedHighlight);
+            sprite.renderOrder = isSelected ? 25 : isConnectedHighlight ? 15 : 2;
+            anchor.material.opacity = isRelevant ? 1.0 : 0.45;
             anchor.material.transparent = !isRelevant;
-            sprite.scale.setScalar(person.id === selId ? 0.9 : 0.68);
+            sprite.scale.setScalar(isSelected ? 1.05 : isConnectedHighlight ? 0.84 : 0.76);
             halo.visible =
-                person.id === selId || (matchesTier && filter !== 'all');
+                isSelected || (matchesTier && filter !== 'all');
+            halo.material.color.set(isSelected ? '#FBBF24' : '#F4A261');
+            halo.material.depthTest = !isSelected;
+            halo.renderOrder = isSelected ? 20 : 1;
         });
     }, []);
 
