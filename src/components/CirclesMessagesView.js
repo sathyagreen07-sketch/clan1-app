@@ -55,9 +55,7 @@ export const CirclesMessagesView = ({
   const [openCircleId, setOpenCircleId] = useState(selectedCircleId || null);
 
   React.useEffect(() => {
-    if (selectedCircleId) {
-      setOpenCircleId(selectedCircleId);
-    }
+    setOpenCircleId(selectedCircleId || null);
   }, [selectedCircleId]);
 
   const [chatDraft, setChatDraft] = useState('');
@@ -500,6 +498,13 @@ export const CirclesMessagesView = ({
                                   src={m.url}
                                   controls
                                   className="rounded-xl max-h-40 w-full bg-black"
+                                />
+                              ) : m.type === 'audio' ? (
+                                <audio
+                                  key={m.id}
+                                  src={m.url}
+                                  controls
+                                  className="h-8 w-44 max-w-full"
                                 />
                               ) : (
                                 <img

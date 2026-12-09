@@ -1449,8 +1449,8 @@ export function App() {
         </>)}
       </div>
 
-      {/* Full-Screen WhatsApp-Style DM Screen */}
-      {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => setActiveDmPartnerId(null)} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage}/>)}
+      {/* Full-Screen Apple-Style DM Screen */}
+      {activeDmCircle && activeDmPartner && (<DirectMessageScreen circle={activeDmCircle} partner={activeDmPartner} currentUserId={currentUser.id} messages={messages} onClose={() => { setActiveDmPartnerId(null); setSelectedDmCircleId(null); }} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage}/>)}
 
       {/* Modals */}
       <PersonProfileModal person={selectedPerson} people={treePeople} events={events} currentUserId={currentUser.id} onClose={() => setSelectedPerson(null)} onToggleMute={handleToggleMute} onSelectPerson={(p) => setSelectedPerson(p)} onUpdatePerson={handleUpdatePerson} onRemovePerson={handleRemovePerson}/>
