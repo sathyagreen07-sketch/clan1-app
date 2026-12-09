@@ -55,7 +55,119 @@ export const FamilyTreeView = ({ people, currentUserId, readOnlyOwner = null, on
       </button>);
     };
 
-    const treePageContent = (<div className={isFullPage
+    const treePageContent = subTab === 'tree' ? (
+      <div className={isFullPage
+        ? 'fixed inset-0 z-[999] bg-[#162018] flex flex-col overflow-hidden'
+        : 'relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden bg-[#162018] rounded-b-3xl'}>
+        {/* Full-Cover Tree Canvas */}
+        <div className="relative flex-1 min-h-0 w-full h-full flex flex-col">
+          {dimensionMode === '3d' && (<Suspense fallback={<div className="flex-1 bg-[#162018] flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="w-6 h-6 text-[#C6E8CB] animate-spin"/>
+                  <span className="text-xs font-semibold text-white">
+                    Preparing 3D Living Tree...
+                  </span>
+                </div>}>
+              <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
+            </Suspense>)}
+
+          {dimensionMode === '3d2' && (<Suspense fallback={<div className="flex-1 bg-[#1C251D] flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="w-6 h-6 text-[#F4BA62] animate-spin"/>
+                  <span className="text-xs font-semibold text-white">
+                    Preparing 3D Tree 2...
+                  </span>
+                </div>}>
+              <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson}/>
+            </Suspense>)}
+
+          {dimensionMode === '2d' && (<LivingBotanicalTree2D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson} onOpenAddMember={onOpenAddMember} onLinkNodes={onLinkNodes}/>)}
+
+          {/* Floating Glass Controls Inside the Full-Cover Tree */}
+          <div className="pointer-events-none absolute inset-x-2.5 top-[max(0.65rem,env(safe-area-inset-top))] z-30 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="pointer-events-auto inline-flex items-center gap-0.5 bg-black/55 backdrop-blur-md p-1 rounded-2xl border border-white/15 shadow-lg">
+                <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '2d'
+                    ? 'bg-white text-[#1B4D2B] shadow-xs'
+                    : 'text-white/85 hover:text-white'}`}>
+                  <Layers className="w-3 h-3"/>
+                  <span>2D</span>
+                </button>
+                <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '3d'
+                    ? 'bg-white text-[#1B4D2B] shadow-xs'
+                    : 'text-white/85 hover:text-white'}`}>
+                  <Box className="w-3 h-3"/>
+                  <span>3D</span>
+                </button>
+                <button onClick={() => setDimensionMode('3d2')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '3d2'
+                    ? 'bg-[#F4BA62] text-[#1A140D] shadow-xs'
+                    : 'text-white/85 hover:text-white'}`}>
+                  <Box className="w-3 h-3"/>
+                  <span>3D 2</span>
+                </button>
+              </div>
+
+              <div className="pointer-events-auto flex items-center gap-1">
+                <button onClick={() => setSubTab('ancestors')} className="px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-white/90 hover:bg-black/75 cursor-pointer">
+                  Roots
+                </button>
+                <button onClick={() => setSubTab('descendants')} className="px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-white/90 hover:bg-black/75 cursor-pointer">
+                  Fruits
+                </button>
+                <button onClick={() => setIsFullPage((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title={isFullPage ? 'Exit full screen' : 'Full screen'}>
+                  {isFullPage ? <Minimize2 className="w-3.5 h-3.5"/> : <Maximize2 className="w-3.5 h-3.5"/>}
+                </button>
+                <button onClick={() => setShowHelper((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title="Tree Guide">
+                  <HelpCircle className="w-3.5 h-3.5"/>
+                </button>
+                {!readOnlyOwner && (
+                  <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-md hover:bg-[#143B20] cursor-pointer">
+                    <UserPlus className="w-3 h-3"/>
+                    <span>Add</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {readOnlyOwner && (
+              <div className="pointer-events-auto rounded-2xl bg-black/65 backdrop-blur-md border border-white/15 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-white">
+                <span className="font-semibold truncate">
+                  Viewing {readOnlyOwner.name}&apos;s 3D Tree (Read-Only)
+                </span>
+                {onExitReadOnly && (
+                  <button type="button" onClick={onExitReadOnly} className="px-2.5 py-0.5 rounded-full bg-white text-[#1B4D2B] text-[10px] font-bold cursor-pointer shrink-0">
+                    My Tree
+                  </button>
+                )}
+              </div>
+            )}
+
+            {showHelper && (
+              <div className="pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-md border border-[#CFE0D0] p-3 text-xs space-y-1.5 shadow-xl">
+                <div className="font-bold text-[#1B4D2B] flex items-center justify-between">
+                  <span>How the Clan1 Living Tree Works</span>
+                  <button onClick={() => setShowHelper(false)} className="text-[11px] text-[#5C6B5E] hover:underline cursor-pointer">
+                    Hide
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px] text-[#2E3D31]">
+                  <li className="flex items-center gap-1.5">
+                    <RootsIcon className="w-3.5 h-3.5 shrink-0"/>
+                    <span><strong>Roots:</strong> Parents &amp; Grandparents</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <TrunkTreeIcon className="w-3.5 h-3.5 shrink-0"/>
+                    <span><strong>Branches:</strong> Children &amp; Sub-branches by generation</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <FruitSproutIcon className="w-3.5 h-3.5 shrink-0"/>
+                    <span><strong>Leaf Tips:</strong> Grandchildren &amp; newest generation</span>
+                  </li>
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    ) : (<div className={isFullPage
             ? 'fixed inset-0 z-[999] bg-[#F6F3EB] flex flex-col px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] gap-2.5 overflow-hidden'
             : 'space-y-3 pb-6 animate-fade-up'}>
       {/* Apple-Inspired Single-Line Header */}

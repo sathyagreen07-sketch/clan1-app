@@ -1447,7 +1447,7 @@ export function App() {
                         id: `enr-${Date.now()}`,
                         authorId: currentUser.id,
                         text,
-                        createdAt: 'Just now',
+                        createdAt: new Date().toISOString(),
                     },
                 ],
             };
@@ -1631,7 +1631,7 @@ export function App() {
             authorId: currentUser.id,
             circleId,
             text,
-            createdAt: 'Just now',
+            createdAt: new Date().toISOString(),
             place,
             taggedPeopleIds: [],
             likes: [],
@@ -1711,7 +1711,7 @@ export function App() {
                         id: `fc-${Date.now()}`,
                         authorId: currentUser.id,
                         text,
-                        createdAt: 'Just now',
+                        createdAt: new Date().toISOString(),
                     },
                 ],
             };

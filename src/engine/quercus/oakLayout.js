@@ -421,12 +421,23 @@ export function buildOakLayout(graph) {
       const sideSign = memberCount === 1 ? 0 : mIdx === 0 ? -1 : 1;
       const spreadDist = memberCount === 1 ? 0.42 : 0.72;
 
-      const socketOrigin = pos.clone();
-      const twigTip = pos
-        .clone()
-        .addScaledVector(localTangent, sideSign * spreadDist)
-        .addScaledVector(localOut, union.generation === 0 ? 0.65 : 0.48);
-      twigTip.y += union.generation === 0 ? 0.25 : 0.18;
+      const socketOrigin = union.generation === 0
+        ? new THREE.Vector3(0, 0.55, 0)
+        : pos.clone();
+      const rootAngle = (mIdx / Math.max(1, memberCount)) * Math.PI * 2 + 0.4;
+      const twigTip = union.generation === 0
+        ? new THREE.Vector3(
+            Math.cos(rootAngle) * (1.45 + mIdx * 0.2),
+            1.15,
+            Math.sin(rootAngle) * (1.45 + mIdx * 0.2)
+          )
+        : pos
+            .clone()
+            .addScaledVector(localTangent, sideSign * spreadDist)
+            .addScaledVector(localOut, isLeafUnion ? 1.15 : 0.52);
+      if (union.generation > 0) {
+        twigTip.y += isLeafUnion ? 0.42 : 0.18;
+      }
 
       const twigPts = buildCrookedOakSpline(
         socketOrigin,

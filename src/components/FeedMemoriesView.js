@@ -1,4 +1,19 @@
 import React, { useRef, useState } from 'react';
+
+function formatRelativeTime(value) {
+  if (!value) return 'Just now';
+  const parsed = Date.parse(value);
+  if (Number.isNaN(parsed)) return value;
+  const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(parsed).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 import {
   Bookmark,
   BookOpen,
@@ -472,7 +487,7 @@ export const FeedMemoriesView = ({
                                     <span className="text-[#4A584C]">{c.text}</span>
                                   </div>
                                   <span className="text-[9px] text-[#8B988D] shrink-0">
-                                    {c.createdAt}
+                                    {formatRelativeTime(c.createdAt)}
                                   </span>
                                 </div>
                               );
@@ -613,7 +628,7 @@ export const FeedMemoriesView = ({
                         <div className="text-[10px] text-[#6B7A6D] flex items-center gap-1 truncate">
                           <span>{circle?.name ?? 'Family'}</span>
                           <span>•</span>
-                          <span>{post.createdAt}</span>
+                          <span>{formatRelativeTime(post.createdAt)}</span>
                           {post.place && (
                             <>
                               <span>•</span>

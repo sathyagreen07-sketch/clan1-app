@@ -5,9 +5,9 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 11;
-export const APP_VERSION_NAME = '2.5';
-export const APP_BUILD_STAMP = '2026-12-09T17:40:00+05:30';
+export const APP_VERSION_CODE = 12;
+export const APP_VERSION_NAME = '2.6';
+export const APP_BUILD_STAMP = '2026-12-09T20:10:00+05:30';
 
 const MANIFEST_ENDPOINTS = [
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-releases/main/version.json',
@@ -17,7 +17,7 @@ const MANIFEST_ENDPOINTS = [
   ...(Capacitor.isNativePlatform() ? [] : ['/version.json']),
 ];
 const DEFAULT_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.5.0/clan1-v2.5.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.6.0/clan1-v2.6.apk';
 
 async function fetchJsonSmart(url) {
   try {

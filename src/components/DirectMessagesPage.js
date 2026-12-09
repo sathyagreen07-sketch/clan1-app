@@ -30,6 +30,16 @@ export const DirectMessagesPage = ({
     [circles, currentUserId]
   );
 
+  const recentPartnerIds = useMemo(
+    () =>
+      new Set(
+        dmCircles
+          .flatMap((c) => c.memberIds || [])
+          .filter((id) => id !== currentUserId)
+      ),
+    [dmCircles, currentUserId]
+  );
+
   const verifiedContacts = useMemo(() => {
     const connectedIds = new Set(
       (connections || [])
@@ -41,6 +51,7 @@ export const DirectMessagesPage = ({
         (p) =>
           p.id !== currentUserId &&
           !p.isPlaceholder &&
+          !recentPartnerIds.has(p.id) &&
           (p.isVerified || connectedIds.has(p.id))
       )
       .filter((p) => {

@@ -173,7 +173,7 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
         depthWrite: false,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.48, 0.48, 1);
+    sprite.scale.set(0.66, 0.66, 1);
     return sprite;
 }
 
@@ -400,7 +400,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             }
         });
 
-        nodeVisualsRef.current.forEach(({ person, tier, sprite, halo, anchor, baseScaleX = 0.48, baseScaleY = 0.48 }) => {
+        nodeVisualsRef.current.forEach((item) => {
+            const { person, tier, sprite, halo, anchor, baseScaleX = 0.66, baseScaleY = 0.66 } = item;
             const matchesTier = filter === 'all' ||
                 (filter === 'root' && (tier === 'root' || tier === 'elder')) ||
                 tier === filter;
@@ -414,8 +415,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             sprite.renderOrder = isSelected ? 25 : isConnectedHighlight ? 15 : 2;
             anchor.material.opacity = isRelevant ? 1.0 : 0.45;
             anchor.material.transparent = !isRelevant;
-            const mult = isSelected ? 1.32 : isConnectedHighlight ? 1.1 : 1.0;
-            sprite.scale.set(baseScaleX * mult, baseScaleY * mult, 1);
+            const mult = isSelected ? 1.65 : isConnectedHighlight ? 1.2 : 1.0;
+            item.targetScaleX = baseScaleX * mult;
+            item.targetScaleY = baseScaleY * mult;
             halo.visible =
                 isSelected || (matchesTier && filter !== 'all');
             halo.material.color.set(isSelected ? '#FBBF24' : '#F4A261');
@@ -1341,8 +1343,13 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, modelPat
             const t = clock.getElapsedTime();
 
             // Living motion: gentle float on medallions + halo pulse
-            nodeVisualsRef.current.forEach(({ halo, sprite, baseSpriteY, phase }) => {
+            nodeVisualsRef.current.forEach((item) => {
+                const { halo, sprite, baseSpriteY, phase } = item;
                 sprite.position.y = baseSpriteY + Math.sin(t * 1.4 + phase) * 0.035;
+                if (item.targetScaleX && item.targetScaleY) {
+                    sprite.scale.x += (item.targetScaleX - sprite.scale.x) * 0.16;
+                    sprite.scale.y += (item.targetScaleY - sprite.scale.y) * 0.16;
+                }
                 if (halo.visible) {
                     const s = 1 + Math.sin(t * 4) * 0.12;
                     halo.scale.set(s, s, 1);

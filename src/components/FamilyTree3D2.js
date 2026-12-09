@@ -127,8 +127,8 @@ export const FamilyTree3D2 = ({
     >
       <div ref={mountRef} className="w-full h-full touch-none" />
 
-      {/* Top-Left Camera Preset Controls */}
-      <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
+      {/* Top-Left Camera Preset Controls (positioned cleanly below floating tree bar) */}
+      <div className="absolute top-14 left-3 z-10 flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-bold text-[#E6EFE6] border border-white/15">
           <Compass className="w-3 h-3 text-[#F4BA62]" />
           Oak 3D
@@ -154,7 +154,7 @@ export const FamilyTree3D2 = ({
       </div>
 
       {/* Top-Right Atmosphere Switcher */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-full border border-white/15">
+      <div className="absolute top-14 right-3 z-10 flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-full border border-white/15">
         <Sun className="w-3 h-3 text-[#F4BA62] ml-1.5" />
         {[
           ['golden-hour', 'Golden'],

@@ -46,17 +46,17 @@ export function buildMedallionRig(
   const hitProxies = [];
   const byMemberId = new Map();
 
-  // Shared geometries across all medallions (compact & well-proportioned to the oak)
-  const woodRingGeo = new THREE.TorusGeometry(0.24, 0.03, 14, 36);
-  const brassRimGeo = new THREE.TorusGeometry(0.21, 0.012, 12, 36);
-  const portraitGeo = new THREE.CircleGeometry(0.205, 32);
-  const backDiscGeo = new THREE.CircleGeometry(0.235, 28);
-  const bailRingGeo = new THREE.TorusGeometry(0.03, 0.008, 10, 20);
-  const pegGeo = new THREE.CylinderGeometry(0.022, 0.028, 0.055, 10);
-  const plaqueBackGeo = new THREE.BoxGeometry(0.56, 0.16, 0.024);
-  const plaqueFrontGeo = new THREE.PlaneGeometry(0.53, 0.14);
-  const hitSphereGeo = new THREE.SphereGeometry(0.34, 12, 10);
-  const memoryOrbGeo = new THREE.OctahedronGeometry(0.03, 1);
+  // Shared geometries across all medallions (clear, readable, and balanced to the oak)
+  const woodRingGeo = new THREE.TorusGeometry(0.32, 0.04, 14, 36);
+  const brassRimGeo = new THREE.TorusGeometry(0.28, 0.015, 12, 36);
+  const portraitGeo = new THREE.CircleGeometry(0.275, 32);
+  const backDiscGeo = new THREE.CircleGeometry(0.315, 28);
+  const bailRingGeo = new THREE.TorusGeometry(0.038, 0.01, 10, 20);
+  const pegGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.065, 10);
+  const plaqueBackGeo = new THREE.BoxGeometry(0.72, 0.21, 0.028);
+  const plaqueFrontGeo = new THREE.PlaneGeometry(0.68, 0.19);
+  const hitSphereGeo = new THREE.SphereGeometry(0.45, 12, 10);
+  const memoryOrbGeo = new THREE.OctahedronGeometry(0.036, 1);
 
   const sharedHitMat = new THREE.MeshBasicMaterial({ visible: false });
   const sharedOakBackMat = new THREE.MeshStandardMaterial({
@@ -150,7 +150,7 @@ export function buildMedallionRig(
 
     // Top Brass Bail Ring
     const bail = new THREE.Mesh(bailRingGeo, brassMaterial);
-    bail.position.set(0, 0.265, 0);
+    bail.position.set(0, 0.355, 0);
     billboardPivot.add(bail);
 
     // Portrait Disc
@@ -166,7 +166,7 @@ export function buildMedallionRig(
 
     // Hanging Nameplate Plaque below medallion
     const plaqueGroup = new THREE.Group();
-    plaqueGroup.position.set(0, -0.35, 0.02);
+    plaqueGroup.position.set(0, -0.46, 0.02);
 
     const plaqueBack = new THREE.Mesh(plaqueBackGeo, oakFrameMaterial);
     plaqueBack.castShadow = true;
@@ -235,7 +235,7 @@ export function buildMedallionRig(
       const isHovered = id === hoveredMemberId;
 
       if (isSelected) {
-        inst.targetScale = 1.18;
+        inst.targetScale = 1.42;
         inst.brassMaterial.emissive.setHex(0xe8a832);
         inst.brassMaterial.emissiveIntensity = 0.85;
         inst.portraitMaterial.color.setHex(0xffffff);
