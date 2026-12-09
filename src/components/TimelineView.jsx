@@ -14,22 +14,22 @@ import {
   Baby,
   Users,
 } from 'lucide-react';
-import type { EventCategory, Person, TimelineEvent } from '../types/clan';
+
 import { Avatar } from './Avatar';
 
-interface TimelineViewProps {
-  events: TimelineEvent[];
-  people: Person[];
-  currentUserId: string;
-  onOpenAddEvent: () => void;
-  onAddEnrichment: (eventId: string, text: string) => void;
-  onSelectPerson: (person: Person) => void;
-}
 
-const CATEGORY_META: Record<
-  EventCategory,
-  { badge: string; dot: string; icon: React.ReactNode }
-> = {
+
+
+
+
+
+
+
+
+const CATEGORY_META
+
+
+ = {
   birth: {
     badge: 'bg-emerald-100 text-emerald-800',
     dot: 'bg-emerald-600',
@@ -77,25 +77,25 @@ const CATEGORY_META: Record<
   },
 };
 
-export const TimelineView: React.FC<TimelineViewProps> = ({
+export const TimelineView = ({
   events,
   people,
   onOpenAddEvent,
   onAddEnrichment,
   onSelectPerson,
 }) => {
-  const [filterPersonId, setFilterPersonId] = useState<string>('all');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [enrichDrafts, setEnrichDrafts] = useState<Record<string, string>>({});
-  const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
+  const [filterPersonId, setFilterPersonId] = useState('all');
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [expandedId, setExpandedId] = useState(null);
+  const [enrichDrafts, setEnrichDrafts] = useState({});
+  const [playingAudioId, setPlayingAudioId] = useState(null);
 
   const sortedEvents = [...events]
     .filter((ev) => filterPersonId === 'all' || ev.peopleIds.includes(filterPersonId))
     .filter((ev) => filterCategory === 'all' || ev.category === filterCategory)
     .sort((a, b) => b.year - a.year || b.date.localeCompare(a.date));
 
-  const getPerson = (id: string) => people.find((p) => p.id === id);
+  const getPerson = (id) => people.find((p) => p.id === id);
 
   return (
     <div className="space-y-4 pb-6">
@@ -142,7 +142,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
               ['reunion', 'Reunions'],
               ['migration', 'Migration'],
               ['milestone', 'Milestones'],
-            ] as const
+            ] 
           ).map(([key, label]) => (
             <button
               key={key}

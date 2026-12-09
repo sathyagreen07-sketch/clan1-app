@@ -1,15 +1,15 @@
-import type {
-  Person,
-  TimelineEvent,
-  Circle,
-  ChatMessage,
-  FeedPost,
-  FamilyPrompt,
-} from '../types/clan';
+
+
+
+
+
+
+
+
 
 export const CURRENT_USER_ID = 'p-arun';
 
-export const INITIAL_PEOPLE: Person[] = ([
+export const INITIAL_PEOPLE = ([
   // Generation 0 — Ancestors / Elder Roots
   {
     id: 'p-rajendran',
@@ -446,9 +446,9 @@ export const INITIAL_PEOPLE: Person[] = ([
     privacyLevel: 'extended',
     networkTags: ['Family'],
   },
-] as Person[]).map((p) => ({ ...p, isVerified: true }));
+] ).map((p) => ({ ...p, isVerified: true }));
 
-export const INITIAL_TIMELINE_EVENTS: TimelineEvent[] = [
+export const INITIAL_TIMELINE_EVENTS = [
   {
     id: 'ev-1970',
     title: 'Rajendran & Lakshmi Married',
@@ -559,7 +559,7 @@ export const INITIAL_TIMELINE_EVENTS: TimelineEvent[] = [
   },
 ];
 
-export const INITIAL_CIRCLES: Circle[] = [
+export const INITIAL_CIRCLES = [
   {
     id: 'c-immediate',
     name: 'Immediate Family',
@@ -646,7 +646,7 @@ export const INITIAL_CIRCLES: Circle[] = [
   },
 ];
 
-export const INITIAL_MESSAGES: ChatMessage[] = [
+export const INITIAL_MESSAGES = [
   {
     id: 'm-1',
     circleId: 'c-thatha-81',
@@ -691,7 +691,7 @@ export const INITIAL_MESSAGES: ChatMessage[] = [
   },
 ];
 
-export const INITIAL_FEED_POSTS: FeedPost[] = [
+export const INITIAL_FEED_POSTS = [
   {
     id: 'fp-1',
     authorId: 'p-arun',
@@ -755,7 +755,7 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
   },
 ];
 
-export const INITIAL_PROMPTS: FamilyPrompt[] = [
+export const INITIAL_PROMPTS = [
   {
     id: 'pr-1',
     type: 'oral_history',

@@ -18,39 +18,39 @@ import {
   X,
   CheckCircle2,
 } from 'lucide-react';
-import type { ChatMessage, Circle, ConnectionRequest, MediaItem, Person } from '../types/clan';
+
 import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
-interface CirclesMessagesViewProps {
-  circles: Circle[];
-  messages: ChatMessage[];
-  people: Person[];
-  currentUserId: string;
-  connections?: ConnectionRequest[];
-  selectedCircleId?: string | null;
-  onStartDirectMessage?: (person: Person) => void;
-  onSendMessage: (
-    circleId: string,
-    text: string,
-    replyToId?: string,
-    mediaItems?: MediaItem[]
-  ) => void;
-  onReactMessage: (messageId: string, emoji: string) => void;
-  onCreateCircle: (circle: Omit<Circle, 'id'>) => void;
-  onAddMemberToCircle: (circleId: string, personId: string) => void;
-  onRemoveMemberFromCircle: (circleId: string, personId: string) => void;
-  onVotePoll: (circleId: string, optionId: string) => void;
-  onToggleTask: (circleId: string, taskId: string) => void;
-  onAddTask: (circleId: string, title: string) => void;
-  onRsvp: (circleId: string, status: 'going' | 'maybe' | 'declined') => void;
-  onFreezeToTimeline: (circleId: string) => void;
-}
 
-type CircleTab = 'circles' | 'chats' | 'events';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const QUICK_EMOJIS = ['❤️', '👍', '🙏', '🎉'];
 
-export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
+export const CirclesMessagesView = ({
   circles,
   messages,
   people,
@@ -69,12 +69,12 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
   onRsvp,
   onFreezeToTimeline,
 }) => {
-  const [subTab, setSubTab] = useState<CircleTab>('circles');
+  const [subTab, setSubTab] = useState('circles');
   // Visibility rule: user sees circles they belong to (and added members immediately see the group)
   const myCircles = circles.filter(
     (c) => c.memberIds.includes(currentUserId) || c.memberIds.length === 0
   );
-  const [activeCircleId, setActiveCircleId] = useState<string>(
+  const [activeCircleId, setActiveCircleId] = useState(
     selectedCircleId || myCircles[0]?.id || ''
   );
 
@@ -86,8 +86,8 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
   }, [selectedCircleId]);
   const [chatDraft, setChatDraft] = useState('');
   const [taskDraft, setTaskDraft] = useState('');
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
-  const [pendingMedia, setPendingMedia] = useState<MediaItem[]>([]);
+  const [replyTo, setReplyTo] = useState(null);
+  const [pendingMedia, setPendingMedia] = useState([]);
   const [showGroupMembers, setShowGroupMembers] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
 
@@ -96,9 +96,9 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
   const [newGroupIsEvent, setNewGroupIsEvent] = useState(false);
   const [newGroupDate, setNewGroupDate] = useState('2026-12-25');
   const [newGroupPlace, setNewGroupPlace] = useState('Family Home');
-  const [selectedVerifiedIds, setSelectedVerifiedIds] = useState<string[]>([currentUserId]);
+  const [selectedVerifiedIds, setSelectedVerifiedIds] = useState([currentUserId]);
 
-  const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaInputRef = useRef(null);
 
   const acceptedPartnerIds = new Set(
     connections
@@ -130,7 +130,7 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
   const activeCircle =
     myCircles.find((c) => c.id === activeCircleId) ?? myCircles[0] ?? null;
   const circleMessages = messages.filter((m) => m.circleId === activeCircle?.id);
-  const getPerson = (id: string) => people.find((p) => p.id === id);
+  const getPerson = (id) => people.find((p) => p.id === id);
 
   const displayedCircles =
     subTab === 'events'
@@ -143,10 +143,10 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
     ? verifiedPeople.filter((p) => !activeCircle.memberIds.includes(p.id))
     : [];
 
-  const handleMediaPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaPick = async (e) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    const items: MediaItem[] = [];
+    const items = [];
     for (const f of files) {
       const mType = f.type.startsWith('video/') ? 'video' : 'image';
       const uploaded = await uploadMediaToSupabase(f, mType);
@@ -169,7 +169,7 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
     setPendingMedia([]);
   };
 
-  const handleCreateGroupSubmit = (e: React.FormEvent) => {
+  const handleCreateGroupSubmit = (e) => {
     e.preventDefault();
     const memberSet = Array.from(new Set([currentUserId, ...selectedVerifiedIds]));
     if (!newGroupName.trim() || memberSet.length < 2) return;
@@ -215,9 +215,9 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
       {/* Sub-tabs: Circles | Chats | Events */}
       <div className="grid grid-cols-3 gap-1.5 bg-[#EAE5D9] p-1 rounded-xl">
         {[
-          { id: 'circles' as const, label: 'Circles', icon: <Users className="w-3.5 h-3.5" /> },
-          { id: 'chats' as const, label: 'Chats', icon: <MessageCircle className="w-3.5 h-3.5" /> },
-          { id: 'events' as const, label: 'Events', icon: <Calendar className="w-3.5 h-3.5" /> },
+          { id: 'circles' , label: 'Circles', icon: <Users className="w-3.5 h-3.5" /> },
+          { id: 'chats' , label: 'Chats', icon: <MessageCircle className="w-3.5 h-3.5" /> },
+          { id: 'events' , label: 'Events', icon: <Calendar className="w-3.5 h-3.5" /> },
         ].map((t) => (
           <button
             key={t.id}
@@ -438,7 +438,7 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
                   Your RSVP
                 </span>
                 <div className="flex gap-1.5">
-                  {(['going', 'maybe', 'declined'] as const).map((st) => (
+                  {(['going', 'maybe', 'declined'] ).map((st) => (
                     <button
                       key={st}
                       onClick={() => onRsvp(activeCircle.id, st)}
@@ -462,7 +462,7 @@ export const CirclesMessagesView: React.FC<CirclesMessagesViewProps> = ({
                   </div>
                   <div className="space-y-1.5">
                     {activeCircle.poll.options.map((opt) => {
-                      const totalVotes = activeCircle.poll!.options.reduce(
+                      const totalVotes = activeCircle.poll.options.reduce(
                         (sum, o) => sum + o.voterIds.length,
                         0
                       );

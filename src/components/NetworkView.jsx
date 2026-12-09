@@ -13,22 +13,22 @@ import {
   CheckCircle2,
   AtSign,
 } from 'lucide-react';
-import type { ActiveTab, ConnectionRequest, Person } from '../types/clan';
+
 import { findConnectionPath, getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
-interface NetworkViewProps {
-  people: Person[];
-  currentUserId: string;
-  connections: ConnectionRequest[];
-  onSendConnectionRequest: (toUserId: string) => void;
-  onRespondConnectionRequest: (requestId: string, accept: boolean) => void;
-  onStartDirectMessage: (person: Person) => void;
-  onSelectPerson: (person: Person) => void;
-  onNavigate: (tab: ActiveTab) => void;
-}
 
-export const NetworkView: React.FC<NetworkViewProps> = ({
+
+
+
+
+
+
+
+
+
+
+export const NetworkView = ({
   people,
   currentUserId,
   connections,
@@ -39,14 +39,14 @@ export const NetworkView: React.FC<NetworkViewProps> = ({
   onNavigate,
 }) => {
   const [search, setSearch] = useState('');
-  const [tagFilter, setTagFilter] = useState<'All' | 'Family' | 'Friends' | 'College' | 'Professional'>('All');
+  const [tagFilter, setTagFilter] = useState('All');
   const [fromId, setFromId] = useState(currentUserId);
   const [toId, setToId] = useState(people.find((p) => p.id !== currentUserId)?.id ?? currentUserId);
 
   const path = people.length >= 2 && fromId && toId ? findConnectionPath(people, fromId, toId) : null;
   const breakdown = getCountryBreakdown(people);
 
-  const getConnectionState = (otherId: string) => {
+  const getConnectionState = (otherId) => {
     const req = connections.find(
       (c) =>
         (c.fromUserId === currentUserId && c.toUserId === otherId) ||
@@ -106,7 +106,7 @@ export const NetworkView: React.FC<NetworkViewProps> = ({
         </div>
 
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-          {(['All', 'Family', 'Friends', 'College', 'Professional'] as const).map((tag) => (
+          {(['All', 'Family', 'Friends', 'College', 'Professional'] ).map((tag) => (
             <button
               key={tag}
               onClick={() => setTagFilter(tag)}

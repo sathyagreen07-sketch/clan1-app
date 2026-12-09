@@ -11,42 +11,42 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { Person } from '../types/clan';
 
-interface LivingBotanicalTree2DProps {
-  people: Person[];
-  currentUserId: string;
-  fullPage?: boolean;
-  onSelectPerson: (person: Person) => void;
-  onOpenAddMember: () => void;
-  onLinkNodes?: (sourceId: string, targetId: string, linkType: 'child' | 'parent' | 'spouse') => void;
-}
 
-interface MindNode {
-  person: Person;
-  x: number;
-  y: number;
-  tier: number;
-}
 
-interface MindEdge {
-  id: string;
-  fromId: string;
-  toId: string;
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  kind: 'parent' | 'spouse' | 'divorced';
-  label?: string;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const ROW_GAP = 148;
 const NODE_W = 104;
 const SPOUSE_GAP = 122;
 const SIBLING_GAP = 26;
 
-export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
+export const LivingBotanicalTree2D = ({
   people,
   currentUserId,
   fullPage = false,
@@ -54,26 +54,26 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
   onOpenAddMember,
   onLinkNodes,
 }) => {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef(null);
   const [viewportSize, setViewportSize] = useState({ w: 380, h: 490 });
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 0.9 });
   const [isGestureActive, setIsGestureActive] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [linkMode, setLinkMode] = useState<{
-    sourceId: string;
-    type: 'child' | 'parent' | 'spouse';
-  } | null>(null);
-  const [wireDrag, setWireDrag] = useState<{
-    sourceId: string;
-    startX: number;
-    startY: number;
-    curX: number;
-    curY: number;
-  } | null>(null);
-  const [pendingWireChoice, setPendingWireChoice] = useState<{
-    sourceId: string;
-    targetId: string;
-  } | null>(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [linkMode, setLinkMode] = useState
+
+
+(null);
+  const [wireDrag, setWireDrag] = useState
+
+
+
+
+
+(null);
+  const [pendingWireChoice, setPendingWireChoice] = useState
+
+
+(null);
 
   const dragRef = useRef({
     active: false,
@@ -102,23 +102,23 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
   const { nodes, edges, bounds } = useMemo(() => {
     if (people.length === 0) {
       return {
-        nodes: [] as MindNode[],
-        edges: [] as MindEdge[],
+        nodes: [] ,
+        edges: [] ,
         bounds: { minX: 0, maxX: 380, minY: 0, maxY: 490 },
       };
     }
 
     const minGen = Math.min(...people.map((p) => p.generation));
-    const genMap = new Map<number, Person[]>();
+    const genMap = new Map();
     people.forEach((p) => {
       const t = Math.max(0, p.generation - minGen);
       if (!genMap.has(t)) genMap.set(t, []);
-      genMap.get(t)!.push(p);
+      genMap.get(t).push(p);
     });
 
     const tiers = Array.from(genMap.keys()).sort((a, b) => a - b);
-    const posMap = new Map<string, MindNode>();
-    const placedNodes: MindNode[] = [];
+    const posMap = new Map();
+    const placedNodes = [];
 
     tiers.forEach((tier) => {
       const list = [...(genMap.get(tier) ?? [])];
@@ -126,10 +126,10 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
         list.sort((a, b) => {
           const axVals = a.parentIds
             .map((pid) => posMap.get(pid)?.x)
-            .filter((v): v is number => v !== undefined);
+            .filter((v) => v !== undefined);
           const bxVals = b.parentIds
             .map((pid) => posMap.get(pid)?.x)
-            .filter((v): v is number => v !== undefined);
+            .filter((v) => v !== undefined);
           const ax = axVals.length ? axVals.reduce((s, v) => s + v, 0) / axVals.length : 0;
           const bx = bxVals.length ? bxVals.reduce((s, v) => s + v, 0) / bxVals.length : 0;
           if (Math.abs(ax - bx) > 8) return ax - bx;
@@ -138,8 +138,8 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
       }
 
       // Group spouses together as horizontal Mind-Map units
-      const units: Person[][] = [];
-      const visited = new Set<string>();
+      const units = [];
+      const visited = new Set();
       list.forEach((p) => {
         if (visited.has(p.id)) return;
         visited.add(p.id);
@@ -167,13 +167,13 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
         const uW = unitWidths[uIdx];
         const unitCenterX = cursorX + uW / 2;
         if (unit.length === 1) {
-          const node: MindNode = { person: unit[0], x: unitCenterX, y, tier };
+          const node = { person: unit[0], x: unitCenterX, y, tier };
           placedNodes.push(node);
           posMap.set(unit[0].id, node);
         } else {
           const start = unitCenterX - ((unit.length - 1) * SPOUSE_GAP) / 2;
           unit.forEach((member, mIdx) => {
-            const node: MindNode = {
+            const node = {
               person: member,
               x: start + mIdx * SPOUSE_GAP,
               y,
@@ -188,8 +188,8 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     });
 
     // Build exact Mind-Map edges
-    const edgeList: MindEdge[] = [];
-    const seenSpouses = new Set<string>();
+    const edgeList = [];
+    const seenSpouses = new Set();
 
     placedNodes.forEach((n) => {
       n.person.spouseIds.forEach((sp) => {
@@ -215,7 +215,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     placedNodes.forEach((child) => {
       const parents = child.person.parentIds
         .map((pid) => posMap.get(pid))
-        .filter((p): p is MindNode => Boolean(p));
+        .filter((p) => Boolean(p));
       if (parents.length === 0) return;
 
       const hubX = parents.reduce((s, p) => s + p.x, 0) / parents.length;
@@ -266,7 +266,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     });
   };
 
-  const focusNode = (targetId: string) => {
+  const focusNode = (targetId) => {
     const node = nodes.find((n) => n.person.id === targetId);
     if (!node) {
       fitToScreen();
@@ -288,7 +288,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
   // Connected highlight set when a node is tapped
   const connectedIds = useMemo(() => {
     if (!selectedId) return null;
-    const set = new Set<string>([selectedId]);
+    const set = new Set([selectedId]);
     edges.forEach((e) => {
       if (e.fromId === selectedId || e.toId === selectedId) {
         set.add(e.fromId);
@@ -302,8 +302,8 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     ? people.find((p) => p.id === selectedId) ?? null
     : null;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+  const handlePointerDown = (e) => {
+    if ((e.target ).closest('button')) return;
     setIsGestureActive(true);
     dragRef.current = {
       active: true,
@@ -314,7 +314,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     };
   };
 
-  const toWorldCoords = (clientX: number, clientY: number) => {
+  const toWorldCoords = (clientX, clientY) => {
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return { wx: 0, wy: 0 };
     return {
@@ -323,7 +323,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     };
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e) => {
     if (wireDrag) {
       const { wx, wy } = toWorldCoords(e.clientX, e.clientY);
       setWireDrag((prev) => (prev ? { ...prev, curX: wx, curY: wy } : null));
@@ -337,7 +337,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     }));
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (e) => {
     if (wireDrag) {
       const { wx, wy } = toWorldCoords(e.clientX, e.clientY);
       const hit = nodes.find(
@@ -354,7 +354,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     setIsGestureActive(false);
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchStart = (e) => {
     if (e.touches.length === 2) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
@@ -365,7 +365,7 @@ export const LivingBotanicalTree2D: React.FC<LivingBotanicalTree2DProps> = ({
     }
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchMove = (e) => {
     if (pinchRef.current.active && e.touches.length === 2) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,

@@ -15,7 +15,7 @@ import {
   Maximize2,
   Minimize2,
 } from 'lucide-react';
-import type { ActiveTab, Person } from '../types/clan';
+
 import { Avatar } from './Avatar';
 import { LivingBotanicalTree2D } from './LivingBotanicalTree2D';
 import {
@@ -30,18 +30,18 @@ const FamilyTree3D = lazy(() =>
   import('./FamilyTree3D').then((m) => ({ default: m.FamilyTree3D }))
 );
 
-interface FamilyTreeViewProps {
-  people: Person[];
-  currentUserId: string;
-  onSelectPerson: (person: Person) => void;
-  onOpenAddMember: () => void;
-  onLinkNodes?: (sourceId: string, targetId: string, linkType: 'child' | 'parent' | 'spouse') => void;
-  onNavigate: (tab: ActiveTab) => void;
-}
 
-type TreeSubTab = 'tree' | 'ancestors' | 'descendants';
 
-export const FamilyTreeView: React.FC<FamilyTreeViewProps> = ({
+
+
+
+
+
+
+
+
+
+export const FamilyTreeView = ({
   people,
   currentUserId,
   onSelectPerson,
@@ -49,8 +49,8 @@ export const FamilyTreeView: React.FC<FamilyTreeViewProps> = ({
   onLinkNodes,
   onNavigate,
 }) => {
-  const [subTab, setSubTab] = useState<TreeSubTab>('tree');
-  const [dimensionMode, setDimensionMode] = useState<'2d' | '3d'>('2d');
+  const [subTab, setSubTab] = useState('tree');
+  const [dimensionMode, setDimensionMode] = useState('2d');
   const [zoom, setZoom] = useState(1);
   const [showMuted, setShowMuted] = useState(false);
   const [showBlended, setShowBlended] = useState(true);
@@ -64,10 +64,10 @@ export const FamilyTreeView: React.FC<FamilyTreeViewProps> = ({
     return () => window.clearTimeout(id);
   }, [isFullPage]);
 
-  const visiblePeople = (list: Person[]) =>
+  const visiblePeople = (list) =>
     list.filter((p) => showMuted || !p.isNonCordialMuted);
 
-  const renderPersonCard = (person: Person, accent?: 'root' | 'trunk' | 'flower') => {
+  const renderPersonCard = (person, accent) => {
     const borderClass =
       accent === 'root'
         ? 'border-[#8D6E63] bg-[#FBF7F3]'

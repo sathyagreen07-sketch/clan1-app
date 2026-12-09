@@ -1,12 +1,12 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import type { Person } from '../types/clan';
 
-interface AvatarProps {
-  person: Person;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
-  showOrder?: boolean;
-}
+
+
+
+
+
+
 
 const SIZE_CLASSES = {
   xs: 'w-7 h-7 text-[10px]',
@@ -15,7 +15,7 @@ const SIZE_CLASSES = {
   lg: 'w-14 h-14 text-base',
 };
 
-export const Avatar: React.FC<AvatarProps> = ({ person, size = 'md', showOrder = false }) => {
+export const Avatar = ({ person, size = 'md', showOrder = false }) => {
   return (
     <div className="relative inline-flex shrink-0">
       <div

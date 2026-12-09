@@ -14,32 +14,32 @@ import {
   Loader2,
   Users,
 } from 'lucide-react';
-import type { ActiveTab, Circle, FeedPost, MediaItem, Person, TimelineEvent } from '../types/clan';
+
 import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
-interface FeedMemoriesViewProps {
-  posts: FeedPost[];
-  circles: Circle[];
-  people: Person[];
-  events: TimelineEvent[];
-  currentUserId: string;
-  isProduction?: boolean;
-  onNavigate?: (tab: ActiveTab) => void;
-  onCreatePost: (
-    circleId: string,
-    text: string,
-    place: string,
-    isVoice: boolean,
-    mediaItems: MediaItem[]
-  ) => void;
-  onToggleLike: (postId: string) => void;
-  onAddComment: (postId: string, text: string) => void;
-  onSaveToTimeline: (postId: string) => void;
-  onSelectPerson: (person: Person) => void;
-}
 
-export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const FeedMemoriesView = ({
   posts,
   circles,
   people,
@@ -59,16 +59,16 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
   const [composerCircle, setComposerCircle] = useState(myCircles[0]?.id ?? '');
   const [composerPlace, setComposerPlace] = useState('India');
   const [isVoiceMode, setIsVoiceMode] = useState(false);
-  const [pendingMedia, setPendingMedia] = useState<MediaItem[]>([]);
+  const [pendingMedia, setPendingMedia] = useState([]);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
-  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [commentDrafts, setCommentDrafts] = useState({});
   const [showStoryAI, setShowStoryAI] = useState(false);
 
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
 
-  const getPerson = (id: string) => people.find((p) => p.id === id);
-  const getCircle = (id: string) => circles.find((c) => c.id === id);
+  const getPerson = (id) => people.find((p) => p.id === id);
+  const getCircle = (id) => circles.find((c) => c.id === id);
   const effectiveCircleId =
     myCircles.find((c) => c.id === composerCircle)?.id ?? myCircles[0]?.id ?? '';
 
@@ -79,15 +79,15 @@ export const FeedMemoriesView: React.FC<FeedMemoriesViewProps> = ({
   );
 
   const handleFilesSelected = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    mediaType: 'image' | 'video'
+    e,
+    mediaType
   ) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
     setIsUploadingMedia(true);
     try {
-      const uploaded: MediaItem[] = [];
+      const uploaded = [];
       for (const file of files) {
         const item = await uploadMediaToSupabase(file, mediaType);
         uploaded.push(item);

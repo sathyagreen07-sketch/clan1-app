@@ -13,23 +13,23 @@ import {
   MapPin,
   Send,
 } from 'lucide-react';
-import type { ActiveTab, Circle, FamilyPrompt, Person } from '../types/clan';
+
 import { getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
-interface HomeViewProps {
-  currentUser: Person;
-  people: Person[];
-  circles: Circle[];
-  prompts: FamilyPrompt[];
-  onNavigate: (tab: ActiveTab) => void;
-  onOpenAddMember: () => void;
-  onRsvp: (circleId: string, status: 'going' | 'maybe' | 'declined') => void;
-  onAnswerPrompt: (promptId: string, answer: string) => void;
-  onSelectPerson: (person: Person) => void;
-}
 
-export const HomeView: React.FC<HomeViewProps> = ({
+
+
+
+
+
+
+
+
+
+
+
+export const HomeView = ({
   currentUser,
   people,
   circles,
@@ -40,19 +40,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onAnswerPrompt,
   onSelectPerson,
 }) => {
-  const [answeringId, setAnsweringId] = useState<string | null>(null);
+  const [answeringId, setAnsweringId] = useState(null);
   const [answerDraft, setAnswerDraft] = useState('');
 
   const breakdown = getCountryBreakdown(people);
   const upcomingEvents = circles.filter((c) => c.isEventCircle && !c.isFrozenToTimeline);
 
-  const quickActions: {
-    id: ActiveTab;
-    label: string;
-    sub: string;
-    icon: React.ReactNode;
-    bg: string;
-  }[] = [
+  const quickActions
+
+
+
+
+
+ = [
     {
       id: 'tree',
       label: 'Family Tree',
@@ -237,7 +237,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-1.5">
-                    {(['going', 'maybe', 'declined'] as const).map((status) => (
+                    {(['going', 'maybe', 'declined'] ).map((status) => (
                       <button
                         key={status}
                         onClick={() => onRsvp(ev.id, status)}

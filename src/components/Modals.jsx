@@ -14,29 +14,29 @@ import {
   Trash2,
   CheckCircle2,
 } from 'lucide-react';
-import type {
-  EventCategory,
-  FamilyInvitation,
-  Gender,
-  MediaItem,
-  Person,
-  TimelineEvent,
-} from '../types/clan';
+
+
+
+
+
+
+
+
 import { Avatar } from './Avatar';
 
-interface PersonProfileModalProps {
-  person: Person | null;
-  people: Person[];
-  events: TimelineEvent[];
-  currentUserId: string;
-  onClose: () => void;
-  onToggleMute: (personId: string) => void;
-  onSelectPerson: (person: Person) => void;
-  onUpdatePerson: (updated: Person) => void;
-  onRemovePerson: (personId: string) => void;
-}
 
-export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
+
+
+
+
+
+
+
+
+
+
+
+export const PersonProfileModal = ({
   person,
   people,
   events,
@@ -49,7 +49,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [draft, setDraft] = useState<Person | null>(null);
+  const [draft, setDraft] = useState(null);
 
   useEffect(() => {
     setIsEditing(false);
@@ -66,7 +66,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
   const children = people.filter((p) => p.parentIds.includes(person.id));
   const isSelf = person.id === currentUserId;
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = (e) => {
     e.preventDefault();
     if (!draft.name.trim()) return;
     const parts = draft.name.trim().split(/\s+/);
@@ -522,33 +522,33 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
   );
 };
 
-interface AddMemberModalProps {
-  isOpen: boolean;
-  people: Person[];
-  connectedPeople?: Person[];
-  invitations: FamilyInvitation[];
-  onClose: () => void;
-  onAddConnectedToTree?: (
-    person: Person,
-    relation: string,
-    generation: number,
-    parentId?: string,
-    spouseId?: string,
-    birthOrder?: number
-  ) => void;
-  onAddPlaceholderToTree?: (member: Omit<Person, 'id'>, spouseId?: string) => void;
-  onCreateInvitation: (
-    invite: Omit<
-      FamilyInvitation,
-      'id' | 'token' | 'status' | 'createdAt' | 'expiresAt' | 'invitedById' | 'invitedByName'
-    >
-  ) => FamilyInvitation;
-  onAcceptInvitation?: (inviteId: string) => void;
-  onExpireInvitation?: (inviteId: string) => void;
-  onResendInvitation?: (inviteId: string) => void;
-}
 
-const RELATION_PRESETS: { label: string; generation: string; gender: Gender }[] = [
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const RELATION_PRESETS = [
   { label: 'Grandfather', generation: '0', gender: 'M' },
   { label: 'Grandmother', generation: '0', gender: 'F' },
   { label: 'Father', generation: '1', gender: 'M' },
@@ -561,7 +561,7 @@ const RELATION_PRESETS: { label: string; generation: string; gender: Gender }[] 
   { label: 'Cousin', generation: '2', gender: 'M' },
 ];
 
-export const AddMemberModal: React.FC<AddMemberModalProps> = ({
+export const AddMemberModal = ({
   isOpen,
   people,
   connectedPeople = [],
@@ -569,9 +569,9 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   onAddConnectedToTree,
   onAddPlaceholderToTree,
 }) => {
-  const [modalTab, setModalTab] = useState<'placeholder' | 'verified'>('placeholder');
+  const [modalTab, setModalTab] = useState('placeholder');
   const [name, setName] = useState('');
-  const [gender, setGender] = useState<Gender>('M');
+  const [gender, setGender] = useState('M');
   const [birthYear] = useState('2000');
   const [relation, setRelation] = useState('Brother');
   const [city] = useState('Chennai');
@@ -580,7 +580,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   const [generation, setGeneration] = useState('2');
   const [birthOrder, setBirthOrder] = useState('1');
 
-  const handleSelectRelationPreset = (presetLabel: string) => {
+  const handleSelectRelationPreset = (presetLabel) => {
     setRelation(presetLabel);
     const found = RELATION_PRESETS.find((r) => r.label === presetLabel);
     if (found) {
@@ -849,7 +849,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                 <label className="text-[11px] font-semibold text-[#5C6B5E]">Gender</label>
                 <select
                   value={gender}
-                  onChange={(e) => setGender(e.target.value as Gender)}
+                  onChange={(e) => setGender(e.target.value )}
                   className="w-full mt-0.5 text-xs px-2.5 py-2 rounded-xl bg-white border border-[#DDD6C7]"
                 >
                   <option value="M">Male</option>
@@ -871,14 +871,14 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   );
 };
 
-interface AddEventModalProps {
-  isOpen: boolean;
-  people: Person[];
-  onClose: () => void;
-  onAdd: (event: Omit<TimelineEvent, 'id' | 'enrichments'>) => void;
-}
 
-export const AddEventModal: React.FC<AddEventModalProps> = ({
+
+
+
+
+
+
+export const AddEventModal = ({
   isOpen,
   people,
   onClose,
@@ -886,17 +886,17 @@ export const AddEventModal: React.FC<AddEventModalProps> = ({
 }) => {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('2026-12-03');
-  const [category, setCategory] = useState<EventCategory>('milestone');
+  const [category, setCategory] = useState('milestone');
   const [place, setPlace] = useState('Bengaluru, India');
   const [description, setDescription] = useState('');
   const [personId, setPersonId] = useState(people[0]?.id ?? '');
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const imgRef = useRef<HTMLInputElement | null>(null);
-  const vidRef = useRef<HTMLInputElement | null>(null);
+  const [mediaItems, setMediaItems] = useState([]);
+  const imgRef = useRef(null);
+  const vidRef = useRef(null);
 
   if (!isOpen) return null;
 
-  const handleFiles = (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
+  const handleFiles = (e, type) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
     setMediaItems((prev) => [
@@ -911,7 +911,7 @@ export const AddEventModal: React.FC<AddEventModalProps> = ({
     e.target.value = '';
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
     const year = Number(date.slice(0, 4)) || 2026;
@@ -976,7 +976,7 @@ export const AddEventModal: React.FC<AddEventModalProps> = ({
               <label className="text-[11px] font-semibold text-[#5C6B5E]">Category</label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as EventCategory)}
+                onChange={(e) => setCategory(e.target.value )}
                 className="w-full mt-0.5 text-xs px-3 py-2 rounded-xl bg-white border border-[#DDD6C7] capitalize"
               >
                 <option value="milestone">Milestone</option>

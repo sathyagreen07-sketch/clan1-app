@@ -8,28 +8,28 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import type { ChatMessage, Circle, MediaItem, Person } from '../types/clan';
+
 import { Avatar } from './Avatar';
 import { uploadMediaToSupabase } from '../lib/supabaseClient';
 
-interface DirectMessageScreenProps {
-  circle: Circle;
-  partner: Person;
-  currentUserId: string;
-  messages: ChatMessage[];
-  onClose: () => void;
-  onSendMessage: (
-    circleId: string,
-    text: string,
-    replyToId?: string,
-    mediaItems?: MediaItem[]
-  ) => void;
-  onReactMessage: (messageId: string, emoji: string) => void;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const QUICK_EMOJIS = ['❤️', '👍', '🙏', '🎉'];
 
-export const DirectMessageScreen: React.FC<DirectMessageScreenProps> = ({
+export const DirectMessageScreen = ({
   circle,
   partner,
   currentUserId,
@@ -39,10 +39,10 @@ export const DirectMessageScreen: React.FC<DirectMessageScreenProps> = ({
   onReactMessage,
 }) => {
   const [draft, setDraft] = useState('');
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
-  const [pendingMedia, setPendingMedia] = useState<MediaItem[]>([]);
-  const mediaInputRef = useRef<HTMLInputElement | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [replyTo, setReplyTo] = useState(null);
+  const [pendingMedia, setPendingMedia] = useState([]);
+  const mediaInputRef = useRef(null);
+  const bottomRef = useRef(null);
 
   const threadMessages = messages.filter((m) => m.circleId === circle.id);
 
@@ -50,10 +50,10 @@ export const DirectMessageScreen: React.FC<DirectMessageScreenProps> = ({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [threadMessages.length]);
 
-  const handleMediaPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaPick = async (e) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    const items: MediaItem[] = [];
+    const items = [];
     for (const f of files) {
       const mType = f.type.startsWith('video/') ? 'video' : 'image';
       const uploaded = await uploadMediaToSupabase(f, mType);

@@ -7,18 +7,18 @@ import {
   Camera,
   Globe2,
 } from 'lucide-react';
-import type {
-  ActiveTab,
-  ChatMessage,
-  Circle,
-  ConnectionRequest,
-  FamilyInvitation,
-  FamilyPrompt,
-  FeedPost,
-  MediaItem,
-  Person,
-  TimelineEvent,
-} from './types/clan';
+
+
+
+
+
+
+
+
+
+
+
+
 import {
   CURRENT_USER_ID,
 } from './data/seedData';
@@ -52,15 +52,15 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 
-type ThemeId = 'botanical' | 'midnight' | 'terracotta' | 'indigo' | 'monochrome';
 
-const APP_THEMES: {
-  id: ThemeId;
-  name: string;
-  desc: string;
-  bg: string;
-  accent: string;
-}[] = [
+
+const APP_THEMES
+
+
+
+
+
+ = [
   { id: 'botanical', name: 'Warm Botanical', desc: 'Ivory parchment & forest green', bg: '#F6F3EB', accent: '#1B4D2B' },
   { id: 'midnight', name: 'Midnight Forest', desc: 'Deep moss dark mode', bg: '#0E1511', accent: '#10B981' },
   { id: 'terracotta', name: 'Terracotta Heritage', desc: 'Sunlit sandstone & sienna', bg: '#FAF1E8', accent: '#9A3412' },
@@ -71,30 +71,30 @@ const APP_THEMES: {
 const INVITATIONS_STORAGE_KEY = 'clan1_invitations_v2';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
-  const [appMode] = useState<'demo' | 'production'>('production');
-  const [authUserEmail, setAuthUserEmail] = useState<string | null>(null);
-  const [authFullName, setAuthFullName] = useState<string>('');
-  const [authAvatarUrl, setAuthAvatarUrl] = useState<string>('');
-  const [authChecking, setAuthChecking] = useState<boolean>(true);
-  const [prodDataLoaded, setProdDataLoaded] = useState<boolean>(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('home');
+  const [appMode] = useState('production');
+  const [authUserEmail, setAuthUserEmail] = useState(null);
+  const [authFullName, setAuthFullName] = useState('');
+  const [authAvatarUrl, setAuthAvatarUrl] = useState('');
+  const [authChecking, setAuthChecking] = useState(true);
+  const [prodDataLoaded, setProdDataLoaded] = useState(false);
+  const [authError, setAuthError] = useState(null);
   const [onboardingName, setOnboardingName] = useState('');
   const [onboardingPhone, setOnboardingPhone] = useState('');
   const [onboardingUsername, setOnboardingUsername] = useState('');
-  const [onboardingError, setOnboardingError] = useState<string | null>(null);
+  const [onboardingError, setOnboardingError] = useState(null);
   const [onboardingSaving, setOnboardingSaving] = useState(false);
-  const [selectedDmCircleId, setSelectedDmCircleId] = useState<string | null>(null);
-  const [activeDmPartnerId, setActiveDmPartnerId] = useState<string | null>(null);
+  const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
+  const [activeDmPartnerId, setActiveDmPartnerId] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [appTheme, setAppTheme] = useState<ThemeId>(() => {
+  const [appTheme, setAppTheme] = useState(() => {
     try {
-      const saved = localStorage.getItem('clan1_theme_v1') as ThemeId | null;
+      const saved = localStorage.getItem('clan1_theme_v1') ;
       if (saved) return saved;
     } catch {}
     return 'botanical';
   });
-  const mainRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = appTheme;
@@ -139,8 +139,8 @@ export function App() {
     supabase.auth.getSession().then(({ data }) => {
       const user = data.session?.user;
       setAuthUserEmail(user?.email ?? null);
-      const metaName = (user?.user_metadata?.full_name as string | undefined) ?? '';
-      const metaAvatar = (user?.user_metadata?.avatar_url as string | undefined) ?? '';
+      const metaName = (user?.user_metadata?.full_name ) ?? '';
+      const metaAvatar = (user?.user_metadata?.avatar_url ) ?? '';
       if (metaName) {
         setAuthFullName(metaName);
         setOnboardingName((prev) => prev || metaName);
@@ -151,8 +151,8 @@ export function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
       setAuthUserEmail(user?.email ?? null);
-      const metaName = (user?.user_metadata?.full_name as string | undefined) ?? '';
-      const metaAvatar = (user?.user_metadata?.avatar_url as string | undefined) ?? '';
+      const metaName = (user?.user_metadata?.full_name ) ?? '';
+      const metaAvatar = (user?.user_metadata?.avatar_url ) ?? '';
       if (metaName) {
         setAuthFullName(metaName);
         setOnboardingName((prev) => prev || metaName);
@@ -170,27 +170,27 @@ export function App() {
   }, [activeTab]);
 
   // Production-only empty initial state (no demo data!)
-  const [people, setPeople] = useState<Person[]>([]);
-  const [events, setEvents] = useState<TimelineEvent[]>([]);
-  const [circles, setCircles] = useState<Circle[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [prompts, setPrompts] = useState<FamilyPrompt[]>([]);
-  const [connections, setConnections] = useState<ConnectionRequest[]>([]);
+  const [people, setPeople] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [circles, setCircles] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [prompts, setPrompts] = useState([]);
+  const [connections, setConnections] = useState([]);
 
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
+  const [selectedPerson, setSelectedPerson] = useState(null);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [isAddEventOpen, setIsAddEventOpen] = useState(false);
 
-  const [invitations, setInvitations] = useState<FamilyInvitation[]>(() => {
+  const [invitations, setInvitations] = useState(() => {
     try {
       const saved = localStorage.getItem(INVITATIONS_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as FamilyInvitation[];
+        const parsed = JSON.parse(saved) ;
         const now = Date.now();
         return parsed.map((inv) =>
           inv.status === 'Pending' && new Date(inv.expiresAt).getTime() < now
-            ? { ...inv, status: 'Expired' as const }
+            ? { ...inv, status: 'Expired'  }
             : inv
         );
       }
@@ -198,7 +198,7 @@ export function App() {
     return [];
   });
 
-  const [pendingUrlInvite] = useState<{ inviteId: string; token: string } | null>(() => {
+  const [pendingUrlInvite] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const inviteId = params.get('inviteId');
@@ -245,7 +245,7 @@ export function App() {
         // Seed demo placeholder family connections (Roots + Trunk + Gen 3 Fruits) under sathyablue07@gmail.com
         if (normalizedEmail === 'sathyablue07@gmail.com') {
           const selfId = existingSelf.id;
-          const demoPlaceholders: Person[] = [
+          const demoPlaceholders = [
             {
               id: 'ph-sathya-gf',
               name: 'Ramasamy',
@@ -447,7 +447,7 @@ export function App() {
           const missing = demoPlaceholders.filter((dp) => !existingIds.has(dp.id));
 
           if (missing.length > 0) {
-            const linkedSelf: Person =
+            const linkedSelf =
               existingSelf.parentIds.length === 0
                 ? {
                     ...existingSelf,
@@ -558,7 +558,7 @@ export function App() {
       (!selfInDb || !selfInDb.phone?.trim() || !selfInDb.username?.trim())
   );
 
-  const currentUser: Person =
+  const currentUser =
     selfInDb ??
     people.find((p) => p.id === CURRENT_USER_ID) ??
     people[0] ?? {
@@ -566,7 +566,7 @@ export function App() {
       name: authFullName || 'Family Member',
       email: authUserEmail ?? undefined,
       isVerified: true,
-      gender: 'M' as const,
+      gender: 'M' ,
       birthYear: 1996,
       generation: 2,
       roleLabel: 'You',
@@ -578,11 +578,11 @@ export function App() {
       bio: '',
       parentIds: [],
       spouseIds: [],
-      privacyLevel: 'immediate' as const,
-      networkTags: ['Family' as const],
+      privacyLevel: 'immediate' ,
+      networkTags: ['Family' ],
     };
 
-  const handleCompleteOnboarding = async (e: React.FormEvent) => {
+  const handleCompleteOnboarding = async (e) => {
     e.preventDefault();
     if (!authUserEmail) return;
     setOnboardingError(null);
@@ -629,7 +629,7 @@ export function App() {
       (parts[0]?.[0] ?? 'C') + (parts[1]?.[0] ?? parts[0]?.[1] ?? '')
     ).toUpperCase();
 
-    const updatedSelf: Person = selfInDb
+    const updatedSelf = selfInDb
       ? {
           ...selfInDb,
           name: cleanName,
@@ -684,14 +684,14 @@ export function App() {
     setOnboardingSaving(false);
   };
 
-  const handleSendConnectionRequest = (toUserId: string) => {
+  const handleSendConnectionRequest = (toUserId) => {
     const existing = connections.find(
       (c) =>
         (c.fromUserId === currentUser.id && c.toUserId === toUserId) ||
         (c.toUserId === currentUser.id && c.fromUserId === toUserId)
     );
     if (existing) return;
-    const req: ConnectionRequest = {
+    const req = {
       id: `conn-${Date.now()}`,
       fromUserId: currentUser.id,
       toUserId,
@@ -702,11 +702,11 @@ export function App() {
     void syncConnectionToSupabase(req);
   };
 
-  const handleRespondConnectionRequest = (requestId: string, accept: boolean) => {
+  const handleRespondConnectionRequest = (requestId, accept) => {
     setConnections((prev) =>
       prev.map((c) => {
         if (c.id !== requestId) return c;
-        const updated: ConnectionRequest = {
+        const updated = {
           ...c,
           status: accept ? 'accepted' : 'declined',
         };
@@ -716,7 +716,7 @@ export function App() {
     );
   };
 
-  const handleStartDirectMessage = (person: Person) => {
+  const handleStartDirectMessage = (person) => {
     const existingDm = circles.find(
       (c) =>
         c.isDirectMessage &&
@@ -728,7 +728,7 @@ export function App() {
       setActiveDmPartnerId(person.id);
       return;
     }
-    const dmCircle: Circle = {
+    const dmCircle = {
       id: `dm-${[currentUser.id, person.id].sort().join('-')}`,
       name: person.name,
       type: 'custom',
@@ -764,14 +764,14 @@ export function App() {
   );
 
   const handleAddConnectedToTree = (
-    connected: Person,
-    relation: string,
-    generation: number,
-    parentId?: string,
-    spouseId?: string,
-    birthOrder?: number
+    connected,
+    relation,
+    generation,
+    parentId,
+    spouseId,
+    birthOrder
   ) => {
-    const node: Person = {
+    const node = {
       id: `tree-${currentUser.id}-${connected.id}`,
       name: connected.name,
       // Omit username & email on tree-node copies so idx_people_username_unique and selfInDb lookup never collide
@@ -801,7 +801,7 @@ export function App() {
         if (spouseId && p.id === spouseId && !p.spouseIds.some((s) => s.partnerId === node.id)) {
           const updated = {
             ...p,
-            spouseIds: [...p.spouseIds, { partnerId: node.id, status: 'married' as const }],
+            spouseIds: [...p.spouseIds, { partnerId: node.id, status: 'married'  }],
           };
           void syncPersonToSupabase(updated);
           return updated;
@@ -813,8 +813,8 @@ export function App() {
     void syncPersonToSupabase(node);
   };
 
-  const handleAddPlaceholderToTree = (member: Omit<Person, 'id'>, spouseId?: string) => {
-    const node: Person = {
+  const handleAddPlaceholderToTree = (member, spouseId) => {
+    const node = {
       ...member,
       id: `ph-${Date.now()}`,
       isPlaceholder: true,
@@ -826,7 +826,7 @@ export function App() {
         if (spouseId && p.id === spouseId && !p.spouseIds.some((s) => s.partnerId === node.id)) {
           const updated = {
             ...p,
-            spouseIds: [...p.spouseIds, { partnerId: node.id, status: 'married' as const }],
+            spouseIds: [...p.spouseIds, { partnerId: node.id, status: 'married'  }],
           };
           void syncPersonToSupabase(updated);
           return updated;
@@ -840,9 +840,9 @@ export function App() {
 
   // Visual 2D Mind-Map node linking that automatically updates the 3D Tree & Supabase!
   const handleLinkNodes = (
-    sourceId: string,
-    targetId: string,
-    linkType: 'child' | 'parent' | 'spouse'
+    sourceId,
+    targetId,
+    linkType
   ) => {
     if (sourceId === targetId) return;
     setPeople((prev) =>
@@ -861,7 +861,7 @@ export function App() {
           if (p.id === sourceId && !p.spouseIds.some((s) => s.partnerId === targetId)) {
             const updated = {
               ...p,
-              spouseIds: [...p.spouseIds, { partnerId: targetId, status: 'married' as const }],
+              spouseIds: [...p.spouseIds, { partnerId: targetId, status: 'married'  }],
             };
             void syncPersonToSupabase(updated);
             return updated;
@@ -869,7 +869,7 @@ export function App() {
           if (p.id === targetId && !p.spouseIds.some((s) => s.partnerId === sourceId)) {
             const updated = {
               ...p,
-              spouseIds: [...p.spouseIds, { partnerId: sourceId, status: 'married' as const }],
+              spouseIds: [...p.spouseIds, { partnerId: sourceId, status: 'married'  }],
             };
             void syncPersonToSupabase(updated);
             return updated;
@@ -880,7 +880,7 @@ export function App() {
     );
   };
 
-  const handleRsvp = (circleId: string, status: 'going' | 'maybe' | 'declined') => {
+  const handleRsvp = (circleId, status) => {
     setCircles((prev) =>
       prev.map((c) => {
         if (c.id !== circleId) return c;
@@ -891,7 +891,7 @@ export function App() {
     );
   };
 
-  const handleAnswerPrompt = (promptId: string, answer: string) => {
+  const handleAnswerPrompt = (promptId, answer) => {
     setPrompts((prev) =>
       prev.map((pr) => {
         if (pr.id !== promptId) return pr;
@@ -902,7 +902,7 @@ export function App() {
     );
     const prompt = prompts.find((p) => p.id === promptId);
     if (prompt) {
-      const newEv: TimelineEvent = {
+      const newEv = {
         id: `ev-${Date.now()}`,
         title: prompt.title,
         date: '2026-12-03',
@@ -922,14 +922,14 @@ export function App() {
   };
 
   const handleCreateInvitation = (
-    draft: Omit<
-      FamilyInvitation,
-      'id' | 'token' | 'status' | 'createdAt' | 'expiresAt' | 'invitedById' | 'invitedByName'
-    >
-  ): FamilyInvitation => {
+    draft
+
+
+
+  ) => {
     const now = new Date();
     const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const inv: FamilyInvitation = {
+    const inv = {
       ...draft,
       id: `CLAN-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Date.now()
         .toString(36)
@@ -946,7 +946,7 @@ export function App() {
     return inv;
   };
 
-  const handleAcceptInvitation = (inviteId: string) => {
+  const handleAcceptInvitation = (inviteId) => {
     const target = invitations.find((i) => i.id === inviteId);
     if (!target || target.status !== 'Pending') return;
     setInvitations((prev) =>
@@ -962,7 +962,7 @@ export function App() {
     if (!alreadyExists) {
       const parts = target.inviteeName.trim().split(/\s+/);
       const initials = ((parts[0]?.[0] ?? 'C') + (parts[1]?.[0] ?? parts[0]?.[1] ?? '')).toUpperCase();
-      const verifiedMember: Person = {
+      const verifiedMember = {
         id: `p-${Date.now()}`,
         name: target.inviteeName,
         email: target.email.toLowerCase(),
@@ -996,13 +996,13 @@ export function App() {
     }
   };
 
-  const handleExpireInvitation = (inviteId: string) => {
+  const handleExpireInvitation = (inviteId) => {
     setInvitations((prev) =>
       prev.map((inv) => (inv.id === inviteId ? { ...inv, status: 'Expired' } : inv))
     );
   };
 
-  const handleResendInvitation = (inviteId: string) => {
+  const handleResendInvitation = (inviteId) => {
     const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     setInvitations((prev) =>
       prev.map((inv) =>
@@ -1011,13 +1011,13 @@ export function App() {
     );
   };
 
-  const handleUpdatePerson = (updated: Person) => {
+  const handleUpdatePerson = (updated) => {
     setPeople((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     setSelectedPerson((prev) => (prev && prev.id === updated.id ? updated : prev));
     if (appMode === 'production') void syncPersonToSupabase(updated);
   };
 
-  const handleRemovePerson = (personId: string) => {
+  const handleRemovePerson = (personId) => {
     setPeople((prev) => prev.filter((p) => p.id !== personId));
     setCircles((prev) =>
       prev.map((c) => {
@@ -1030,7 +1030,7 @@ export function App() {
     if (appMode === 'production') void deletePersonFromSupabase(personId);
   };
 
-  const handleToggleMute = (personId: string) => {
+  const handleToggleMute = (personId) => {
     setPeople((prev) =>
       prev.map((p) => {
         if (p.id !== personId) return p;
@@ -1046,17 +1046,17 @@ export function App() {
     );
   };
 
-  const handleAddEvent = (ev: Omit<TimelineEvent, 'id' | 'enrichments'>) => {
-    const newEv: TimelineEvent = { ...ev, id: `ev-${Date.now()}`, enrichments: [] };
+  const handleAddEvent = (ev) => {
+    const newEv = { ...ev, id: `ev-${Date.now()}`, enrichments: [] };
     setEvents((prev) => [...prev, newEv]);
     if (appMode === 'production') void syncEventToSupabase(newEv);
   };
 
-  const handleAddEnrichment = (eventId: string, text: string) => {
+  const handleAddEnrichment = (eventId, text) => {
     setEvents((prev) =>
       prev.map((ev) => {
         if (ev.id !== eventId) return ev;
-        const updated: TimelineEvent = {
+        const updated = {
           ...ev,
           enrichments: [
             ...ev.enrichments,
@@ -1075,12 +1075,12 @@ export function App() {
   };
 
   const handleSendMessage = (
-    circleId: string,
-    text: string,
-    replyToId?: string,
-    mediaItems?: MediaItem[]
+    circleId,
+    text,
+    replyToId,
+    mediaItems
   ) => {
-    const newMsg: ChatMessage = {
+    const newMsg = {
       id: `m-${Date.now()}`,
       circleId,
       senderId: currentUser.id,
@@ -1093,7 +1093,7 @@ export function App() {
     if (appMode === 'production') void syncMessageToSupabase(newMsg);
   };
 
-  const handleReactMessage = (messageId: string, emoji: string) => {
+  const handleReactMessage = (messageId, emoji) => {
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== messageId) return m;
@@ -1111,13 +1111,13 @@ export function App() {
     );
   };
 
-  const handleCreateCircle = (circle: Omit<Circle, 'id'>) => {
-    const newCircle: Circle = { ...circle, id: `c-${Date.now()}` };
+  const handleCreateCircle = (circle) => {
+    const newCircle = { ...circle, id: `c-${Date.now()}` };
     setCircles((prev) => [...prev, newCircle]);
     if (appMode === 'production') void syncCircleToSupabase(newCircle);
   };
 
-  const handleAddMemberToCircle = (circleId: string, personId: string) => {
+  const handleAddMemberToCircle = (circleId, personId) => {
     const targetPerson = people.find((p) => p.id === personId);
     if (!targetPerson?.isVerified) return; // Only verified members can be added to Circles
     setCircles((prev) =>
@@ -1130,7 +1130,7 @@ export function App() {
     );
   };
 
-  const handleRemoveMemberFromCircle = (circleId: string, personId: string) => {
+  const handleRemoveMemberFromCircle = (circleId, personId) => {
     setCircles((prev) =>
       prev.map((c) => {
         if (c.id !== circleId) return c;
@@ -1141,11 +1141,11 @@ export function App() {
     );
   };
 
-  const handleVotePoll = (circleId: string, optionId: string) => {
+  const handleVotePoll = (circleId, optionId) => {
     setCircles((prev) =>
       prev.map((c) => {
         if (c.id !== circleId || !c.poll) return c;
-        const updated: Circle = {
+        const updated = {
           ...c,
           poll: {
             ...c.poll,
@@ -1163,11 +1163,11 @@ export function App() {
     );
   };
 
-  const handleToggleTask = (circleId: string, taskId: string) => {
+  const handleToggleTask = (circleId, taskId) => {
     setCircles((prev) =>
       prev.map((c) => {
         if (c.id !== circleId) return c;
-        const updated: Circle = {
+        const updated = {
           ...c,
           tasks: c.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
         };
@@ -1177,11 +1177,11 @@ export function App() {
     );
   };
 
-  const handleAddTask = (circleId: string, title: string) => {
+  const handleAddTask = (circleId, title) => {
     setCircles((prev) =>
       prev.map((c) => {
         if (c.id !== circleId) return c;
-        const updated: Circle = {
+        const updated = {
           ...c,
           tasks: [
             ...c.tasks,
@@ -1194,7 +1194,7 @@ export function App() {
     );
   };
 
-  const handleFreezeToTimeline = (circleId: string) => {
+  const handleFreezeToTimeline = (circleId) => {
     const circle = circles.find((c) => c.id === circleId);
     if (!circle || circle.isFrozenToTimeline) return;
 
@@ -1203,7 +1203,7 @@ export function App() {
     if (appMode === 'production') void syncCircleToSupabase(updatedCircle);
 
     const year = Number(circle.eventDate?.slice(0, 4)) || 2026;
-    const newEv: TimelineEvent = {
+    const newEv = {
       id: `ev-frozen-${Date.now()}`,
       title: circle.name,
       date: circle.eventDate ?? '2026-12-20',
@@ -1224,13 +1224,13 @@ export function App() {
   };
 
   const handleCreatePost = (
-    circleId: string,
-    text: string,
-    place: string,
-    isVoice: boolean,
-    mediaItems: MediaItem[]
+    circleId,
+    text,
+    place,
+    isVoice,
+    mediaItems
   ) => {
-    const newPost: FeedPost = {
+    const newPost = {
       id: `fp-${Date.now()}`,
       authorId: currentUser.id,
       circleId,
@@ -1249,12 +1249,12 @@ export function App() {
     if (appMode === 'production') void syncPostToSupabase(newPost);
   };
 
-  const handleToggleLike = (postId: string) => {
+  const handleToggleLike = (postId) => {
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
         const hasLiked = p.likes.includes(currentUser.id);
-        const updated: FeedPost = {
+        const updated = {
           ...p,
           likes: hasLiked
             ? p.likes.filter((id) => id !== currentUser.id)
@@ -1266,11 +1266,11 @@ export function App() {
     );
   };
 
-  const handleAddComment = (postId: string, text: string) => {
+  const handleAddComment = (postId, text) => {
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
-        const updated: FeedPost = {
+        const updated = {
           ...p,
           comments: [
             ...p.comments,
@@ -1288,14 +1288,14 @@ export function App() {
     );
   };
 
-  const handleSaveToTimeline = (postId: string) => {
+  const handleSaveToTimeline = (postId) => {
     const post = posts.find((p) => p.id === postId);
     if (!post || post.isSavedToTimeline) return;
     const updatedPost = { ...post, isSavedToTimeline: true };
     setPosts((prev) => prev.map((p) => (p.id === postId ? updatedPost : p)));
     if (appMode === 'production') void syncPostToSupabase(updatedPost);
 
-    const newEv: TimelineEvent = {
+    const newEv = {
       id: `ev-post-${Date.now()}`,
       title: post.text.slice(0, 48) + (post.text.length > 48 ? '...' : ''),
       date: '2026-12-03',
@@ -1317,7 +1317,7 @@ export function App() {
     if (appMode === 'production') void syncEventToSupabase(newEv);
   };
 
-  const navItems: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
+  const navItems = [
     { id: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
     { id: 'tree', label: 'Tree', icon: <Trees className="w-4 h-4" /> },
     { id: 'timeline', label: 'Timeline', icon: <Clock className="w-4 h-4" /> },

@@ -1,10 +1,10 @@
 import React from 'react';
 
-interface ClanLogoProps {
-  compact?: boolean;
-}
 
-export const ClanLogo: React.FC<ClanLogoProps> = ({ compact = false }) => {
+
+
+
+export const ClanLogo = ({ compact = false }) => {
   return (
     <div className="inline-flex items-center gap-2 select-none">
       <img

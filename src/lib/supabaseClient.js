@@ -1,39 +1,39 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import type {
-  ChatMessage,
-  Circle,
-  ConnectionRequest,
-  FamilyPrompt,
-  FeedPost,
-  MediaItem,
-  Person,
-  TimelineEvent,
-} from '../types/clan';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+
+
+
+
+
+
+
+
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ;
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabaseAnonKey && supabaseUrl.startsWith('http')
 );
 
-export const DEFAULT_APP_MODE: 'demo' | 'production' = isSupabaseConfigured
+export const DEFAULT_APP_MODE = isSupabaseConfigured
   ? 'production'
   : 'demo';
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
 
-export async function signInWithEmail(email: string, password: string) {
+export async function signInWithEmail(email, password) {
   if (!supabase) return { error: 'Supabase not configured' };
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   return { error: error?.message ?? null };
 }
 
-export async function signUpWithEmail(email: string, password: string, fullName?: string) {
+export async function signUpWithEmail(email, password, fullName) {
   if (!supabase) return { error: 'Supabase not configured', needsConfirmation: false };
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -75,17 +75,17 @@ export async function signOutSupabase() {
   await supabase.auth.signOut();
 }
 
-export interface ClanSnapshot {
-  people: Person[];
-  events: TimelineEvent[];
-  circles: Circle[];
-  messages: ChatMessage[];
-  posts: FeedPost[];
-  prompts: FamilyPrompt[];
-  connections: ConnectionRequest[];
-}
 
-export async function fetchProductionClanData(): Promise<Partial<ClanSnapshot> | null> {
+
+
+
+
+
+
+
+
+
+export async function fetchProductionClanData() {
   if (!supabase) return null;
 
   const [peopleRes, eventsRes, circlesRes, messagesRes, postsRes, promptsRes, connRes] =
@@ -105,17 +105,17 @@ export async function fetchProductionClanData(): Promise<Partial<ClanSnapshot> |
   }
 
   return {
-    people: (peopleRes.data as Person[]) ?? [],
-    events: (eventsRes.data as TimelineEvent[]) ?? [],
-    circles: (circlesRes.data as Circle[]) ?? [],
-    messages: (messagesRes.data as ChatMessage[]) ?? [],
-    posts: (postsRes.data as FeedPost[]) ?? [],
-    prompts: (promptsRes.data as FamilyPrompt[]) ?? [],
-    connections: connRes.error ? [] : ((connRes.data as ConnectionRequest[]) ?? []),
+    people: (peopleRes.data ) ?? [],
+    events: (eventsRes.data ) ?? [],
+    circles: (circlesRes.data ) ?? [],
+    messages: (messagesRes.data ) ?? [],
+    posts: (postsRes.data ) ?? [],
+    prompts: (promptsRes.data ) ?? [],
+    connections: connRes.error ? [] : ((connRes.data ) ?? []),
   };
 }
 
-export async function seedProductionIfEmpty(snapshot: ClanSnapshot) {
+export async function seedProductionIfEmpty(snapshot) {
   if (!supabase) return;
   const { count } = await supabase
     .from('people')
@@ -131,9 +131,9 @@ export async function seedProductionIfEmpty(snapshot: ClanSnapshot) {
 }
 
 export async function uploadMediaToSupabase(
-  file: File,
-  type: 'image' | 'video'
-): Promise<MediaItem> {
+  file,
+  type
+) {
   if (supabase) {
     const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${file.name.replace(
       /[^a-zA-Z0-9._-]/g,
@@ -156,7 +156,7 @@ export async function uploadMediaToSupabase(
 
   // Fallback for images <= 4MB: inline Data URL so feed posts persist across sessions without restrictions
   if (type === 'image' && file.size <= 4 * 1024 * 1024) {
-    const dataUrl = await new Promise<string>((resolve) => {
+    const dataUrl = await new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
       reader.onerror = () => resolve('');
@@ -180,7 +180,7 @@ export async function uploadMediaToSupabase(
   };
 }
 
-export async function syncPersonToSupabase(person: Person): Promise<{ ok: boolean; error?: string }> {
+export async function syncPersonToSupabase(person) {
   if (!supabase) return { ok: true };
   // Remove undefined keys so Postgres/PostgREST never rejects optional fields
   const cleanPayload = Object.fromEntries(
@@ -203,42 +203,42 @@ export async function syncPersonToSupabase(person: Person): Promise<{ ok: boolea
   return { ok: true };
 }
 
-export async function deletePersonFromSupabase(personId: string) {
+export async function deletePersonFromSupabase(personId) {
   if (!supabase) return;
   await supabase.from('people').delete().eq('id', personId);
 }
 
-export async function syncEventToSupabase(event: TimelineEvent) {
+export async function syncEventToSupabase(event) {
   if (!supabase) return;
   await supabase.from('timeline_events').upsert(event, { onConflict: 'id' });
 }
 
-export async function syncCircleToSupabase(circle: Circle) {
+export async function syncCircleToSupabase(circle) {
   if (!supabase) return;
   await supabase.from('circles').upsert(circle, { onConflict: 'id' });
 }
 
-export async function syncMessageToSupabase(message: ChatMessage) {
+export async function syncMessageToSupabase(message) {
   if (!supabase) return;
   await supabase.from('messages').insert(message);
 }
 
-export async function syncPostToSupabase(post: FeedPost) {
+export async function syncPostToSupabase(post) {
   if (!supabase) return;
   await supabase.from('feed_posts').upsert(post, { onConflict: 'id' });
 }
 
-export async function syncPromptToSupabase(prompt: FamilyPrompt) {
+export async function syncPromptToSupabase(prompt) {
   if (!supabase) return;
   await supabase.from('family_prompts').upsert(prompt, { onConflict: 'id' });
 }
 
-export async function syncConnectionToSupabase(connection: ConnectionRequest) {
+export async function syncConnectionToSupabase(connection) {
   if (!supabase) return;
   await supabase.from('clan_connections').upsert(connection, { onConflict: 'id' });
 }
 
-export async function deleteConnectionFromSupabase(connectionId: string) {
+export async function deleteConnectionFromSupabase(connectionId) {
   if (!supabase) return;
   await supabase.from('clan_connections').delete().eq('id', connectionId);
 }

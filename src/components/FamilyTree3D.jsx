@@ -4,29 +4,29 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { Pause, Play, Maximize2, Loader2, X, User } from 'lucide-react';
-import type { Person } from '../types/clan';
 
-interface FamilyTree3DProps {
-  people: Person[];
-  currentUserId: string;
-  fullPage?: boolean;
-  onSelectPerson: (person: Person) => void;
-}
 
-type TierFilter = 'all' | 'root' | 'trunk' | 'flower';
-type TreeThemeKey = 'emerald' | 'autumn' | 'blossom' | 'mystic';
 
-const TREE_THEMES: Record<
-  TreeThemeKey,
-  {
-    label: string;
-    swatch: string;
-    leafTint: string;
-    leafMix: number;
-    bg: string;
-    pedestal: string;
-  }
-> = {
+
+
+
+
+
+
+
+
+
+const TREE_THEMES
+
+
+
+
+
+
+
+
+
+ = {
   emerald: {
     label: 'Emerald',
     swatch: '#2E7D32',
@@ -61,24 +61,24 @@ const TREE_THEMES: Record<
   },
 };
 
-interface TargetNode {
-  person: Person;
-  tier: 'elder' | 'root' | 'trunk' | 'flower';
-  angle: number;
-  yRatio: number;
-  fallbackRadius: number;
-}
+
+
+
+
+
+
+
 
 function createCompactMedallionSprite(
-  person: Person,
-  isCurrentUser: boolean,
-  tier: TargetNode['tier']
-): THREE.Sprite {
+  person,
+  isCurrentUser,
+  tier
+) {
   const canvas = document.createElement('canvas');
   const dpr = 2;
   canvas.width = 96 * dpr;
   canvas.height = 96 * dpr;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
 
   const ringColor =
@@ -201,81 +201,81 @@ function createCompactMedallionSprite(
 }
 
 // Module-level GLB scene cache so switching tabs reloads in <0.1s
-let cachedTreeScene: THREE.Group | null = null;
-let cachedFlowerScene: THREE.Group | null = null;
+let cachedTreeScene = null;
+let cachedFlowerScene = null;
 
-export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
+export const FamilyTree3D = ({
   people,
   currentUserId,
   fullPage = false,
   onSelectPerson,
 }) => {
-  const mountRef = useRef<HTMLDivElement | null>(null);
+  const mountRef = useRef(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const autoRotateRef = useRef(true);
-  const [tierFilter, setTierFilter] = useState<TierFilter>('all');
-  const tierFilterRef = useRef<TierFilter>('all');
-  const [themeKey, setThemeKey] = useState<TreeThemeKey>('emerald');
-  const leafUniformsRef = useRef<{
-    uLeafTint: { value: THREE.Color };
-    uLeafMix: { value: number };
-  }>({
+  const [tierFilter, setTierFilter] = useState('all');
+  const tierFilterRef = useRef('all');
+  const [themeKey, setThemeKey] = useState('emerald');
+  const leafUniformsRef = useRef
+
+
+({
     uLeafTint: { value: new THREE.Color('#2E7D32') },
     uLeafMix: { value: 0.0 },
   });
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
-  const selectedPersonIdRef = useRef<string | null>(null);
-  const [hoveredPerson, setHoveredPerson] = useState<Person | null>(null);
-  const [loadProgress, setLoadProgress] = useState<number>(0);
-  const [isLoaded, setIsLoaded] = useState<boolean>(false);
-  const [loadingElapsedSec, setLoadingElapsedSec] = useState<string>('0.0');
-  const [lastLoadSec, setLastLoadSec] = useState<string | null>(null);
+  const [selectedPersonId, setSelectedPersonId] = useState(null);
+  const selectedPersonIdRef = useRef(null);
+  const [hoveredPerson, setHoveredPerson] = useState(null);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadingElapsedSec, setLoadingElapsedSec] = useState('0.0');
+  const [lastLoadSec, setLastLoadSec] = useState(null);
 
-  const controlsRef = useRef<OrbitControls | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const dynamicGroupRef = useRef<THREE.Group | null>(null);
-  const treeMeshesRef = useRef<THREE.Mesh[]>([]);
-  const treeHeightRef = useRef<number>(6.5);
-  const flowerModelRef = useRef<THREE.Object3D | null>(null);
-  const clickableTargetsRef = useRef<THREE.Object3D[]>([]);
-  const objToPersonRef = useRef<Map<THREE.Object3D, Person>>(new Map());
+  const controlsRef = useRef(null);
+  const cameraRef = useRef(null);
+  const sceneRef = useRef(null);
+  const dynamicGroupRef = useRef(null);
+  const treeMeshesRef = useRef([]);
+  const treeHeightRef = useRef(6.5);
+  const flowerModelRef = useRef(null);
+  const clickableTargetsRef = useRef([]);
+  const objToPersonRef = useRef(new Map());
 
-  const pedestalRef = useRef<THREE.Mesh | null>(null);
-  const hemiLightRef = useRef<THREE.HemisphereLight | null>(null);
-  const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
-  const fillLightRef = useRef<THREE.DirectionalLight | null>(null);
-  const tierSpotRef = useRef<THREE.SpotLight | null>(null);
-  const zoneRingRef = useRef<THREE.Mesh | null>(null);
-  const targetYRef = useRef<number>(3.0);
+  const pedestalRef = useRef(null);
+  const hemiLightRef = useRef(null);
+  const keyLightRef = useRef(null);
+  const fillLightRef = useRef(null);
+  const tierSpotRef = useRef(null);
+  const zoneRingRef = useRef(null);
+  const targetYRef = useRef(3.0);
 
-  const nodeVisualsRef = useRef<
-    {
-      person: Person;
-      tier: TargetNode['tier'];
-      sprite: THREE.Sprite;
-      halo: THREE.Mesh;
-      anchor: THREE.Mesh;
-      baseSpriteY: number;
-      phase: number;
-    }[]
-  >([]);
+  const nodeVisualsRef = useRef
 
-  const flowerInstancesRef = useRef<
-    { obj: THREE.Object3D; baseRotZ: number; baseY: number; phase: number }[]
-  >([]);
 
-  const linkVisualsRef = useRef<
-    {
-      fromId: string;
-      toId: string;
-      mesh: THREE.Mesh;
-    }[]
-  >([]);
+
+
+
+
+
+
+
+([]);
+
+  const flowerInstancesRef = useRef
+
+([]);
+
+  const linkVisualsRef = useRef
+
+
+
+
+
+([]);
 
   const applySelectionAndFilter = useCallback(
-    (selId: string | null, filter: TierFilter) => {
-      const connectedIds = new Set<string>();
+    (selId, filter) => {
+      const connectedIds = new Set();
       if (selId) connectedIds.add(selId);
 
       linkVisualsRef.current.forEach(({ fromId, toId, mesh }) => {
@@ -285,7 +285,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
         if (isConnected) {
           connectedIds.add(fromId);
           connectedIds.add(toId);
-          (mesh.material as THREE.MeshBasicMaterial).opacity = 0.95;
+          (mesh.material ).opacity = 0.95;
         }
       });
 
@@ -296,9 +296,9 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
           tier === filter;
 
         const isRelevant = selId ? connectedIds.has(person.id) : matchesTier;
-        (sprite.material as THREE.SpriteMaterial).opacity = isRelevant ? 1.0 : 0.24;
-        (anchor.material as THREE.MeshStandardMaterial).opacity = isRelevant ? 1.0 : 0.25;
-        (anchor.material as THREE.MeshStandardMaterial).transparent = !isRelevant;
+        (sprite.material ).opacity = isRelevant ? 1.0 : 0.24;
+        (anchor.material ).opacity = isRelevant ? 1.0 : 0.25;
+        (anchor.material ).transparent = !isRelevant;
         sprite.scale.setScalar(person.id === selId ? 0.9 : 0.68);
         halo.visible =
           person.id === selId || (matchesTier && filter !== 'all');
@@ -326,7 +326,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     const treeHeight = treeHeightRef.current;
 
     // Group ALL people cleanly by generation so newly added members always render!
-    const targetNodes: TargetNode[] = [];
+    const targetNodes = [];
 
     // 1. Roots (Gen 0 & Gen 1)
     const rootPeople = people.filter((p) => p.generation <= 1);
@@ -346,7 +346,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       .filter((p) => p.generation === 2)
       .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || a.birthYear - b.birthYear);
     const trunkPhase = Math.PI / Math.max(2, trunkPeople.length);
-    const trunkAngleById = new Map<string, number>();
+    const trunkAngleById = new Map();
 
     trunkPeople.forEach((person, idx) => {
       const angle = (idx / Math.max(1, trunkPeople.length)) * Math.PI * 2 + trunkPhase;
@@ -381,7 +381,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     });
 
     const surfaceRaycaster = new THREE.Raycaster();
-    const posById = new Map<string, { pos: THREE.Vector3; tier: TargetNode['tier'] }>();
+    const posById = new Map();
 
     const banyanBarkMat = new THREE.MeshStandardMaterial({
       color: '#5A3E32',
@@ -390,11 +390,11 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     });
 
     const addOrganicStem = (
-      start: THREE.Vector3,
-      end: THREE.Vector3,
-      radius: number,
+      start,
+      end,
+      radius,
       sway = 0.08,
-      stemMat: THREE.Material = banyanBarkMat
+      stemMat = banyanBarkMat
     ) => {
       const mid = new THREE.Vector3().lerpVectors(start, end, 0.5);
       mid.x += sway;
@@ -417,7 +417,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       const c = document.createElement('canvas');
       c.width = 128;
       c.height = 128;
-      const ctx = c.getContext('2d')!;
+      const ctx = c.getContext('2d');
       const grad = ctx.createLinearGradient(0, 128, 0, 0);
       grad.addColorStop(0, '#D6456B');
       grad.addColorStop(0.45, '#F2849E');
@@ -460,7 +460,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     });
 
     // Create a single cupped organic petal geometry
-    const createCuppedPetalGeo = (width: number, length: number) => {
+    const createCuppedPetalGeo = (width, length) => {
       const geo = new THREE.PlaneGeometry(width, length, 8, 10);
       geo.translate(0, length / 2, 0);
       const pos = geo.attributes.position;
@@ -484,7 +484,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     const innerPetalGeo = createCuppedPetalGeo(0.17, 0.23);
     const sepalGeo = createCuppedPetalGeo(0.1, 0.18);
 
-    const createBlossomFruitCluster = (pos: THREE.Vector3, outDir: THREE.Vector3) => {
+    const createBlossomFruitCluster = (pos, outDir) => {
       // Use custom Meshy 3D flower .glb if loaded!
       if (flowerModelRef.current) {
         const flowerClone = flowerModelRef.current.clone(true);
@@ -592,7 +592,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       const dirZ = Math.cos(angle);
       const sway = idx % 2 === 0 ? 0.09 : -0.09;
 
-      let tipPos: THREE.Vector3;
+      let tipPos;
 
       if (tier === 'root' || tier === 'elder') {
         // Place EVERY Root user uniformly at the outermost END of the .glb tree's spreading roots!
@@ -717,7 +717,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       objToPersonRef.current.set(sprite, person);
     });
 
-    const addHierarchyLeyline = (fromId: string, toId: string, color: string) => {
+    const addHierarchyLeyline = (fromId, toId, color) => {
       const from = posById.get(fromId);
       const to = posById.get(toId);
       if (!from || !to) return;
@@ -743,7 +743,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       linkVisualsRef.current.push({ fromId, toId, mesh });
     };
 
-    const seenSpousePairs = new Set<string>();
+    const seenSpousePairs = new Set();
     targetNodes.forEach(({ person }) => {
       person.spouseIds.forEach((sp) => {
         if (!posById.has(sp.partnerId)) return;
@@ -787,7 +787,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       sceneRef.current.fog = new THREE.Fog(t.bg, 20, 38);
     }
     if (pedestalRef.current) {
-      (pedestalRef.current.material as THREE.MeshStandardMaterial).color.set(t.pedestal);
+      (pedestalRef.current.material ).color.set(t.pedestal);
     }
   }, [themeKey]);
 
@@ -828,7 +828,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
         zoneRing.visible = true;
         zoneRing.position.y = zoneConfig.y;
         zoneRing.scale.setScalar(zoneConfig.radius);
-        (zoneRing.material as THREE.MeshBasicMaterial).color.set(zoneConfig.color);
+        (zoneRing.material ).color.set(zoneConfig.color);
       }
     }
   }, [tierFilter]);
@@ -941,7 +941,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 32;
     pCanvas.height = 32;
-    const pCtx = pCanvas.getContext('2d')!;
+    const pCtx = pCanvas.getContext('2d');
     const pGrad = pCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
     pGrad.addColorStop(0, 'rgba(255, 240, 175, 1)');
     pGrad.addColorStop(0.5, 'rgba(244, 162, 97, 0.55)');
@@ -964,7 +964,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       setLoadingElapsedSec(((performance.now() - loadStartMs) / 1000).toFixed(1));
     }, 100);
 
-    const applyTreeModel = (rawModel: THREE.Group) => {
+    const applyTreeModel = (rawModel) => {
       const model = rawModel.clone();
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
@@ -980,10 +980,10 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       model.position.z -= center.z;
       model.position.y -= scaledBox.min.y;
 
-      const treeMeshes: THREE.Mesh[] = [];
+      const treeMeshes = [];
       model.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          const mesh = child as THREE.Mesh;
+        if ((child ).isMesh) {
+          const mesh = child ;
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           treeMeshes.push(mesh);
@@ -1025,7 +1025,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       setIsLoaded(true);
     };
 
-    const applyFlowerModel = (rawFlower: THREE.Group) => {
+    const applyFlowerModel = (rawFlower) => {
       const flower = rawFlower.clone();
       const box = new THREE.Box3().setFromObject(flower);
       const size = new THREE.Vector3();
@@ -1042,7 +1042,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       flower.position.y -= scaledBox.min.y + 0.08;
 
       flower.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
+        if ((child ).isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
         }
@@ -1107,17 +1107,17 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
 
-    const updatePointer = (e: PointerEvent) => {
+    const updatePointer = (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     };
 
-    const onPointerDown = (e: PointerEvent) => {
+    const onPointerDown = (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const onPointerMove = (e) => {
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableTargetsRef.current, false);
@@ -1131,7 +1131,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       }
     };
 
-    const onPointerUp = (e: PointerEvent) => {
+    const onPointerUp = (e) => {
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       if (Math.hypot(dx, dy) > 6) return;
@@ -1185,7 +1185,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       });
 
       // Drifting sunlit pollen particles
-      const pAttr = particleGeo.attributes.position as THREE.BufferAttribute;
+      const pAttr = particleGeo.attributes.position ;
       for (let i = 0; i < particleCount; i++) {
         let py = pAttr.getY(i) + 0.004;
         if (py > 6.5) py = 0.5;
@@ -1210,16 +1210,16 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       dracoLoader.dispose();
       // Full WebGL memory cleanup to prevent GPU leaks across tab switches
       scene.traverse((obj) => {
-        if ((obj as THREE.Mesh).geometry) {
-          (obj as THREE.Mesh).geometry.dispose();
+        if ((obj ).geometry) {
+          (obj ).geometry.dispose();
         }
-        const mat = (obj as THREE.Mesh).material;
+        const mat = (obj ).material;
         if (mat) {
           const mats = Array.isArray(mat) ? mat : [mat];
           mats.forEach((m) => {
             Object.values(m).forEach((val) => {
-              if (val && typeof (val as THREE.Texture).dispose === 'function') {
-                (val as THREE.Texture).dispose();
+              if (val && typeof (val ).dispose === 'function') {
+                (val ).dispose();
               }
             });
             m.dispose();
@@ -1305,7 +1305,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
                 ['root', 'Roots'],
                 ['trunk', 'Trunk'],
                 ['flower', 'Flowers'],
-              ] as const
+              ] 
             ).map(([key, label]) => (
               <button
                 key={key}
@@ -1397,7 +1397,7 @@ export const FamilyTree3D: React.FC<FamilyTree3DProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#E5E0D5] shadow-2xs">
         <span className="text-[11px] font-bold text-[#5C6B5E]">Tree Leaves</span>
         <div className="flex flex-wrap items-center gap-1">
-          {(Object.keys(TREE_THEMES) as TreeThemeKey[]).map((key) => {
+          {(Object.keys(TREE_THEMES) ).map((key) => {
             const theme = TREE_THEMES[key];
             const active = themeKey === key;
             return (

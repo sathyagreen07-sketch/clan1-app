@@ -4,19 +4,19 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { Eye, Loader2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
-import type { Person } from '../types/clan';
 
-interface FamilyTree3DBranchesProps {
-  people: Person[];
-  currentUserId: string;
-  fullPage?: boolean;
-  onSelectPerson: (person: Person) => void;
-}
 
-let cachedOriginalTree: THREE.Group | null = null;
-let cachedBranchUnit: THREE.Group | null = null;
 
-function createWoodMedallionSprite(person: Person, isSelf: boolean): THREE.Sprite {
+
+
+
+
+
+
+let cachedOriginalTree = null;
+let cachedBranchUnit = null;
+
+function createWoodMedallionSprite(person, isSelf) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 300;
@@ -110,25 +110,25 @@ function createWoodMedallionSprite(person: Person, isSelf: boolean): THREE.Sprit
   return sprite;
 }
 
-export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
+export const FamilyTree3DBranches = ({
   people,
   currentUserId,
   fullPage = false,
   onSelectPerson,
 }) => {
-  const mountRef = useRef<HTMLDivElement | null>(null);
+  const mountRef = useRef(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const autoRotateRef = useRef(true);
   const [isLoaded, setIsLoaded] = useState(Boolean(cachedOriginalTree));
   const [loadProgress, setLoadProgress] = useState(0);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
-  const [hoveredPerson, setHoveredPerson] = useState<Person | null>(null);
+  const [selectedPersonId, setSelectedPersonId] = useState(null);
+  const [hoveredPerson, setHoveredPerson] = useState(null);
 
-  const controlsRef = useRef<OrbitControls | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const personPosRef = useRef<Map<string, THREE.Vector3>>(new Map());
-  const personSpriteRef = useRef<Map<string, THREE.Sprite>>(new Map());
-  const highlightGroupRef = useRef<THREE.Group | null>(null);
+  const controlsRef = useRef(null);
+  const cameraRef = useRef(null);
+  const personPosRef = useRef(new Map());
+  const personSpriteRef = useRef(new Map());
+  const highlightGroupRef = useRef(null);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
@@ -153,7 +153,7 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
       return;
     }
 
-    const connectedIds = new Set<string>([selected.id]);
+    const connectedIds = new Set([selected.id]);
     selected.parentIds.forEach((id) => connectedIds.add(id));
     selected.spouseIds.forEach((sp) => connectedIds.add(sp.partnerId));
     people.forEach((p) => {
@@ -176,7 +176,7 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
     const origin = personPosRef.current.get(selected.id);
     if (!origin) return;
 
-    const addBeam = (targetId: string, colorHex: string) => {
+    const addBeam = (targetId, colorHex) => {
       const dest = personPosRef.current.get(targetId);
       if (!dest) return;
       const mid = origin.clone().add(dest).multiplyScalar(0.5);
@@ -261,8 +261,8 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
       scene.add(cone);
     }
 
-    const clickableSprites: THREE.Sprite[] = [];
-    const spriteToPerson = new Map<THREE.Sprite, Person>();
+    const clickableSprites = [];
+    const spriteToPerson = new Map();
     personPosRef.current.clear();
     personSpriteRef.current.clear();
 
@@ -271,8 +271,8 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
     scene.add(highlightGroup);
 
     const buildTallerOriginalTree = (
-      rawBaseGlb: THREE.Group,
-      rawBranchUnitGlb: THREE.Group | null
+      rawBaseGlb,
+      rawBranchUnitGlb
     ) => {
       // 1. Reuse ORIGINAL /models/clan1-tree.glb with expanded height (+32%) and wider canopy!
       const baseModel = rawBaseGlb.clone();
@@ -292,7 +292,7 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
       baseModel.position.y -= scaledBox.min.y;
 
       baseModel.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
+        if ((child ).isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
         }
@@ -300,7 +300,7 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
       scene.add(baseModel);
 
       // Optional modular sculpted branch extensions along the 3 wide sub-branch directions
-      let unitTemplate: THREE.Group | null = null;
+      let unitTemplate = null;
       if (rawBranchUnitGlb) {
         const clone = rawBranchUnitGlb.clone();
         const uBox = new THREE.Box3().setFromObject(clone);
@@ -326,9 +326,9 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
       const gen1 = nonRoots.filter((p) => p.generation === minGen + 1);
       const branchCount = Math.max(3, gen1.length);
       const divisionAnchors = gen1.slice(0, branchCount);
-      const divisions: Person[][] = Array.from({ length: branchCount }, () => []);
+      const divisions = Array.from({ length: branchCount }, () => []);
 
-      const findDivision = (person: Person): number => {
+      const findDivision = (person) => {
         const directIdx = divisionAnchors.findIndex((a) => a.id === person.id);
         if (directIdx !== -1) return directIdx;
         for (let d = 0; d < divisionAnchors.length; d++) {
@@ -360,7 +360,7 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
         opacity: 0.35,
       });
 
-      const placeNode = (person: Person, pos: THREE.Vector3, attachTo: THREE.Vector3) => {
+      const placeNode = (person, pos, attachTo) => {
         const sprite = createWoodMedallionSprite(person, person.id === currentUserId);
         sprite.position.copy(pos);
         scene.add(sprite);
@@ -419,8 +419,8 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
-    const loadGlb = (url: string, onProgress?: (pct: number) => void) =>
-      new Promise<THREE.Group | null>((resolve) => {
+    const loadGlb = (url, onProgress) =>
+      new Promise((resolve) => {
         loader.load(
           url,
           (gltf) => resolve(gltf.scene),
@@ -461,36 +461,36 @@ export const FamilyTree3DBranches: React.FC<FamilyTree3DBranchesProps> = ({
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
 
-    const setPtr = (e: PointerEvent) => {
+    const setPtr = (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     };
 
-    const onDown = (e: PointerEvent) => {
+    const onDown = (e) => {
       downPos = { x: e.clientX, y: e.clientY };
     };
 
-    const onMove = (e: PointerEvent) => {
+    const onMove = (e) => {
       setPtr(e);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableSprites, false);
       if (hits.length > 0) {
         renderer.domElement.style.cursor = 'pointer';
-        setHoveredPerson(spriteToPerson.get(hits[0].object as THREE.Sprite) ?? null);
+        setHoveredPerson(spriteToPerson.get(hits[0].object ) ?? null);
       } else {
         renderer.domElement.style.cursor = 'grab';
         setHoveredPerson(null);
       }
     };
 
-    const onUp = (e: PointerEvent) => {
+    const onUp = (e) => {
       if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
       setPtr(e);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableSprites, false);
       if (hits.length > 0) {
-        const person = spriteToPerson.get(hits[0].object as THREE.Sprite);
+        const person = spriteToPerson.get(hits[0].object );
         if (person) {
           setSelectedPersonId((prev) => (prev === person.id ? null : person.id));
         }
