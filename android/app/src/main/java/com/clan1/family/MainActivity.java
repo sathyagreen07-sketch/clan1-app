@@ -1,11 +1,19 @@
 package com.clan1.family;
 
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import androidx.activity.EdgeToEdge;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -123,9 +131,82 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    @CapacitorPlugin(name = "NotifyPlugin")
+    public static class NotifyPlugin extends Plugin {
+        private static final String CHANNEL_ID = "clan1_messages";
+
+        private void ensureChannel() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationManager nm = getContext().getSystemService(NotificationManager.class);
+                if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                    NotificationChannel ch = new NotificationChannel(
+                            CHANNEL_ID,
+                            "Family Messages",
+                            NotificationManager.IMPORTANCE_HIGH
+                    );
+                    ch.setDescription("Real-time direct messages and circle alerts");
+                    nm.createNotificationChannel(ch);
+                }
+            }
+        }
+
+        @PluginMethod
+        public void requestPermission(PluginCall call) {
+            ensureChannel();
+            if (Build.VERSION.SDK_INT >= 33) {
+                if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(
+                            getActivity(),
+                            new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                            1001
+                    );
+                }
+            }
+            call.resolve();
+        }
+
+        @PluginMethod
+        public void showNotification(PluginCall call) {
+            ensureChannel();
+            if (Build.VERSION.SDK_INT >= 33
+                    && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                call.resolve();
+                return;
+            }
+            String title = call.getString("title", "Clan1 Message");
+            String body = call.getString("body", "New family message");
+
+            Intent intent = new Intent(getContext(), MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pi = PendingIntent.getActivity(
+                    getContext(),
+                    (int) (System.currentTimeMillis() & 0xffff),
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
+                    .setSmallIcon(getContext().getApplicationInfo().icon)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+
+            NotificationManager nm = getContext().getSystemService(NotificationManager.class);
+            if (nm != null) {
+                nm.notify((int) (System.currentTimeMillis() & 0x7fffffff), builder.build());
+            }
+            call.resolve();
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkUpdaterPlugin.class);
+        registerPlugin(NotifyPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());

@@ -306,3 +306,30 @@ CREATE POLICY "Authenticated upload clan-media" ON storage.objects
 DROP POLICY IF EXISTS "Authenticated update clan-media" ON storage.objects;
 CREATE POLICY "Authenticated update clan-media" ON storage.objects
   FOR UPDATE TO authenticated USING (bucket_id = 'clan-media');
+
+-- 12. REALTIME PUBLICATION FOR SPONTANEOUS DMs & LIVE UPDATES
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.circles;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.feed_posts;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.people;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.clan_connections;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

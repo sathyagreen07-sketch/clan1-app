@@ -21,6 +21,8 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { APP_VERSION_CODE, APP_VERSION_NAME, checkForAppUpdate, openApkUpdateDownload } from './utils/appUpdate';
+import { decryptMessageText } from './utils/e2ee';
+import { requestNotificationPermission, triggerMessageNotification } from './utils/notifications';
 
 const APP_THEMES = [
     { id: 'botanical', name: 'Warm Botanical', desc: 'Ivory parchment & forest green', bg: '#F6F3EB', accent: '#1B4D2B' },
@@ -72,6 +74,10 @@ export function App() {
     const [updateDownloading, setUpdateDownloading] = useState(false);
     const [updateProgress, setUpdateProgress] = useState(0);
     const [updateNotice, setUpdateNotice] = useState('');
+    const [incomingToast, setIncomingToast] = useState(null);
+    const peopleRef = useRef([]);
+    const circlesRef = useRef([]);
+    const currentUserIdRef = useRef(null);
     const [onboardingError, setOnboardingError] = useState(null);
     const [onboardingSaving, setOnboardingSaving] = useState(false);
     const [selectedDmCircleId, setSelectedDmCircleId] = useState(null);
@@ -287,6 +293,12 @@ export function App() {
     const [connections, setConnections] = useState([]);
 
     const [selectedPerson, setSelectedPerson] = useState(null);
+    useEffect(() => {
+        peopleRef.current = people;
+    }, [people]);
+    useEffect(() => {
+        circlesRef.current = circles;
+    }, [circles]);
     const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
     const [isAddEventOpen, setIsAddEventOpen] = useState(false);
 
@@ -583,6 +595,8 @@ export function App() {
 
             const meInDb = nextPeople.find((p) => p.email?.toLowerCase() === authUserEmail.toLowerCase());
             if (meInDb?.id) {
+                currentUserIdRef.current = meInDb.id;
+                void requestNotificationPermission();
                 const userProf = await fetchUserProfileFromSupabase(meInDb.id);
                 const prefs = userProf?.ui_preferences;
                 if (prefs && typeof prefs === 'object') {
@@ -600,10 +614,59 @@ export function App() {
         };
         void initProd();
 
-        // Real-time multi-user sync across all Clan1 pages
+        // Real-time multi-user sync & spontaneous DMs + notifications across all Clan1 pages
         const channel = supabase
             ?.channel('clan1-realtime')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
+            const row = payload?.new;
+            if (row && row.id && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE')) {
+                const plainText = await decryptMessageText(row.text, row.circleId);
+                const hydrated = { ...row, text: plainText };
+                setMessages((prev) => {
+                    const exists = prev.some((m) => m.id === hydrated.id);
+                    return exists
+                        ? prev.map((m) => (m.id === hydrated.id ? hydrated : m))
+                        : [...prev, hydrated];
+                });
+                if (payload.eventType === 'INSERT' && row.senderId !== currentUserIdRef.current) {
+                    let targetCircle = circlesRef.current.find((c) => c.id === row.circleId);
+                    if (!targetCircle) {
+                        const fresh = await fetchProductionClanData();
+                        if (fresh?.circles) {
+                            setCircles(fresh.circles);
+                            targetCircle = fresh.circles.find((c) => c.id === row.circleId);
+                        }
+                        if (fresh?.people) {
+                            setPeople(fresh.people);
+                        }
+                    }
+                    const sender = peopleRef.current.find((p) => p.id === row.senderId);
+                    const senderName = sender?.name || 'Family Member';
+                    const previewText = hydrated.mediaItems?.length && hydrated.text === 'Shared media'
+                        ? 'Sent a photo/media'
+                        : hydrated.text;
+                    const notifTitle = targetCircle?.isDirectMessage
+                        ? senderName
+                        : `${senderName} in ${targetCircle?.name || 'Circle'}`;
+                    setIncomingToast({
+                        id: hydrated.id,
+                        title: notifTitle,
+                        body: previewText,
+                        circleId: row.circleId,
+                        isDm: Boolean(targetCircle?.isDirectMessage),
+                        senderId: row.senderId,
+                    });
+                    setTimeout(() => {
+                        setIncomingToast((curr) => (curr?.id === hydrated.id ? null : curr));
+                    }, 5500);
+                    void triggerMessageNotification({
+                        title: notifTitle,
+                        body: previewText,
+                        circleId: row.circleId,
+                    });
+                }
+                return;
+            }
             void fetchProductionClanData().then((d) => {
                 if (d?.messages)
                     setMessages(d.messages);
@@ -1485,6 +1548,37 @@ export function App() {
             </button>
           </div>
         </header>
+
+        {/* Spontaneous Incoming DM / Circle Message Toast Notification */}
+        {incomingToast && (
+          <div
+            onClick={() => {
+              const toast = incomingToast;
+              setIncomingToast(null);
+              if (toast.isDm && toast.senderId) {
+                setSelectedDmCircleId(toast.circleId);
+                setActiveDmPartnerId(toast.senderId);
+              } else {
+                setActiveTab('circles');
+                setSelectedDmCircleId(toast.circleId);
+              }
+            }}
+            className="mx-3 mt-2 p-3 rounded-2xl bg-[#1B4D2B] text-white shadow-lg flex items-center justify-between gap-2.5 shrink-0 cursor-pointer animate-fade-in"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <MessageCircle className="w-4 h-4 text-[#C6E8CB]"/>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold truncate">{incomingToast.title}</div>
+                <div className="text-[11px] text-white/85 truncate">{incomingToast.body}</div>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-semibold shrink-0">
+              Reply
+            </span>
+          </div>
+        )}
 
         {/* Production Auth Gate: Google OAuth Only */}
         {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
