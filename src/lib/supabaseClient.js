@@ -36,16 +36,18 @@ export async function signUpWithEmail(email, password, fullName) {
     return { error: null, needsConfirmation: !data.session };
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(opts = {}) {
     if (!supabase)
         return { error: 'Supabase not configured' };
     const isNative = Capacitor.isNativePlatform();
+    const queryParams = opts.selectAccount ? { prompt: 'select_account' } : undefined;
     if (isNative) {
         const { data, error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
                 redirectTo: 'com.clan1.family://auth-callback',
                 skipBrowserRedirect: true,
+                ...(queryParams ? { queryParams } : {}),
             },
         });
         if (data?.url) {
@@ -58,9 +60,20 @@ export async function signInWithGoogle() {
         provider: 'google',
         options: {
             redirectTo: window.location.origin,
+            ...(queryParams ? { queryParams } : {}),
         },
     });
     return { error: error?.message ?? null };
+}
+
+export async function switchSupabaseSession(accessToken, refreshToken) {
+    if (!supabase || !accessToken || !refreshToken)
+        return { error: 'Missing session credentials' };
+    const { data, error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+    });
+    return { session: data?.session ?? null, error: error?.message ?? null };
 }
 
 export async function signOutSupabase() {

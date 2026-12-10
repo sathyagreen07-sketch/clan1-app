@@ -16,8 +16,8 @@ import { LegalModal } from './components/LegalModal';
 import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/Modals';
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
-import { deleteAccountFromSupabase, deleteConnectionFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User } from 'lucide-react';
+import { deleteAccountFromSupabase, deleteConnectionFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, switchSupabaseSession, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User, ChevronDown, UserPlus, Check } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -298,6 +298,62 @@ export function App() {
         };
     }, []);
 
+    const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
+    const [savedAccounts, setSavedAccounts] = useState(() => {
+        try {
+            const raw = localStorage.getItem('clan1_saved_accounts_v1');
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
+
+    const upsertSavedAccount = (session) => {
+        const email = session?.user?.email?.trim().toLowerCase();
+        if (!email || !session?.access_token || !session?.refresh_token) return;
+        const metaName = session.user?.user_metadata?.full_name || '';
+        const metaAvatar = session.user?.user_metadata?.avatar_url || '';
+        setSavedAccounts((prev) => {
+            const existing = prev.find((a) => a.email === email);
+            const nextItem = {
+                email,
+                name: metaName || existing?.name || email.split('@')[0],
+                username: existing?.username || '',
+                avatarUrl: metaAvatar || existing?.avatarUrl || '',
+                accessToken: session.access_token,
+                refreshToken: session.refresh_token,
+            };
+            const next = [nextItem, ...prev.filter((a) => a.email !== email)].slice(0, 6);
+            try {
+                localStorage.setItem('clan1_saved_accounts_v1', JSON.stringify(next));
+            } catch { /* ignore */ }
+            return next;
+        });
+    };
+
+    const handleSwitchAccount = async (acct) => {
+        if (!acct) return;
+        if (acct.email === authUserEmail?.toLowerCase()) {
+            setShowAccountSwitcher(false);
+            return;
+        }
+        const res = await switchSupabaseSession(acct.accessToken, acct.refreshToken);
+        if (res?.error) {
+            await signOutSupabase();
+            await signInWithGoogle({ selectAccount: true });
+        } else {
+            setShowAccountSwitcher(false);
+            setIsSidebarOpen(false);
+        }
+    };
+
+    const handleAddAnotherAccount = async () => {
+        setShowAccountSwitcher(false);
+        setIsSidebarOpen(false);
+        await signOutSupabase();
+        await signInWithGoogle({ selectAccount: true });
+    };
+
     // Listen to Supabase Auth session (Google Auth)
     useEffect(() => {
         if (!supabase) {
@@ -306,6 +362,7 @@ export function App() {
         }
         supabase.auth.getSession().then(({ data }) => {
             const user = data.session?.user;
+            if (data.session) upsertSavedAccount(data.session);
             setAuthUserEmail(user?.email ?? null);
             const metaName = user?.user_metadata?.full_name ?? '';
             const metaAvatar = user?.user_metadata?.avatar_url ?? '';
@@ -319,6 +376,7 @@ export function App() {
         });
         const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
             const user = session?.user;
+            if (session) upsertSavedAccount(session);
             setAuthUserEmail(user?.email ?? null);
             const metaName = user?.user_metadata?.full_name ?? '';
             const metaAvatar = user?.user_metadata?.avatar_url ?? '';
@@ -1076,6 +1134,21 @@ export function App() {
             void syncConnectionToSupabase(updated);
             return updated;
         }));
+    };
+
+    const handleCheckNewConnections = async () => {
+        if (appMode !== 'production') {
+            return {
+                incomingCount: connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length,
+            };
+        }
+        const d = await fetchProductionClanData();
+        if (d?.people) setPeople(d.people);
+        if (d?.connections) setConnections(d.connections);
+        const incomingCount = (d?.connections ?? []).filter(
+            (c) => c.toUserId === currentUser.id && c.status === 'pending'
+        ).length;
+        return { incomingCount };
     };
 
     const handleDisconnectConnection = (otherUserId) => {
@@ -2150,40 +2223,48 @@ export function App() {
                 {/* Scrollable Content with Smooth Tab Transition */}
                 <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
                     <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
-                        {activeTab === 'home' && (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={posts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson} />)}
+                        {activeTab === 'home' && (() => {
+                            const mutualIds = new Set(connections.filter((c) => c.status === 'accepted' && (c.fromUserId === currentUser.id || c.toUserId === currentUser.id)).map((c) => (c.fromUserId === currentUser.id ? c.toUserId : c.fromUserId)));
+                            const mutualHomePosts = posts.filter((p) => mutualIds.has(p.authorId));
+                            return (<HomeView currentUser={currentUser} people={treePeople} allPeople={registeredPeople} circles={circles} posts={mutualHomePosts} prompts={prompts} onNavigate={setActiveTab} onOpenAddMember={() => setIsAddMemberOpen(true)} onAnswerPrompt={handleAnswerPrompt} onSelectPerson={setSelectedPerson} />);
+                        })()}
                         {activeTab === 'tree' && (
-                          <FamilyTreeView
-                            people={activeCircleScope
-                              ? circleTreePeople
-                              : viewingTreeOwner
-                                ? people.filter((p) => p.id === viewingTreeOwner.id || p.ownerUserId === viewingTreeOwner.id)
-                                : treePeople}
-                            currentUserId={viewingTreeOwner ? viewingTreeOwner.id : currentUser.id}
-                            readOnlyOwner={viewingTreeOwner}
-                            activeCircleTree={activeCircleScope}
-                            connectedPeople={connectedVerifiedPeople}
-                            memberCircles={memberCircles}
-                            onExitReadOnly={() => { setViewingTreeOwner(null); setViewingCircleTree(null); }}
-                            onSelectMemberTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); }}
-                            onSelectCircleTree={(c) => {
-                              if (c && !c.isDirectMessage && c.memberIds.includes(currentUser.id)) {
-                                setViewingTreeOwner(null);
-                                setViewingCircleTree(c);
-                              }
-                            }}
-                            onClearTreeScope={() => { setViewingTreeOwner(null); setViewingCircleTree(null); }}
-                            onSelectPerson={setSelectedPerson}
-                            onOpenAddMember={() => setIsAddMemberOpen(true)}
-                            onLinkNodes={handleLinkNodes}
-                            onNavigate={setActiveTab}
-                          />
+                            <FamilyTreeView
+                                people={activeCircleScope
+                                    ? circleTreePeople
+                                    : viewingTreeOwner
+                                        ? people.filter((p) => p.id === viewingTreeOwner.id || p.ownerUserId === viewingTreeOwner.id)
+                                        : treePeople}
+                                currentUserId={viewingTreeOwner ? viewingTreeOwner.id : currentUser.id}
+                                readOnlyOwner={viewingTreeOwner}
+                                activeCircleTree={activeCircleScope}
+                                connectedPeople={connectedVerifiedPeople}
+                                memberCircles={memberCircles}
+                                onExitReadOnly={() => { setViewingTreeOwner(null); setViewingCircleTree(null); }}
+                                onSelectMemberTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); }}
+                                onSelectCircleTree={(c) => {
+                                    if (c && !c.isDirectMessage && c.memberIds.includes(currentUser.id)) {
+                                        setViewingTreeOwner(null);
+                                        setViewingCircleTree(c);
+                                    }
+                                }}
+                                onClearTreeScope={() => { setViewingTreeOwner(null); setViewingCircleTree(null); }}
+                                onSelectPerson={setSelectedPerson}
+                                onOpenAddMember={() => setIsAddMemberOpen(true)}
+                                onLinkNodes={handleLinkNodes}
+                                onNavigate={setActiveTab}
+                            />
                         )}
                         {activeTab === 'events' && (<EventsView circles={circles} events={events} currentUserId={currentUser.id} onRsvp={handleRsvp} onNavigate={setActiveTab} onOpenAddEvent={() => setIsAddEventOpen(true)} />)}
                         {activeTab === 'timeline' && (<TimelineView events={events} people={treePeople} currentUserId={currentUser.id} onOpenAddEvent={() => setIsAddEventOpen(true)} onAddEnrichment={handleAddEnrichment} onDeleteEvent={handleDeleteEvent} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); setActiveTab('tree'); }} />)}
                         {activeTab === 'circles' && (<CirclesMessagesView circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} selectedCircleId={selectedDmCircleId} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onSendMessage={handleSendMessage} onReactMessage={handleReactMessage} onDeleteMessage={handleDeleteMessage} onCreateCircle={handleCreateCircle} onAddMemberToCircle={handleAddMemberToCircle} onRemoveMemberFromCircle={handleRemoveMemberFromCircle} onVotePoll={handleVotePoll} onToggleTask={handleToggleTask} onAddTask={handleAddTask} onRsvp={handleRsvp} onFreezeToTimeline={handleFreezeToTimeline} onOpenCircleTree={(c) => { if (c && !c.isDirectMessage && c.memberIds.includes(currentUser.id)) { setViewingTreeOwner(null); setViewingCircleTree(c); setActiveTab('tree'); } }} />)}
                         {activeTab === 'dms' && (<DirectMessagesPage circles={circles} messages={messages} people={registeredPeople} currentUserId={currentUser.id} connections={connections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'feed' && (<FeedMemoriesView posts={posts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onDeletePost={handleDeletePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />)}
-                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onDisconnectConnection={handleDisconnectConnection} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); setActiveTab('tree'); }} onNavigate={setActiveTab} />)}
+                        {activeTab === 'feed' && (() => {
+                            const mutualIds = new Set(connections.filter((c) => c.status === 'accepted' && (c.fromUserId === currentUser.id || c.toUserId === currentUser.id)).map((c) => (c.fromUserId === currentUser.id ? c.toUserId : c.fromUserId)));
+                            const mutualFeedPosts = posts.filter((p) => p.authorId === currentUser.id || mutualIds.has(p.authorId));
+                            return (<FeedMemoriesView posts={mutualFeedPosts} circles={circles} people={registeredPeople} events={events} currentUserId={currentUser.id} isProduction={appMode === 'production'} onNavigate={setActiveTab} onCreatePost={handleCreatePost} onFinalizePostMedia={handleFinalizePostMedia} onDeletePost={handleDeletePost} onToggleLike={handleToggleLike} onAddComment={handleAddComment} onSaveToTimeline={handleSaveToTimeline} onShareToDm={handleSharePostToDm} onSelectPerson={setSelectedPerson} />);
+                        })()}
+                        {activeTab === 'network' && (<NetworkView people={registeredPeople} currentUserId={currentUser.id} connections={connections} onSendConnectionRequest={handleSendConnectionRequest} onRespondConnectionRequest={handleRespondConnectionRequest} onDisconnectConnection={handleDisconnectConnection} onCheckNewConnections={handleCheckNewConnections} onStartDirectMessage={handleStartDirectMessage} onSelectPerson={setSelectedPerson} onViewTree={(p) => { setViewingCircleTree(null); setViewingTreeOwner(p); setActiveTab('tree'); }} onNavigate={setActiveTab} />)}
                         {activeTab === 'settings' && (<SettingsView themes={APP_THEMES} appTheme={appTheme} onChangeTheme={setAppTheme} uiStyle={uiStyle} onChangeUiStyle={setUiStyle} fontScale={fontScale} onChangeFontScale={setFontScale} fontStyle={fontStyle} onChangeFontStyle={setFontStyle} navStyle={navStyle} onChangeNavStyle={setNavStyle} showNavLabels={showNavLabels} onToggleNavLabels={setShowNavLabels} reduceMotion={reduceMotion} onToggleReduceMotion={setReduceMotion} defaultPrivacy={defaultPrivacy} onChangeDefaultPrivacy={setDefaultPrivacy} authUserEmail={authUserEmail} appMode={appMode} appVersion={`v${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`} updateChecking={updateChecking} updateStatusMsg={updateStatusMsg} onCheckUpdate={() => void runUpdateCheck(true)} onSignOut={() => void signOutSupabase()} onDeleteAccount={handleDeleteAccount} onExportData={handleExportFamilyData} onOpenLegal={(tab) => setLegalModalTab(tab)} onBack={() => setActiveTab(prevTab || 'home')} />)}
                         {activeTab === 'profile' && (<ProfileView currentUser={currentUser} people={treePeople} circles={circles} posts={posts} onUpdatePerson={handleUpdatePerson} onToggleLike={handleToggleLike} onNavigate={setActiveTab} onBack={() => setActiveTab(prevTab || 'home')} />)}
                     </div>
@@ -2250,25 +2331,70 @@ export function App() {
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setPrevTab(activeTab);
-                            setActiveTab('profile');
-                            setIsSidebarOpen(false);
-                        }}
-                        className="mx-3 mt-3 p-3 rounded-2xl bg-white border border-[#E5E0D5] flex items-center gap-3 text-left cursor-pointer hover:border-[#1B4D2B] transition"
-                    >
-                        <Avatar person={currentUser} size="sm" />
-                        <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#1B2A1E] truncate">
-                                {currentUser.name}
-                            </div>
-                            <div className="text-[10px] text-[#5C6B5E] truncate">
-                                {currentUser.username ? `@${currentUser.username}` : authUserEmail}
-                            </div>
+                    <div className="mx-3 mt-3 rounded-2xl bg-white border border-[#E5E0D5] overflow-hidden">
+                        <div className="p-3 flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPrevTab(activeTab);
+                                    setActiveTab('profile');
+                                    setIsSidebarOpen(false);
+                                }}
+                                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                            >
+                                <Avatar person={currentUser} size="sm" />
+                                <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[#1B2A1E] truncate">
+                                        {currentUser.name}
+                                    </div>
+                                    <div className="text-[10px] text-[#5C6B5E] truncate">
+                                        {currentUser.username ? `@${currentUser.username}` : authUserEmail}
+                                    </div>
+                                </div>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowAccountSwitcher((v) => !v)}
+                                aria-label="Switch or add account"
+                                className="p-1.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#1B4D2B] hover:bg-[#E6EFE6] transition cursor-pointer shrink-0"
+                            >
+                                <ChevronDown className={`w-4 h-4 transition-transform ${showAccountSwitcher ? 'rotate-180' : ''}`} />
+                            </button>
                         </div>
-                    </button>
+
+                        {showAccountSwitcher && (
+                            <div className="border-t border-[#E5E0D5] bg-[#FAF8F2] p-2 space-y-1">
+                                {savedAccounts.map((acct) => {
+                                    const isActiveAcct = acct.email === authUserEmail?.toLowerCase();
+                                    return (
+                                        <button
+                                            key={acct.email}
+                                            type="button"
+                                            onClick={() => void handleSwitchAccount(acct)}
+                                            className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs transition cursor-pointer ${isActiveAcct
+                                                    ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
+                                                    : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
+                                                }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="truncate font-semibold">{acct.name}</div>
+                                                <div className="text-[10px] text-[#5C6B5E] truncate">{acct.email}</div>
+                                            </div>
+                                            {isActiveAcct && <Check className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => void handleAddAnotherAccount()}
+                                    className="w-full px-2.5 py-2 rounded-xl bg-[#1B4D2B] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#143B20] cursor-pointer"
+                                >
+                                    <UserPlus className="w-3.5 h-3.5" />
+                                    <span>Add Another Account</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
 
                     <div className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
                         {sidebarItems.map((item) => {
@@ -2355,25 +2481,70 @@ export function App() {
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setPrevTab(activeTab);
-                            setActiveTab('profile');
-                            setIsSidebarOpen(false);
-                        }}
-                        className="mx-3 mt-3 p-3 rounded-2xl bg-white border border-[#E5E0D5] flex items-center gap-3 text-left cursor-pointer hover:border-[#1B4D2B] transition"
-                    >
-                        <Avatar person={currentUser} size="sm" />
-                        <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#1B2A1E] truncate">
-                                {currentUser.name}
-                            </div>
-                            <div className="text-[10px] text-[#5C6B5E] truncate">
-                                {currentUser.username ? `@${currentUser.username}` : authUserEmail}
-                            </div>
+                    <div className="mx-3 mt-3 rounded-2xl bg-white border border-[#E5E0D5] overflow-hidden">
+                        <div className="p-3 flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPrevTab(activeTab);
+                                    setActiveTab('profile');
+                                    setIsSidebarOpen(false);
+                                }}
+                                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                            >
+                                <Avatar person={currentUser} size="sm" />
+                                <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[#1B2A1E] truncate">
+                                        {currentUser.name}
+                                    </div>
+                                    <div className="text-[10px] text-[#5C6B5E] truncate">
+                                        {currentUser.username ? `@${currentUser.username}` : authUserEmail}
+                                    </div>
+                                </div>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowAccountSwitcher((v) => !v)}
+                                aria-label="Switch or add account"
+                                className="p-1.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#1B4D2B] hover:bg-[#E6EFE6] transition cursor-pointer shrink-0"
+                            >
+                                <ChevronDown className={`w-4 h-4 transition-transform ${showAccountSwitcher ? 'rotate-180' : ''}`} />
+                            </button>
                         </div>
-                    </button>
+
+                        {showAccountSwitcher && (
+                            <div className="border-t border-[#E5E0D5] bg-[#FAF8F2] p-2 space-y-1">
+                                {savedAccounts.map((acct) => {
+                                    const isActiveAcct = acct.email === authUserEmail?.toLowerCase();
+                                    return (
+                                        <button
+                                            key={acct.email}
+                                            type="button"
+                                            onClick={() => void handleSwitchAccount(acct)}
+                                            className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs transition cursor-pointer ${isActiveAcct
+                                                    ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
+                                                    : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
+                                                }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="truncate font-semibold">{acct.name}</div>
+                                                <div className="text-[10px] text-[#5C6B5E] truncate">{acct.email}</div>
+                                            </div>
+                                            {isActiveAcct && <Check className="w-3.5 h-3.5 text-[#1B4D2B] shrink-0" />}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => void handleAddAnotherAccount()}
+                                    className="w-full px-2.5 py-2 rounded-xl bg-[#1B4D2B] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#143B20] cursor-pointer"
+                                >
+                                    <UserPlus className="w-3.5 h-3.5" />
+                                    <span>Add Another Account</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
 
                     <div className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
                         {sidebarItems.map((item) => {
