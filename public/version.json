@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "2.12",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.12.0/clan1-v2.12.apk",
-  "releaseNotes": "Clan1 v2.12: Redesigned Apple-style Social Profile modal, Discover Suggestions & Check New Connections, Sidebar Account Switcher, and mutual-connection-only Feed.",
-  "updatedAt": "2026-12-10T10:40:00+05:30"
+  "versionCode": 19,
+  "versionName": "2.13",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.13.0/clan1-v2.13.apk",
+  "releaseNotes": "Clan1 v2.13: Rich Home quick-actions & family strip, Notification Center bell with connection alerts, redesigned 2D/3D tree toolbar, and Discover suggestions.",
+  "updatedAt": "2026-12-10T11:00:00+05:30"
 }

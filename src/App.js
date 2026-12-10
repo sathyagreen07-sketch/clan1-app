@@ -17,7 +17,7 @@ import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
 import { deleteAccountFromSupabase, deleteConnectionFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, switchSupabaseSession, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User, ChevronDown, UserPlus, Check, Bell } from 'lucide-react';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User, ChevronDown, UserPlus, Check, Bell, RefreshCw } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -133,6 +133,31 @@ export function App() {
         try { return localStorage.getItem('clan1_default_privacy_v1') || 'clan'; } catch { return 'clan'; }
     });
     const mainRef = useRef(null);
+    const pullStartYRef = useRef(null);
+    const [pullY, setPullY] = useState(0);
+    const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+
+    const handlePullRefresh = async () => {
+        if (isPullRefreshing) return;
+        setIsPullRefreshing(true);
+        try {
+            if (appMode === 'production') {
+                const d = await fetchProductionClanData();
+                if (d?.people) setPeople(d.people);
+                if (d?.events) setEvents(d.events);
+                if (d?.circles) setCircles(d.circles);
+                if (d?.messages) setMessages(d.messages);
+                if (d?.posts) setPosts(d.posts);
+                if (d?.prompts) setPrompts(d.prompts);
+                if (d?.connections) setConnections(d.connections);
+            }
+            if (isNativeApp) {
+                void runUpdateCheck(false);
+            }
+        } finally {
+            setIsPullRefreshing(false);
+        }
+    };
 
     useEffect(() => {
         const root = document.documentElement;
@@ -1972,6 +1997,11 @@ export function App() {
         { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
         { id: 'dms', label: 'DMs', icon: <Send className="w-4 h-4" /> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4" /> },
+        { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4" /> },
+        { id: 'events', label: 'Events', icon: <Calendar className="w-4 h-4" /> },
+        { id: 'timeline', label: 'Timeline', icon: <Clock className="w-4 h-4" /> },
+        { id: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
+        { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
     ];
 
     const sidebarItems = [
@@ -2096,22 +2126,6 @@ export function App() {
                             )}
                         </button>
                     )}
-                    {authUserEmail && !needsOnboarding && (
-                        <button
-                            type="button"
-                            onClick={() => setIsNotifOpen(true)}
-                            className="relative p-2 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer transition"
-                            aria-label="Open notifications"
-                            title="Notifications"
-                        >
-                            <Bell className="w-4 h-4" />
-                            {(notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length) > 0 && (
-                                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
-                                    {Math.min(99, notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length)}
-                                </span>
-                            )}
-                        </button>
-                    )}
                     {!isNativeApp && (<>
                         <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold hover:bg-[#143B20] transition" title="Download Android APK">
                             <Download className="w-3 h-3" />
@@ -2156,24 +2170,24 @@ export function App() {
                 </div>
             )}
 
-            {/* Production Auth Gate: Google OAuth Only */}
-            {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-5">
-                <div className="w-16 h-16 rounded-3xl bg-[#E6EFE6] flex items-center justify-center shadow-sm">
-                    <Trees className="w-8 h-8 text-[#1B4D2B]" />
+            {/* Production Auth Gate: Centered Logo with Sign In & Sign Up */}
+            {!authChecking && !authUserEmail ? (<main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center space-y-6">
+                <div className="p-4 rounded-3xl bg-white border border-[#E5E0D5] shadow-lg">
+                    <img src="/clan1-logo.webp" alt="Clan1 — One World. One Family." className="h-24 w-auto object-contain mx-auto" />
                 </div>
                 <div className="space-y-1.5 max-w-xs">
                     <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E]">
                         Welcome to Clan1
                     </h1>
                     <p className="text-xs text-[#5C6B5E] leading-relaxed">
-                        One World. One Family. Sign in with Google to verify your identity, set your @username, and join your private family network.
+                        One World. One Family. Sign in or create your family account with Google.
                     </p>
                 </div>
 
                 {pendingUrlInvite && (<div className="text-xs text-[#1B4D2B] bg-[#E6EFE6] border border-[#CFE0D0] rounded-xl px-3.5 py-2.5 max-w-xs w-full text-left">
                     <div className="font-bold">Family Invitation Detected</div>
                     <div className="text-[11px] text-[#4A584C]">
-                        Invitation ID: <span className="font-mono font-semibold">{pendingUrlInvite.inviteId}</span>. Continue with Google below to verify and join the family tree.
+                        Invitation ID: <span className="font-mono font-semibold">{pendingUrlInvite.inviteId}</span>. Continue below to verify and join the family tree.
                     </div>
                 </div>)}
                 {authError && (<div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 max-w-xs w-full">
@@ -2193,7 +2207,16 @@ export function App() {
                             <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
                             <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
                         </svg>
-                        <span>Continue with Google</span>
+                        <span>Sign In with Google</span>
+                    </button>
+                    <button type="button" onClick={async () => {
+                        setAuthError(null);
+                        const res = await signInWithGoogle({ selectAccount: true });
+                        if (res.error)
+                            setAuthError(res.error);
+                    }} className="w-full py-3 px-4 rounded-2xl bg-white border border-[#1B4D2B]/30 text-[#1B4D2B] text-xs font-bold shadow-2xs hover:bg-[#E6EFE6] cursor-pointer flex items-center justify-center gap-2 transition">
+                        <UserPlus className="w-4 h-4" />
+                        <span>Sign Up (New Account)</span>
                     </button>
                     <p className="text-[10px] text-[#7C8B7E]">
                         Verified Google identity required • AES-256 E2E Encrypted
@@ -2340,8 +2363,45 @@ export function App() {
                     </button>
                 </form>
             </main>) : (<>
-                {/* Scrollable Content with Smooth Tab Transition */}
-                <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3">
+                {/* Scrollable Content with Pull-to-Refresh & Smooth Tab Transition */}
+                <main
+                    ref={mainRef}
+                    onTouchStart={(e) => {
+                        if ((mainRef.current?.scrollTop ?? 0) <= 0) {
+                            pullStartYRef.current = e.touches[0]?.clientY ?? null;
+                        } else {
+                            pullStartYRef.current = null;
+                        }
+                    }}
+                    onTouchMove={(e) => {
+                        if (pullStartYRef.current === null) return;
+                        if ((mainRef.current?.scrollTop ?? 0) > 0) {
+                            pullStartYRef.current = null;
+                            setPullY(0);
+                            return;
+                        }
+                        const delta = (e.touches[0]?.clientY ?? 0) - pullStartYRef.current;
+                        if (delta > 0) {
+                            setPullY(Math.min(68, delta * 0.45));
+                        }
+                    }}
+                    onTouchEnd={() => {
+                        if (pullY >= 44) {
+                            void handlePullRefresh();
+                        }
+                        pullStartYRef.current = null;
+                        setPullY(0);
+                    }}
+                    className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-3"
+                >
+                    {(pullY > 12 || isPullRefreshing) && (
+                        <div className="mb-3 flex items-center justify-center">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md border border-[#E5E0D5] shadow-xs text-[11px] font-semibold text-[#1B4D2B]">
+                                <RefreshCw className={`w-3.5 h-3.5 ${isPullRefreshing ? 'animate-spin' : ''}`} />
+                                <span>{isPullRefreshing ? 'Refreshing...' : pullY >= 44 ? 'Release to refresh' : 'Pull to refresh'}</span>
+                            </div>
+                        </div>
+                    )}
                     <div key={activeTab} className="animate-tab-enter w-full max-w-full min-w-0">
                         {activeTab === 'home' && (() => {
                             const mutualIds = new Set(connections.filter((c) => c.status === 'accepted' && (c.fromUserId === currentUser.id || c.toUserId === currentUser.id)).map((c) => (c.fromUserId === currentUser.id ? c.toUserId : c.fromUserId)));
@@ -2390,17 +2450,15 @@ export function App() {
                     </div>
                 </main>
 
-                {/* Apple-Inspired Floating Glass or Classic Docked Navigation Bar */}
+                {/* Horizontal Scrollable Frosted-Glass Navigation Bar */}
                 <div className={navStyle === 'floating'
                     ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-linear-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
-                    : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2] border-t border-[#E5E0D5]'}>
-                    <nav className={navStyle === 'floating'
-                        ? 'apple-glass-nav rounded-3xl p-1 grid grid-cols-5 gap-0.5'
-                        : 'grid grid-cols-5 gap-1'}>
+                    : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2]/85 backdrop-blur-xl border-t border-[#E5E0D5]'}>
+                    <nav className="apple-glass-nav backdrop-blur-2xl bg-white/75 border border-white/60 shadow-lg rounded-3xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
                         {navItems.map((item) => {
                             const active = activeTab === item.id;
-                            return (<button key={item.id} onClick={() => { setActiveTab(item.id); if (item.id === 'dms') setUnreadDmCount(0); }} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
-                                ? 'text-[#1B4D2B] bg-[#1B4D2B]/10 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                            return (<button key={item.id} onClick={() => { setActiveTab(item.id); if (item.id === 'dms') setUnreadDmCount(0); }} className={`relative shrink-0 min-w-[66px] flex flex-col items-center justify-center py-1.5 px-2.5 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
+                                ? 'text-[#1B4D2B] bg-[#1B4D2B]/12 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]'
                                 : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
                                 <span className={`relative transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
                                     {item.icon}

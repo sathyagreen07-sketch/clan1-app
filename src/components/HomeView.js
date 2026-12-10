@@ -173,6 +173,90 @@ export const HomeView = ({
         </div>
       </div>
 
+      {/* 2b. Apple Quick-Action Pills */}
+      <div className="animate-fade-up stagger-2 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button
+          type="button"
+          onClick={() => onNavigate('feed')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] shadow-2xs shrink-0 cursor-pointer active:scale-95 transition"
+        >
+          <Camera className="w-3.5 h-3.5 text-[#9E2A2B]" />
+          <span>Share Moment</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('dms')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] shadow-2xs shrink-0 cursor-pointer active:scale-95 transition"
+        >
+          <Send className="w-3.5 h-3.5 text-[#1B4D2B]" />
+          <span>Send DM</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('network')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] shadow-2xs shrink-0 cursor-pointer active:scale-95 transition"
+        >
+          <Globe2 className="w-3.5 h-3.5 text-[#1D6FA5]" />
+          <span>Discover</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('profile')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E5E0D5] hover:border-[#1B4D2B] text-xs font-semibold text-[#1B2A1E] shadow-2xs shrink-0 cursor-pointer active:scale-95 transition"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-[#D4A84F]" />
+          <span>My Profile</span>
+        </button>
+      </div>
+
+      {/* 2c. Family & Network Members Strip */}
+      {directory.length > 0 && (
+        <div className="animate-fade-up stagger-2 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B5E]">
+              Family &amp; Circle Members ({directory.length})
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('network')}
+              className="text-[11px] font-semibold text-[#1B4D2B] hover:underline cursor-pointer"
+            >
+              Find more →
+            </button>
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={onOpenAddMember}
+              className="flex flex-col items-center gap-1 px-2.5 py-2 rounded-2xl bg-[#E6EFE6]/70 border border-dashed border-[#1B4D2B]/40 shrink-0 cursor-pointer hover:bg-[#E6EFE6] transition"
+            >
+              <div className="w-10 h-10 rounded-full bg-[#1B4D2B] text-white flex items-center justify-center">
+                <UserPlus className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] font-bold text-[#1B4D2B]">Invite</span>
+            </button>
+            {directory.slice(0, 12).map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                onClick={() => onSelectPerson?.(member)}
+                className="flex flex-col items-center gap-1 px-2.5 py-2 rounded-2xl bg-white border border-[#E5E0D5] hover:border-[#1B4D2B]/50 shrink-0 cursor-pointer shadow-2xs transition"
+              >
+                <Avatar person={member} size="sm" />
+                <span className="text-[10px] font-bold text-[#1B2A1E] max-w-[64px] truncate">
+                  {member.id === currentUser.id ? 'You' : member.name.split(' ')[0]}
+                </span>
+                {member.username && (
+                  <span className="text-[9px] text-[#1B4D2B] font-semibold max-w-[64px] truncate">
+                    @{member.username}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 3. Apple App-Library Quick-Launch Grid */}
       <div className="animate-fade-up stagger-3 space-y-2">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B5E]">
@@ -215,13 +299,29 @@ export const HomeView = ({
 
         <div className="space-y-3">
           {latestPosts.length === 0 ? (
-            <div className="p-5 rounded-3xl bg-white border border-[#E5E0D5] text-center space-y-2 shadow-2xs">
+            <div className="p-5 rounded-3xl bg-white border border-[#E5E0D5] text-center space-y-2.5 shadow-2xs">
               <div className="text-xs font-semibold text-[#1B2A1E]">
                 Waiting for family updates
               </div>
               <p className="text-[11px] text-[#5C6B5E]">
-                Posts and reels shared by your family will appear here.
+                Posts and reels shared by mutually connected family members appear here.
               </p>
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('feed')}
+                  className="px-3.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold cursor-pointer hover:bg-[#143B20]"
+                >
+                  Post a Moment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('network')}
+                  className="px-3.5 py-1.5 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold cursor-pointer hover:bg-[#D5E6D6]"
+                >
+                  Connect Family
+                </button>
+              </div>
             </div>
           ) : (
             latestPosts.map((post) => {
