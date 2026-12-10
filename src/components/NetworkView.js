@@ -1,10 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Search,
-  Globe2,
   GitFork,
-  ArrowRight,
-  MapPin,
   MessageCircle,
   UserPlus,
   UserMinus,
@@ -17,7 +14,6 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { findConnectionPath, getCountryBreakdown } from '../utils/familyGraph';
 import { Avatar } from './Avatar';
 
 export const NetworkView = ({
@@ -31,7 +27,6 @@ export const NetworkView = ({
   onStartDirectMessage,
   onSelectPerson,
   onViewTree,
-  onNavigate,
 }) => {
   const [networkTab, setNetworkTab] = useState('discover');
   const [confirmDisconnectId, setConfirmDisconnectId] = useState(null);
@@ -39,17 +34,8 @@ export const NetworkView = ({
   const [tagFilter, setTagFilter] = useState('All');
   const [checkingNew, setCheckingNew] = useState(false);
   const [checkFeedback, setCheckFeedback] = useState(null);
-  const [fromId, setFromId] = useState(currentUserId);
-  const [toId, setToId] = useState(
-    people.find((p) => p.id !== currentUserId)?.id ?? currentUserId
-  );
 
   const me = people.find((p) => p.id === currentUserId);
-  const path =
-    people.length >= 2 && fromId && toId
-      ? findConnectionPath(people, fromId, toId)
-      : null;
-  const breakdown = getCountryBreakdown(people);
 
   const getConnectionState = (otherId) => {
     const req = connections.find(
@@ -557,121 +543,6 @@ export const NetworkView = ({
             </div>
           )}
 
-          {/* Lineage Path Finder */}
-          {people.length >= 2 && (
-            <div className="rounded-3xl bg-linear-to-br from-[#FBF7EE] to-[#E8F1E8] border border-[#CFE0D0] p-3.5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#1B4D2B] flex items-center gap-1.5">
-                  <GitFork className="w-4 h-4" />
-                  How Are We Connected?
-                </span>
-                {path && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1B4D2B] text-white">
-                    {Math.max(0, path.length - 1)} step
-                    {path.length - 1 === 1 ? '' : 's'}
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] font-semibold text-[#5C6B5E]">
-                    Person A
-                  </label>
-                  <select
-                    value={fromId}
-                    onChange={(e) => setFromId(e.target.value)}
-                    className="w-full mt-0.5 text-xs px-2.5 py-1.5 rounded-xl bg-white border border-[#DDD6C7]"
-                  >
-                    {people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-semibold text-[#5C6B5E]">
-                    Person B
-                  </label>
-                  <select
-                    value={toId}
-                    onChange={(e) => setToId(e.target.value)}
-                    className="w-full mt-0.5 text-xs px-2.5 py-1.5 rounded-xl bg-white border border-[#DDD6C7]"
-                  >
-                    {people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {path ? (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {path.map((step, idx) => (
-                    <React.Fragment key={step.person.id}>
-                      {idx > 0 && (
-                        <div className="flex flex-col items-center px-1">
-                          <span className="text-[9px] font-bold text-[#7F5539]">
-                            {step.edgeLabel}
-                          </span>
-                          <ArrowRight className="w-3 h-3 text-[#6D4C41]" />
-                        </div>
-                      )}
-                      <button
-                        onClick={() => onSelectPerson(step.person)}
-                        className="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-full bg-white border border-[#D4CEC0] hover:border-[#1B4D2B] cursor-pointer shadow-2xs"
-                      >
-                        <Avatar person={step.person} size="xs" />
-                        <span className="text-[11px] font-bold text-[#1B2A1E]">
-                          {step.person.name.split(' ')[0]}
-                        </span>
-                      </button>
-                    </React.Fragment>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-[#6D4C41]">
-                  Link parent or spouse relationships in member profiles to trace
-                  the lineage path.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Connected Network Footprint */}
-          <div className="rounded-3xl bg-white border border-[#E5E0D5] p-3.5 shadow-xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-[#1B2A1E] flex items-center gap-1.5">
-                <Globe2 className="w-4 h-4 text-[#1B4D2B]" />
-                Connected Network ({connectedPeople.length})
-              </div>
-              {connectedPeople.length > 0 && (
-                <button
-                  onClick={() => onNavigate('circles')}
-                  className="text-[11px] font-bold text-[#1B4D2B] hover:underline cursor-pointer"
-                >
-                  Open Chats →
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white">
-                <MapPin className="w-3 h-3" />
-                India: {breakdown.indiaCount} members
-              </span>
-              {breakdown.globalCountries.map((gc) => (
-                <span
-                  key={gc.country}
-                  className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B]"
-                >
-                  {gc.country}: {gc.count}
-                </span>
-              ))}
-            </div>
-          </div>
         </>
       )}
     </div>

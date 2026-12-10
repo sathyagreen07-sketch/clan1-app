@@ -17,7 +17,7 @@ import { AddEventModal, AddMemberModal, PersonProfileModal } from './components/
 import { DirectMessageScreen } from './components/DirectMessageScreen';
 import { DirectMessagesPage } from './components/DirectMessagesPage';
 import { deleteAccountFromSupabase, deleteConnectionFromSupabase, deleteEventFromSupabase, deleteMessageFromSupabase, deletePersonFromSupabase, deletePostFromSupabase, fetchCircleMessagesFromSupabase, fetchProductionClanData, fetchUserProfileFromSupabase, isSupabaseConfigured, isUsernameAvailableInSupabase, signInWithGoogle, signOutSupabase, supabase, switchSupabaseSession, syncCircleToSupabase, syncConnectionToSupabase, syncEventToSupabase, syncInvitationToSupabase, syncMessageToSupabase, syncPersonToSupabase, syncPostToSupabase, syncPromptToSupabase, syncUserPreferencesToSupabase, syncUserProfileToSupabase, } from './lib/supabaseClient';
-import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User, ChevronDown, UserPlus, Check } from 'lucide-react';
+import { LogOut, Phone, AtSign, CheckCircle2, Settings, Download, Smartphone, Sparkles, X, Send, Menu, Calendar, Clock, User, ChevronDown, UserPlus, Check, Bell } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -81,6 +81,17 @@ export function App() {
     const [updateProgress, setUpdateProgress] = useState(0);
     const [updateNotice, setUpdateNotice] = useState('');
     const [incomingToast, setIncomingToast] = useState(null);
+    const [notifications, setNotifications] = useState([]);
+    const [isNotifOpen, setIsNotifOpen] = useState(false);
+    const seenConnKeysRef = useRef(new Set());
+
+    const pushAppNotification = (item) => {
+        if (!item?.id) return;
+        setNotifications((prev) => {
+            if (prev.some((n) => n.id === item.id)) return prev;
+            return [{ ...item, read: false, createdAt: item.createdAt || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, ...prev].slice(0, 40);
+        });
+    };
     const peopleRef = useRef([]);
     const circlesRef = useRef([]);
     const currentUserIdRef = useRef(null);
@@ -812,6 +823,15 @@ export function App() {
                     isDm: Boolean(targetCircle?.isDirectMessage),
                     senderId: payload.senderId,
                 });
+                pushAppNotification({
+                    id: `msg-${payload.id}`,
+                    type: 'dm',
+                    title: notifTitle,
+                    body: previewText,
+                    circleId: payload.circleId,
+                    personId: payload.senderId,
+                    isDm: Boolean(targetCircle?.isDirectMessage),
+                });
                 if (targetCircle?.isDirectMessage && backStateRef.current.activeDmPartnerId !== payload.senderId) {
                     setUnreadDmCount((c) => c + 1);
                 }
@@ -931,8 +951,47 @@ export function App() {
             })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_connections' }, () => {
                 void fetchProductionClanData().then((d) => {
-                    if (d?.connections)
-                        setConnections(d.connections);
+                    if (!d?.connections) return;
+                    setConnections(d.connections);
+                    const myId = currentUserIdRef.current;
+                    if (!myId || !authUserEmailRef.current) return;
+                    const dir = d.people || peopleRef.current || [];
+                    d.connections.forEach((c) => {
+                        const key = `${c.id}:${c.status}`;
+                        if (seenConnKeysRef.current.has(key)) return;
+                        seenConnKeysRef.current.add(key);
+                        if (c.status === 'pending' && c.toUserId === myId) {
+                            const sender = dir.find((p) => p.id === c.fromUserId);
+                            const name = sender?.name || 'Someone';
+                            pushAppNotification({
+                                id: `conn-req-${c.id}`,
+                                type: 'connection_request',
+                                title: 'New Connection Request',
+                                body: `${name}${sender?.username ? ` (@${sender.username})` : ''} wants to connect`,
+                                requestId: c.id,
+                                personId: c.fromUserId,
+                            });
+                            void triggerMessageNotification({
+                                title: 'New Connection Request',
+                                body: `${name} sent you a connection request`,
+                            });
+                        } else if (c.status === 'accepted' && (c.fromUserId === myId || c.toUserId === myId)) {
+                            const otherId = c.fromUserId === myId ? c.toUserId : c.fromUserId;
+                            const other = dir.find((p) => p.id === otherId);
+                            const name = other?.name || 'Family Member';
+                            pushAppNotification({
+                                id: `conn-acc-${c.id}`,
+                                type: 'connection_accepted',
+                                title: 'Connected!',
+                                body: `You and ${name} are now connected`,
+                                personId: otherId,
+                            });
+                            void triggerMessageNotification({
+                                title: 'New Connection on Clan1',
+                                body: `You and ${name} are now connected!`,
+                            });
+                        }
+                    });
                 });
             })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'app_releases' }, () => {
@@ -1132,6 +1191,22 @@ export function App() {
                 status: accept ? 'accepted' : 'declined',
             };
             void syncConnectionToSupabase(updated);
+            if (accept) {
+                const otherId = c.fromUserId === currentUser.id ? c.toUserId : c.fromUserId;
+                const other = people.find((p) => p.id === otherId);
+                const name = other?.name || 'Family Member';
+                pushAppNotification({
+                    id: `conn-acc-${c.id}`,
+                    type: 'connection_accepted',
+                    title: 'Connected!',
+                    body: `You and ${name} are now connected`,
+                    personId: otherId,
+                });
+                void triggerMessageNotification({
+                    title: 'New Connection on Clan1',
+                    body: `You and ${name} are now connected!`,
+                });
+            }
             return updated;
         }));
     };
@@ -1992,6 +2067,22 @@ export function App() {
                     <ClanLogo />
                 </div>
                 <div className="flex items-center gap-1.5">
+                    {authUserEmail && !needsOnboarding && (
+                        <button
+                            type="button"
+                            onClick={() => setIsNotifOpen(true)}
+                            className="relative p-2 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer transition"
+                            aria-label="Open notifications"
+                            title="Notifications"
+                        >
+                            <Bell className="w-4 h-4" />
+                            {(notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length) > 0 && (
+                                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                                    {Math.min(99, notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length)}
+                                </span>
+                            )}
+                        </button>
+                    )}
                     {!isNativeApp && (<>
                         <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[10px] font-semibold hover:bg-[#143B20] transition" title="Download Android APK">
                             <Download className="w-3 h-3" />
