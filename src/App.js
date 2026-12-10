@@ -731,13 +731,17 @@ export function App() {
                 (m) => allowedCircleIds.has(m.circleId)
             );
 
+            const personIdSet = new Set(nextPeople.map((p) => p.id));
+            const validConnections = (data?.connections ?? []).filter(
+                (c) => personIdSet.has(c.fromUserId) && personIdSet.has(c.toUserId)
+            );
             setPeople(nextPeople);
             setEvents(data?.events ?? []);
             setCircles(visibleCircles);
             setMessages(visibleMessages);
             setPosts(data?.posts ?? []);
             setPrompts(data?.prompts ?? []);
-            setConnections(data?.connections ?? []);
+            setConnections(validConnections);
             if (data?.invitations)
                 setInvitations(data.invitations);
 
@@ -1238,8 +1242,7 @@ export function App() {
 
     const handleDeleteAccount = async () => {
         const uid = currentUser?.id;
-        if (!uid) return;
-        if (appMode === 'production') {
+        if (uid && appMode === 'production') {
             const updatedCircles = circles
                 .filter((c) => c.memberIds.includes(uid))
                 .map((c) => ({ ...c, memberIds: c.memberIds.filter((id) => id !== uid) }));
@@ -1250,11 +1253,18 @@ export function App() {
         }
         try {
             Object.keys(localStorage).forEach((k) => {
-                if (k.startsWith('clan1_')) localStorage.removeItem(k);
+                if (k.startsWith('clan1_') || k.startsWith('sb-')) localStorage.removeItem(k);
             });
         } catch {
             // ignore storage errors
         }
+        currentUserIdRef.current = null;
+        setPeople([]);
+        setCircles([]);
+        setMessages([]);
+        setPosts([]);
+        setEvents([]);
+        setConnections([]);
         setViewingTreeOwner(null);
         setViewingCircleTree(null);
         setSelectedPerson(null);
