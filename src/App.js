@@ -3071,14 +3071,18 @@ export function App() {
                             {updateInfo.hasUpdate ? 'Update Required' : 'Latest Version Installed'}
                         </span>
                         <h2 className="font-serif-display text-xl font-bold text-[#1B2A1E]">
-                            Clan1 v{updateInfo.remoteVersion}
+                            Clan1 v{updateInfo.hasUpdate ? updateInfo.remoteVersion : updateInfo.localVersion}
                         </h2>
                         <p className="text-[11px] text-[#5C6B5E]">
-                            Installed: v{updateInfo.localVersion} (Build {updateInfo.localBuild}) → Latest: v{updateInfo.remoteVersion} (Build {updateInfo.remoteBuild})
+                            {updateInfo.hasUpdate
+                                ? `Installed: v${updateInfo.localVersion} (Build ${updateInfo.localBuild}) → Latest: v${updateInfo.remoteVersion} (Build ${updateInfo.remoteBuild})`
+                                : `Installed: v${updateInfo.localVersion} (Build ${updateInfo.localBuild}) • Up to date`}
                         </p>
                     </div>
                     <div className="p-3 rounded-2xl bg-white border border-[#E5E0D5] text-left text-xs text-[#4A584C] leading-relaxed">
-                        {updateNotice || updateInfo.releaseNotes || 'Your Clan1 app is up to date with all the latest features.'}
+                        {updateInfo.hasUpdate
+                            ? (updateNotice || updateInfo.releaseNotes || 'A newer version of Clan1 is ready to install.')
+                            : (updateNotice || 'You already have the newest version of Clan1 installed.')}
                     </div>
                     {updateDownloading && (
                         <div className="space-y-1.5">
@@ -3091,22 +3095,24 @@ export function App() {
                         </div>
                     )}
                     <div className="space-y-2 pt-1">
-                        <button
-                            type="button"
-                            disabled={updateDownloading}
-                            onClick={() => void handleInstallApkUpdate()}
-                            className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-75"
-                        >
-                            <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`} />
-                            <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
-                        </button>
+                        {updateInfo.hasUpdate && (
+                            <button
+                                type="button"
+                                disabled={updateDownloading}
+                                onClick={() => void handleInstallApkUpdate()}
+                                className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-75"
+                            >
+                                <Download className={`w-4 h-4 ${updateDownloading ? 'animate-bounce' : ''}`} />
+                                <span>{updateDownloading ? `Downloading (${updateProgress}%)` : 'Update Now (Keep All Data)'}</span>
+                            </button>
+                        )}
                         {!updateInfo.hasUpdate && (
                             <button
                                 type="button"
                                 onClick={() => setUpdateDismissed(true)}
-                                className="w-full py-2.5 rounded-2xl bg-transparent hover:bg-black/5 text-[#5C6B5E] text-xs font-semibold cursor-pointer transition"
+                                className="w-full py-3 rounded-2xl bg-[#1B4D2B] text-white text-xs font-bold shadow-md hover:bg-[#143B20] cursor-pointer transition"
                             >
-                                Close
+                                Done
                             </button>
                         )}
                     </div>
