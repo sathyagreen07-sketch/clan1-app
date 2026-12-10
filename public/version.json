@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "2.13",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.13.0/clan1-v2.13.apk",
-  "releaseNotes": "Clan1 v2.13: Rich Home quick-actions & family strip, Notification Center bell with connection alerts, redesigned 2D/3D tree toolbar, and Discover suggestions.",
-  "updatedAt": "2026-12-10T11:00:00+05:30"
+  "versionCode": 20,
+  "versionName": "2.14",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.14.0/clan1-v2.14.apk",
+  "releaseNotes": "Clan1 v2.14: Auto-updater now pulls directly from main GitHub repo (clan1-app) releases.",
+  "updatedAt": "2026-12-10T11:32:00+05:30"
 }

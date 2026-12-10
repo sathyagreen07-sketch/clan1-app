@@ -5,19 +5,19 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 19;
-export const APP_VERSION_NAME = '2.13';
-export const APP_BUILD_STAMP = '2026-12-10T11:00:00+05:30';
+export const APP_VERSION_CODE = 20;
+export const APP_VERSION_NAME = '2.14';
+export const APP_BUILD_STAMP = '2026-12-10T11:32:00+05:30';
 
 const MANIFEST_ENDPOINTS = [
-  'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-releases/main/version.json',
-  'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-releases@main/version.json',
-  'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/public/version.json',
+  'https://cdn.jsdelivr.net/gh/sathyagreen07-sketch/clan1-app@main/public/version.json',
   ...(Capacitor.isNativePlatform() ? [] : ['/version.json']),
 ];
+const GITHUB_RELEASES_API =
+  'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/latest';
 const DEFAULT_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.13.0/clan1-v2.13.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.14.0/clan1-v2.14.apk';
 
 async function fetchJsonSmart(url) {
   try {
@@ -129,6 +129,30 @@ export async function checkForAppUpdate() {
     } catch {
       // Try next mirror
     }
+  }
+
+  try {
+    const gh = await fetchJsonSmart(`${GITHUB_RELEASES_API}?t=${Date.now()}`);
+    if (gh && gh.tag_name) {
+      const tagClean = String(gh.tag_name).replace(/^v/i, '');
+      const apkAsset = Array.isArray(gh.assets)
+        ? gh.assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'))
+        : null;
+      if (apkAsset?.browser_download_url) {
+        const parts = tagClean.split('.').map((n) => parseInt(n, 10) || 0);
+        const inferredCode = (parts[0] || 0) * 10 + (parts[1] || 0);
+        return buildResult(
+          local,
+          Math.max(inferredCode, local.versionCode),
+          tagClean,
+          apkAsset.browser_download_url,
+          gh.body || `Clan1 ${gh.tag_name} is available.`,
+          String(gh.published_at || '')
+        );
+      }
+    }
+  } catch {
+    // GitHub API fallback failed
   }
 
   return {
