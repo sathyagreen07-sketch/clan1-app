@@ -92,6 +92,111 @@ export const FamilyTreeView = ({
       <div className={isFullPage
         ? `fixed inset-0 z-[999] flex flex-col overflow-hidden ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`
         : `relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden rounded-b-3xl ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`}>
+        {/* Clean Two-Row Apple-Inspired Top Control Dock (never overlaps canvas) */}
+        <div className={`shrink-0 z-30 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 border-b space-y-2 ${
+          dimensionMode === '2d'
+            ? 'bg-[#FAF8F2]/95 backdrop-blur-xl border-[#E5E0D5]'
+            : 'bg-[#162018]/95 backdrop-blur-xl border-white/10'
+        }`}>
+          <div className="flex items-center justify-between gap-2">
+            {/* View Mode Segmented Control */}
+            <div className={`inline-flex items-center gap-0.5 p-1 rounded-2xl border shrink-0 ${
+              dimensionMode === '2d'
+                ? 'bg-[#EAE5D9] border-[#DCD6C8]'
+                : 'bg-white/10 border-white/15'
+            }`}>
+              <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${dimensionMode === '2d'
+                  ? 'bg-white text-[#1B4D2B] shadow-xs'
+                  : 'text-white/85 hover:text-white'}`}>
+                <Layers className="w-3.5 h-3.5 shrink-0"/>
+                <span>2D</span>
+              </button>
+              <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${dimensionMode === '3d'
+                  ? 'bg-white text-[#1B4D2B] shadow-xs'
+                  : dimensionMode === '2d' ? 'text-[#5C6B5E] hover:text-[#1B2A1E]' : 'text-white/85 hover:text-white'}`}>
+                <Box className="w-3.5 h-3.5 shrink-0"/>
+                <span>3D</span>
+              </button>
+              <button onClick={() => setDimensionMode('3d2')} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${dimensionMode === '3d2'
+                  ? 'bg-[#F4BA62] text-[#1A140D] shadow-xs'
+                  : dimensionMode === '2d' ? 'text-[#5C6B5E] hover:text-[#1B2A1E]' : 'text-white/85 hover:text-white'}`}>
+                <Box className="w-3.5 h-3.5 shrink-0"/>
+                <span>Oak 3D</span>
+              </button>
+            </div>
+
+            {/* Right Action Pills */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {(connectedPeople.length > 0 || memberCircles.length > 0) && (
+                <button
+                  onClick={() => setShowTreeSwitcher((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                    showTreeSwitcher || readOnlyOwner || activeCircleTree
+                      ? 'bg-[#1B4D2B] border-[#1B4D2B] text-white'
+                      : dimensionMode === '2d'
+                        ? 'bg-white border-[#E5E0D5] text-[#1B2A1E]'
+                        : 'bg-white/10 border-white/15 text-white'
+                  }`}
+                  title="Switch between My Tree, Connected Members, and Circle Trees"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Trees</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+              )}
+              <button onClick={() => setIsFullPage((v) => !v)} className={`p-1.5 rounded-full border cursor-pointer ${dimensionMode === '2d' ? 'bg-white border-[#E5E0D5] text-[#1B2A1E]' : 'bg-white/10 border-white/15 text-white'}`} title={isFullPage ? 'Exit full screen' : 'Full screen'}>
+                {isFullPage ? <Minimize2 className="w-3.5 h-3.5"/> : <Maximize2 className="w-3.5 h-3.5"/>}
+              </button>
+              <button onClick={() => setShowHelper((v) => !v)} className={`p-1.5 rounded-full border cursor-pointer ${dimensionMode === '2d' ? 'bg-white border-[#E5E0D5] text-[#1B2A1E]' : 'bg-white/10 border-white/15 text-white'}`} title="Tree Guide">
+                <HelpCircle className="w-3.5 h-3.5"/>
+              </button>
+              {!readOnlyOwner && !activeCircleTree && (
+                <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-xs hover:bg-[#143B20] whitespace-nowrap cursor-pointer">
+                  <UserPlus className="w-3.5 h-3.5"/>
+                  <span>Add</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Tree Sub-Views (Canvas / Roots / Fruits) */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSubTab('tree')}
+              className={`py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                dimensionMode === '2d'
+                  ? 'bg-[#1B4D2B] text-white shadow-2xs'
+                  : 'bg-white text-[#1B4D2B] shadow-2xs'
+              }`}
+            >
+              Tree Canvas
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('ancestors')}
+              className={`py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer ${
+                dimensionMode === '2d'
+                  ? 'bg-white border border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'
+                  : 'bg-white/10 border border-white/15 text-white/90 hover:bg-white/20'
+              }`}
+            >
+              Roots (Ancestors)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('descendants')}
+              className={`py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer ${
+                dimensionMode === '2d'
+                  ? 'bg-white border border-[#E5E0D5] text-[#4A584C] hover:border-[#1B4D2B]'
+                  : 'bg-white/10 border border-white/15 text-white/90 hover:bg-white/20'
+              }`}
+            >
+              Fruits (Lineage)
+            </button>
+          </div>
+        </div>
+
         {/* Full-Cover Tree Canvas */}
         <div className="relative flex-1 min-h-0 w-full h-full flex flex-col">
           {opened3D && (
@@ -122,66 +227,8 @@ export const FamilyTreeView = ({
 
           {dimensionMode === '2d' && (<LivingBotanicalTree2D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson} onOpenAddMember={onOpenAddMember} onLinkNodes={onLinkNodes}/>)}
 
-          {/* Floating Glass Controls Inside the Full-Cover Tree */}
-          <div className="pointer-events-none absolute inset-x-2.5 top-[max(0.65rem,env(safe-area-inset-top))] z-30 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-1.5">
-              <div className="pointer-events-auto inline-flex items-center gap-0.5 bg-black/55 backdrop-blur-md p-1 rounded-2xl border border-white/15 shadow-lg">
-                <button onClick={() => setDimensionMode('2d')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '2d'
-                    ? 'bg-white text-[#1B4D2B] shadow-xs'
-                    : 'text-white/85 hover:text-white'}`}>
-                  <Layers className="w-3 h-3"/>
-                  <span>2D</span>
-                </button>
-                <button onClick={() => setDimensionMode('3d')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '3d'
-                    ? 'bg-white text-[#1B4D2B] shadow-xs'
-                    : 'text-white/85 hover:text-white'}`}>
-                  <Box className="w-3 h-3"/>
-                  <span>3D</span>
-                </button>
-                <button onClick={() => setDimensionMode('3d2')} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${dimensionMode === '3d2'
-                    ? 'bg-[#F4BA62] text-[#1A140D] shadow-xs'
-                    : 'text-white/85 hover:text-white'}`}>
-                  <Box className="w-3 h-3"/>
-                  <span>3D 2</span>
-                </button>
-              </div>
-
-              <div className="pointer-events-auto flex items-center gap-1">
-                <button onClick={() => setSubTab('ancestors')} className="px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-white/90 hover:bg-black/75 cursor-pointer">
-                  Roots
-                </button>
-                <button onClick={() => setSubTab('descendants')} className="px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-white/90 hover:bg-black/75 cursor-pointer">
-                  Fruits
-                </button>
-                {(connectedPeople.length > 0 || memberCircles.length > 0) && (
-                  <button
-                    onClick={() => setShowTreeSwitcher((v) => !v)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full backdrop-blur-md border text-[10px] font-semibold cursor-pointer ${
-                      showTreeSwitcher || readOnlyOwner || activeCircleTree
-                        ? 'bg-[#1B4D2B] border-[#C6E8CB]/40 text-white'
-                        : 'bg-black/55 border-white/15 text-white/90 hover:bg-black/75'
-                    }`}
-                    title="Switch between My Tree, Connected Members, and Circle Trees"
-                  >
-                    <Users className="w-3 h-3" />
-                    <span>Trees</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-                )}
-                <button onClick={() => setIsFullPage((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title={isFullPage ? 'Exit full screen' : 'Full screen'}>
-                  {isFullPage ? <Minimize2 className="w-3.5 h-3.5"/> : <Maximize2 className="w-3.5 h-3.5"/>}
-                </button>
-                <button onClick={() => setShowHelper((v) => !v)} className="p-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 cursor-pointer" title="Tree Guide">
-                  <HelpCircle className="w-3.5 h-3.5"/>
-                </button>
-                {!readOnlyOwner && !activeCircleTree && (
-                  <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-md hover:bg-[#143B20] cursor-pointer">
-                    <UserPlus className="w-3 h-3"/>
-                    <span>Add</span>
-                  </button>
-                )}
-              </div>
-            </div>
+          {/* Floating Popovers for Trees Switcher & Guide */}
+          <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex flex-col gap-1.5">
 
             {showTreeSwitcher && (
               <div className="pointer-events-auto rounded-2xl bg-[#162018]/95 backdrop-blur-md border border-white/15 p-3 text-xs text-white shadow-2xl space-y-2.5 max-h-[55vh] overflow-y-auto">

@@ -2090,7 +2090,23 @@ export function App() {
                         >
                             <Bell className="w-4 h-4" />
                             {(notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length) > 0 && (
-                                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                                    {Math.min(99, notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length)}
+                                </span>
+                            )}
+                        </button>
+                    )}
+                    {authUserEmail && !needsOnboarding && (
+                        <button
+                            type="button"
+                            onClick={() => setIsNotifOpen(true)}
+                            className="relative p-2 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer transition"
+                            aria-label="Open notifications"
+                            title="Notifications"
+                        >
+                            <Bell className="w-4 h-4" />
+                            {(notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length) > 0 && (
+                                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
                                     {Math.min(99, notifications.filter((n) => !n.read).length + connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length)}
                                 </span>
                             )}
@@ -2412,6 +2428,138 @@ export function App() {
         <AddMemberModal isOpen={isAddMemberOpen} people={treePeople} connectedPeople={connectedVerifiedPeople} invitations={invitations} onClose={() => setIsAddMemberOpen(false)} onAddConnectedToTree={handleAddConnectedToTree} onAddPlaceholderToTree={handleAddPlaceholderToTree} onCreateInvitation={handleCreateInvitation} onAcceptInvitation={handleAcceptInvitation} onExpireInvitation={handleExpireInvitation} onResendInvitation={handleResendInvitation} />
         <AddEventModal isOpen={isAddEventOpen} people={treePeople} onClose={() => setIsAddEventOpen(false)} onAdd={handleAddEvent} />
         <LegalModal isOpen={Boolean(legalModalTab)} initialTab={legalModalTab || 'privacy'} onClose={() => setLegalModalTab(null)} />
+
+        {/* Notification Center Sheet (Bell Icon) */}
+        {isNotifOpen && (
+            <div
+                onClick={() => setIsNotifOpen(false)}
+                className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+            >
+                <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full sm:max-w-md max-h-[82vh] bg-[#FAF8F2] rounded-t-[28px] sm:rounded-[28px] border border-[#E5E0D5] shadow-2xl flex flex-col overflow-hidden animate-tab-enter"
+                >
+                    <div className="px-4 py-3.5 bg-white border-b border-[#E5E0D5] flex items-center justify-between gap-2 shrink-0">
+                        <div className="flex items-center gap-2">
+                            <Bell className="w-4 h-4 text-[#1B4D2B]" />
+                            <h2 className="font-serif-display text-lg font-bold text-[#1B2A1E]">
+                                Notification Center
+                            </h2>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {notifications.some((n) => !n.read) && (
+                                <button
+                                    type="button"
+                                    onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+                                    className="text-[11px] font-semibold text-[#1B4D2B] hover:underline cursor-pointer"
+                                >
+                                    Mark all read
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setIsNotifOpen(false)}
+                                className="p-1.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#5C6B5E] cursor-pointer"
+                                aria-label="Close notifications"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+                        {/* Live Incoming Connection Requests */}
+                        {connections
+                            .filter((c) => c.toUserId === currentUser.id && c.status === 'pending')
+                            .map((req) => {
+                                const sender = registeredPeople.find((p) => p.id === req.fromUserId);
+                                if (!sender) return null;
+                                return (
+                                    <div key={`live-req-${req.id}`} className="p-3 rounded-2xl bg-[#FFFDF7] border border-[#F4A261]/55 flex items-center justify-between gap-2 shadow-2xs">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedPerson(sender);
+                                                setIsNotifOpen(false);
+                                            }}
+                                            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+                                        >
+                                            <Avatar person={sender} size="sm" />
+                                            <div className="min-w-0">
+                                                <div className="text-xs font-bold text-[#1B2A1E] truncate">{sender.name}</div>
+                                                <div className="text-[11px] text-[#8A4A14] truncate">
+                                                    {sender.username ? `@${sender.username} • ` : ''}Wants to connect
+                                                </div>
+                                            </div>
+                                        </button>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRespondConnectionRequest(req.id, true)}
+                                                className="px-2.5 py-1.5 rounded-xl bg-[#1B4D2B] text-white text-[10px] font-bold cursor-pointer"
+                                            >
+                                                Accept
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRespondConnectionRequest(req.id, false)}
+                                                className="p-1.5 rounded-xl bg-rose-50 text-rose-700 text-[10px] font-semibold cursor-pointer"
+                                            >
+                                                <X className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                        {/* Recent Notifications */}
+                        {notifications.length === 0 && connections.filter((c) => c.toUserId === currentUser.id && c.status === 'pending').length === 0 ? (
+                            <div className="py-10 text-center space-y-1.5">
+                                <Bell className="w-8 h-8 text-[#1B4D2B]/35 mx-auto" />
+                                <div className="text-xs font-bold text-[#1B2A1E]">No notifications yet</div>
+                                <p className="text-[11px] text-[#5C6B5E]">
+                                    Connection requests, new connections, and message alerts appear here.
+                                </p>
+                            </div>
+                        ) : (
+                            notifications.map((n) => (
+                                <button
+                                    key={n.id}
+                                    type="button"
+                                    onClick={() => {
+                                        setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+                                        setIsNotifOpen(false);
+                                        if (n.type === 'dm' && n.isDm && n.personId) {
+                                            setSelectedDmCircleId(n.circleId);
+                                            setActiveDmPartnerId(n.personId);
+                                        } else if (n.type === 'dm' && n.circleId) {
+                                            setActiveTab('circles');
+                                            setSelectedDmCircleId(n.circleId);
+                                        } else if (n.personId) {
+                                            const target = registeredPeople.find((p) => p.id === n.personId);
+                                            if (target) setSelectedPerson(target);
+                                        }
+                                    }}
+                                    className={`w-full p-3 rounded-2xl border text-left flex items-start justify-between gap-2.5 transition cursor-pointer ${n.read
+                                            ? 'bg-white border-[#E5E0D5]'
+                                            : 'bg-[#E6EFE6]/60 border-[#1B4D2B]/35'
+                                        }`}
+                                >
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-bold text-[#1B2A1E] truncate">{n.title}</div>
+                                        <div className="text-[11px] text-[#4A584C] mt-0.5 line-clamp-2">{n.body}</div>
+                                    </div>
+                                    <div className="flex flex-col items-end gap-1 shrink-0">
+                                        <span className="text-[10px] text-[#6B7A6D]">{n.createdAt}</span>
+                                        {!n.read && <span className="w-2 h-2 rounded-full bg-[#1B4D2B]" />}
+                                    </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                </div>
+            </div>
+        )}
 
         {/* Notification Center Sheet (Bell Icon) */}
         {isNotifOpen && (
