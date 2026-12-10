@@ -239,10 +239,13 @@ export async function deleteAccountFromSupabase(userId) {
         await supabase.from('people').delete().eq('id', userId);
         await supabase.from('clan_connections').delete().or(`fromUserId.eq.${userId},toUserId.eq.${userId}`);
         await supabase.from('posts').delete().eq('authorId', userId);
-        await supabase.auth.signOut();
+        await supabase.from('feed_posts').delete().eq('authorId', userId);
+        await supabase.from('messages').delete().eq('senderId', userId);
+        await supabase.auth.signOut({ scope: 'local' });
         return { ok: true };
     } catch (err) {
         console.error('Delete account failed:', err);
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
         return { ok: false, error: err?.message || 'Failed to delete account' };
     }
 }
