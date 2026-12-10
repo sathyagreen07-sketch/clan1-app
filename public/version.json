@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "2.11",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.11.0/clan1-v2.11.apk",
-  "releaseNotes": "Clan1 v2.11: Auto-Fit 3D camera helper, paused hidden WebGL loops for zero-lag 3D/3D2 switching, elevated root icons above ground, DMs removed from Circles, search-gated Network discovery, and refined color theme & surfaces.",
-  "updatedAt": "2026-12-09T21:42:00+05:30"
+  "versionCode": 18,
+  "versionName": "2.12",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-releases/releases/download/v2.12.0/clan1-v2.12.apk",
+  "releaseNotes": "Clan1 v2.12: Redesigned Apple-style Social Profile modal, Discover Suggestions & Check New Connections, Sidebar Account Switcher, and mutual-connection-only Feed.",
+  "updatedAt": "2026-12-10T10:40:00+05:30"
 }
