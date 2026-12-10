@@ -1972,7 +1972,7 @@ export function App() {
         };
     }, [appMode, activeDmCircle?.id, authUserEmail]);
 
-    return (<div className="h-[100dvh] w-full bg-[#F6F3EB] flex flex-col overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+    return (<div className="h-dvh w-full bg-[#F6F3EB] flex flex-col overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         {/* Responsive Full-Screen Mobile & Landscape Shell */}
         <div className="w-full h-full max-w-2xl lg:max-w-4xl landscape:max-w-full mx-auto bg-[#F6F3EB] flex flex-col overflow-hidden sm:border-x sm:border-[#E5E0D5]">
             {/* Top App Bar */}
@@ -2285,7 +2285,7 @@ export function App() {
                                 <span className={`relative transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
                                     {item.icon}
                                     {item.id === 'dms' && unreadDmCount > 0 && (
-                                        <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                                        <span className="absolute -top-1.5 -right-2 min-w-3.75 h-3.75 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
                                             {unreadDmCount > 99 ? '99+' : unreadDmCount}
                                         </span>
                                     )}
@@ -2372,8 +2372,8 @@ export function App() {
                                             type="button"
                                             onClick={() => void handleSwitchAccount(acct)}
                                             className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs transition cursor-pointer ${isActiveAcct
-                                                    ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
-                                                    : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
+                                                ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
+                                                : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
                                                 }`}
                                         >
                                             <div className="min-w-0">
@@ -2522,8 +2522,8 @@ export function App() {
                                             type="button"
                                             onClick={() => void handleSwitchAccount(acct)}
                                             className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs transition cursor-pointer ${isActiveAcct
-                                                    ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
-                                                    : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
+                                                ? 'bg-[#E6EFE6] text-[#1B4D2B] font-bold'
+                                                : 'bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B]'
                                                 }`}
                                         >
                                             <div className="min-w-0">

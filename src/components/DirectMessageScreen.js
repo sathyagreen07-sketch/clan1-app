@@ -328,7 +328,7 @@ export const DirectMessageScreen = ({
       </header>
 
       {/* Scrollable iMessage Thread */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 space-y-3 bg-[radial-gradient(circle_at_top_right,_rgba(27,77,43,0.05),_transparent_55%)]">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-4 space-y-3 bg-[radial-gradient(circle_at_top_right,rgba(27,77,43,0.05),transparent_55%)]">
         <div className="flex justify-center">
           <span className="text-[10px] font-medium text-[#6B7A6D] bg-white/80 backdrop-blur-xs border border-[#E5E0D5] px-3 py-1 rounded-full shadow-2xs">
             Private Family Thread • End-to-End Circle
@@ -384,23 +384,19 @@ export const DirectMessageScreen = ({
                     e.preventDefault();
                     setDeleteTargetMsg(msg);
                   }}
-                  className={`max-w-[82%] rounded-[22px] cursor-pointer select-none transition overflow-hidden ${
-                    isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2.5 space-y-1.5'
-                  } ${
-                    isMe
-                      ? 'bg-gradient-to-br from-[#1B4D2B] to-[#26643A] text-white rounded-br-sm shadow-sm'
+                  className={`max-w-[82%] rounded-[22px] cursor-pointer select-none transition overflow-hidden ${isVisualMedia ? 'p-1 space-y-1' : 'px-3.5 py-2.5 space-y-1.5'
+                    } ${isMe
+                      ? 'bg-linear-to-br from-[#1B4D2B] to-[#26643A] text-white rounded-br-sm shadow-sm'
                       : 'bg-white text-[#1B2A1E] rounded-bl-sm border border-[#E5E0D5] shadow-2xs'
-                  }`}
+                    }`}
                 >
                   {quoted && (
                     <div
-                      className={`text-[10px] px-2.5 py-1 rounded-xl border-l-2 truncate ${
-                        isVisualMedia ? 'mx-1 mt-0.5' : ''
-                      } ${
-                        isMe
+                      className={`text-[10px] px-2.5 py-1 rounded-xl border-l-2 truncate ${isVisualMedia ? 'mx-1 mt-0.5' : ''
+                        } ${isMe
                           ? 'bg-white/15 border-white/70 text-white/90'
                           : 'bg-[#F6F3EB] border-[#1B4D2B] text-[#5C6B5E]'
-                      }`}
+                        }`}
                     >
                       <span className="font-bold">
                         {quoted.senderId === currentUserId ? 'You' : partner.name}:{' '}
@@ -413,7 +409,7 @@ export const DirectMessageScreen = ({
                     <div
                       className={
                         mediaList.length > 1 && isVisualMedia
-                          ? 'grid grid-cols-2 gap-1 w-[260px] max-w-full'
+                          ? 'grid grid-cols-2 gap-1 w-65 max-w-full'
                           : 'space-y-1.5'
                       }
                     >
@@ -430,14 +426,12 @@ export const DirectMessageScreen = ({
                         ) : m.type === 'audio' ? (
                           <div
                             key={m.id}
-                            className={`flex items-center gap-2 p-2 rounded-2xl ${
-                              isMe ? 'bg-white/15' : 'bg-[#F6F3EB]'
-                            }`}
+                            className={`flex items-center gap-2 p-2 rounded-2xl ${isMe ? 'bg-white/15' : 'bg-[#F6F3EB]'
+                              }`}
                           >
                             <Mic
-                              className={`w-4 h-4 shrink-0 ${
-                                isMe ? 'text-white' : 'text-[#1B4D2B]'
-                              }`}
+                              className={`w-4 h-4 shrink-0 ${isMe ? 'text-white' : 'text-[#1B4D2B]'
+                                }`}
                             />
                             <audio
                               src={m.url}
@@ -450,11 +444,10 @@ export const DirectMessageScreen = ({
                             <div
                               key={m.id}
                               onClick={(e) => e.stopPropagation()}
-                              className={`px-3.5 py-2.5 rounded-2xl flex items-center gap-2 text-xs font-medium ${
-                                isMe
+                              className={`px-3.5 py-2.5 rounded-2xl flex items-center gap-2 text-xs font-medium ${isMe
                                   ? 'bg-white/15 text-white/80'
                                   : 'bg-[#F6F3EB] text-[#6B7A6D]'
-                              }`}
+                                }`}
                             >
                               <Flame className="w-4 h-4 shrink-0" />
                               <span>Opened • One-time photo expired</span>
@@ -472,11 +465,10 @@ export const DirectMessageScreen = ({
                                   totalSeconds: m.viewOnceSeconds,
                                 });
                               }}
-                              className={`px-3.5 py-2.5 rounded-2xl flex items-center gap-2.5 text-left cursor-pointer transition active:scale-95 ${
-                                isMe
+                              className={`px-3.5 py-2.5 rounded-2xl flex items-center gap-2.5 text-left cursor-pointer transition active:scale-95 ${isMe
                                   ? 'bg-white/15 text-white'
                                   : 'bg-[#E6EFE6] text-[#1B4D2B]'
-                              }`}
+                                }`}
                             >
                               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                                 <Timer className="w-4 h-4" />
@@ -498,16 +490,14 @@ export const DirectMessageScreen = ({
                               e.stopPropagation();
                               setLightboxUrl(m.url);
                             }}
-                            className={`relative rounded-[18px] overflow-hidden bg-black/5 ${
-                              mediaList.length === 1 ? 'w-[252px] max-w-full' : 'aspect-square'
-                            }`}
+                            className={`relative rounded-[18px] overflow-hidden bg-black/5 ${mediaList.length === 1 ? 'w-63 max-w-full' : 'aspect-square'
+                              }`}
                           >
                             <img
                               src={m.url}
                               alt={m.name ?? 'Photo'}
-                              className={`w-full object-cover transition-transform duration-300 active:scale-[0.98] ${
-                                mediaList.length === 1 ? 'max-h-[310px]' : 'h-full'
-                              }`}
+                              className={`w-full object-cover transition-transform duration-300 active:scale-[0.98] ${mediaList.length === 1 ? 'max-h-77.5' : 'h-full'
+                                }`}
                             />
                             {!hasCaption && (
                               <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-white text-[9px] font-medium flex items-center gap-1.5 shadow-xs">
@@ -541,9 +531,8 @@ export const DirectMessageScreen = ({
                         {msg.text}
                       </div>
                       <div
-                        className={`flex items-center justify-end gap-1.5 text-[9px] ${
-                          isMe ? 'text-white/75' : 'text-[#7C8B7E]'
-                        }`}
+                        className={`flex items-center justify-end gap-1.5 text-[9px] ${isMe ? 'text-white/75' : 'text-[#7C8B7E]'
+                          }`}
                       >
                         <span>{msg.timestamp}</span>
                         {isMe && <CheckCheck className="w-3 h-3" />}
@@ -554,9 +543,8 @@ export const DirectMessageScreen = ({
                               e.stopPropagation();
                               setDeleteTargetMsg(msg);
                             }}
-                            className={`p-0.5 rounded cursor-pointer transition ${
-                              isMe ? 'text-white/65 hover:text-white' : 'text-[#7C8B7E] hover:text-rose-600'
-                            }`}
+                            className={`p-0.5 rounded cursor-pointer transition ${isMe ? 'text-white/65 hover:text-white' : 'text-[#7C8B7E] hover:text-rose-600'
+                              }`}
                             title="Delete message"
                             aria-label="Delete message"
                           >
@@ -576,11 +564,10 @@ export const DirectMessageScreen = ({
                         key={em}
                         type="button"
                         onClick={() => onReactMessage(msg.id, em)}
-                        className={`text-[10px] px-2 py-0.5 rounded-full cursor-pointer border ${
-                          users.includes(currentUserId)
+                        className={`text-[10px] px-2 py-0.5 rounded-full cursor-pointer border ${users.includes(currentUserId)
                             ? 'bg-[#E6EFE6] border-[#1B4D2B]/40 font-semibold'
                             : 'bg-white border-[#E5E0D5]'
-                        }`}
+                          }`}
                       >
                         {em} {users.length}
                       </button>
@@ -693,11 +680,10 @@ export const DirectMessageScreen = ({
                     key={opt.sec}
                     type="button"
                     onClick={() => setViewOnceSeconds(opt.sec)}
-                    className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer transition ${
-                      viewOnceSeconds === opt.sec
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer transition ${viewOnceSeconds === opt.sec
                         ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
                         : 'bg-white text-[#4A584C] border-[#D4CEC0]'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -769,9 +755,8 @@ export const DirectMessageScreen = ({
                     key={t.id}
                     type="button"
                     onClick={() => setExprTab(t.id)}
-                    className={`py-1 rounded-lg text-[11px] font-semibold cursor-pointer focus:outline-none ${
-                      exprTab === t.id ? 'bg-white text-[#1B4D2B] shadow-2xs' : 'text-[#5C6B5E]'
-                    }`}
+                    className={`py-1 rounded-lg text-[11px] font-semibold cursor-pointer focus:outline-none ${exprTab === t.id ? 'bg-white text-[#1B4D2B] shadow-2xs' : 'text-[#5C6B5E]'
+                      }`}
                   >
                     {t.label}
                   </button>
@@ -826,7 +811,7 @@ export const DirectMessageScreen = ({
                   value={gifQuery}
                   onChange={(e) => setGifQuery(e.target.value)}
                   placeholder="Filter GIFs (dance, love, hug, party)..."
-                  className="w-full text-[11px] px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+                  className="w-full text-[11px] px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none"
                 />
                 <div className="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
                   {GIF_PACK.filter((g) =>
@@ -878,11 +863,10 @@ export const DirectMessageScreen = ({
             <button
               type="button"
               onClick={() => setShowExprDrawer((v) => !v)}
-              className={`p-2.5 rounded-full border cursor-pointer shrink-0 ${
-                showExprDrawer
+              className={`p-2.5 rounded-full border cursor-pointer shrink-0 ${showExprDrawer
                   ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
                   : 'bg-white border-[#E5E0D5] text-[#1B4D2B] hover:border-[#1B4D2B]'
-              }`}
+                }`}
               title="Emojis, Stickers & GIFs"
             >
               <SmilePlus className="w-4 h-4" />
@@ -911,7 +895,7 @@ export const DirectMessageScreen = ({
                 if (e.key === 'Enter') handleSend();
               }}
               placeholder={`Message ${partner.name}...`}
-              className="flex-1 min-w-0 text-xs px-3.5 py-2.5 rounded-full bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+              className="flex-1 min-w-0 text-xs px-3.5 py-2.5 rounded-full bg-white border border-[#E5E0D5] focus:outline-none"
             />
             {draft.trim() || pendingMedia.length > 0 ? (
               <button
@@ -941,7 +925,7 @@ export const DirectMessageScreen = ({
       {showPartnerProfile && (
         <div
           onClick={() => setShowPartnerProfile(false)}
-          className="fixed inset-0 z-[60] bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-60 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1136,7 +1120,7 @@ export const DirectMessageScreen = ({
                 setDeletedForMeIds(next);
                 try {
                   localStorage.setItem(`clan1_dm_hidden_${circle.id}`, JSON.stringify(next));
-                } catch {}
+                } catch { }
                 setDeleteTargetMsg(null);
               }}
               className="w-full py-2.5 rounded-2xl bg-white border border-[#E5E0D5] text-rose-600 text-xs font-bold hover:bg-rose-50 cursor-pointer transition"

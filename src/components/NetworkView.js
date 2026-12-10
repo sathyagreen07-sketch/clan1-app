@@ -289,11 +289,10 @@ export const NetworkView = ({
         <button
           type="button"
           onClick={() => setNetworkTab('discover')}
-          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            networkTab === 'discover'
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${networkTab === 'discover'
               ? 'bg-white text-[#1B4D2B] shadow-xs'
               : 'text-[#5C6B5E] hover:text-[#1B2A1E]'
-          }`}
+            }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Discover</span>
@@ -306,11 +305,10 @@ export const NetworkView = ({
         <button
           type="button"
           onClick={() => setNetworkTab('connected')}
-          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            networkTab === 'connected'
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${networkTab === 'connected'
               ? 'bg-[#1B4D2B] text-white shadow-xs'
               : 'text-[#5C6B5E] hover:text-[#1B2A1E]'
-          }`}
+            }`}
         >
           <Users className="w-3.5 h-3.5" />
           <span>Connected ({connectedPeople.length})</span>
@@ -482,7 +480,7 @@ export const NetworkView = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search @username, name, city, or phone..."
-                className="w-full text-xs pl-9 pr-3 py-2.5 rounded-2xl bg-white border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
+                className="w-full text-xs pl-9 pr-3 py-2.5 rounded-2xl bg-white border border-[#E5E0D5] focus:outline-none"
               />
             </div>
 
@@ -492,11 +490,10 @@ export const NetworkView = ({
                   <button
                     key={tag}
                     onClick={() => setTagFilter(tag)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer shrink-0 ${
-                      tagFilter === tag
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer shrink-0 ${tagFilter === tag
                         ? 'bg-[#1B4D2B] text-white'
                         : 'bg-white border border-[#E5E0D5] text-[#4A584C]'
-                    }`}
+                      }`}
                   >
                     {tag}
                   </button>
@@ -562,7 +559,7 @@ export const NetworkView = ({
 
           {/* Lineage Path Finder */}
           {people.length >= 2 && (
-            <div className="rounded-3xl bg-gradient-to-br from-[#FBF7EE] to-[#E8F1E8] border border-[#CFE0D0] p-3.5 shadow-xs space-y-3">
+            <div className="rounded-3xl bg-linear-to-br from-[#FBF7EE] to-[#E8F1E8] border border-[#CFE0D0] p-3.5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#1B4D2B] flex items-center gap-1.5">
                   <GitFork className="w-4 h-4" />
