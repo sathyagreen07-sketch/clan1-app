@@ -1997,11 +1997,6 @@ export function App() {
         { id: 'feed', label: 'Feed', icon: <Camera className="w-4 h-4" /> },
         { id: 'dms', label: 'DMs', icon: <Send className="w-4 h-4" /> },
         { id: 'circles', label: 'Circles', icon: <MessageCircle className="w-4 h-4" /> },
-        { id: 'network', label: 'Network', icon: <Globe2 className="w-4 h-4" /> },
-        { id: 'events', label: 'Events', icon: <Calendar className="w-4 h-4" /> },
-        { id: 'timeline', label: 'Timeline', icon: <Clock className="w-4 h-4" /> },
-        { id: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
-        { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
     ];
 
     const sidebarItems = [
@@ -2450,14 +2445,14 @@ export function App() {
                     </div>
                 </main>
 
-                {/* Horizontal Scrollable Frosted-Glass Navigation Bar */}
+                {/* 5-Button Frosted-Glass Navigation Bar */}
                 <div className={navStyle === 'floating'
                     ? 'px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 bg-linear-to-t from-[#F6F3EB] via-[#F6F3EB]/85 to-transparent'
                     : 'px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 bg-[#FAF8F2]/85 backdrop-blur-xl border-t border-[#E5E0D5]'}>
-                    <nav className="apple-glass-nav backdrop-blur-2xl bg-white/75 border border-white/60 shadow-lg rounded-3xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    <nav className="apple-glass-nav backdrop-blur-2xl bg-white/75 border border-white/60 shadow-lg rounded-3xl p-1 grid grid-cols-5 gap-0.5">
                         {navItems.map((item) => {
                             const active = activeTab === item.id;
-                            return (<button key={item.id} onClick={() => { setActiveTab(item.id); if (item.id === 'dms') setUnreadDmCount(0); }} className={`relative shrink-0 min-w-[66px] flex flex-col items-center justify-center py-1.5 px-2.5 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
+                            return (<button key={item.id} onClick={() => { setActiveTab(item.id); if (item.id === 'dms') setUnreadDmCount(0); }} className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[18px] transition-all duration-200 active:scale-95 focus:outline-none cursor-pointer ${active
                                 ? 'text-[#1B4D2B] bg-[#1B4D2B]/12 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]'
                                 : 'text-[#6B7A6D] hover:text-[#1B2A1E]'}`}>
                                 <span className={`relative transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
