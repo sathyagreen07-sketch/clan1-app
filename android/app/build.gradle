@@ -13,6 +13,7 @@ android {
     defaultConfig {
         applicationId "com.clan1.family.prod"
         minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 19
         versionName "2.13"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
