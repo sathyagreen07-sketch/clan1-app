@@ -1198,6 +1198,27 @@ export function App() {
         setOnboardingSaving(false);
     };
 
+    const saveTreeChanges = async (changes) => {
+        if (viewingTreeOwner || activeCircleScope) {
+            throw Error('Open your own family tree to edit.');
+        }
+        if (!Array.isArray(changes) || changes.length === 0) return;
+        setPeople((prev) => {
+            const byId = new Map(prev.map((p) => [p.id, p]));
+            for (const row of changes) {
+                byId.set(row.id, row);
+            }
+            return [...byId.values()];
+        });
+        if (appMode === 'production') {
+            const results = await Promise.all(changes.map((person) => syncPersonToSupabase(person)));
+            const failed = results.find((r) => r && !r.ok);
+            if (failed) {
+                throw Error(failed.error || 'Could not save tree change.');
+            }
+        }
+    };
+
     const handleSendConnectionRequest = (toUserId) => {
         const existing = connections.find((c) => (c.fromUserId === currentUser.id && c.toUserId === toUserId) ||
             (c.toUserId === currentUser.id && c.fromUserId === toUserId));
@@ -2427,6 +2448,7 @@ export function App() {
                                 onSelectPerson={setSelectedPerson}
                                 onOpenAddMember={() => setIsAddMemberOpen(true)}
                                 onLinkNodes={handleLinkNodes}
+                                onSave={saveTreeChanges}
                                 onNavigate={setActiveTab}
                             />
                         )}

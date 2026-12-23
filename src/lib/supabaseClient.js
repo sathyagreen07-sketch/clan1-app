@@ -210,7 +210,7 @@ export async function syncPersonToSupabase(person) {
     const { error } = await supabase.from('people').upsert(cleanPayload, { onConflict: 'id' });
     if (error) {
         if (error.message.includes('column')) {
-            const { isPlaceholder: _ip, ownerUserId: _ou, linkedUserId: _lu, ...fallback } = cleanPayload;
+            const { isPlaceholder: _ip, ownerUserId: _ou, linkedUserId: _lu, siblingIds: _si, ...fallback } = cleanPayload;
             const fallbackRes = await supabase.from('people').upsert(fallback, { onConflict: 'id' });
             if (fallbackRes.error) {
                 console.error('Supabase person fallback upsert failed:', fallbackRes.error.message);
