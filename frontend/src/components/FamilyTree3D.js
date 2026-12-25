@@ -745,7 +745,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const trunkAngleById = new Map();
         targetNodes.filter((n) => n.tier === 'trunk').forEach((n) => trunkAngleById.set(n.person.id, n.angle));
 
-        // 3. Flowers (Gen 3+, grouped near their parent's sector)
+        // 3. Flowers (Gen 3+, grouped near their parent's sector; Gen 4+ grandchildren higher/outer)
         const flowerPeople = isCircleTree ? [] : people.filter((p) => p.generation >= 3);
         flowerPeople.forEach((person, idx) => {
             const parentAngle = (person.parentIds || [])
@@ -754,13 +754,14 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             const baseAngle = parentAngle !== undefined
                 ? parentAngle + ((idx % 3) - 1) * 0.36 + 0.16
                 : (idx / Math.max(1, flowerPeople.length)) * Math.PI * 2 + 0.35;
+            const isGrandchild = person.generation >= 4;
 
             targetNodes.push({
                 person,
                 tier: 'flower',
                 angle: baseAngle,
-                yRatio: 0.72 + (idx % 2) * 0.05,
-                fallbackRadius: 1.95,
+                yRatio: isGrandchild ? 0.84 : 0.71 + (idx % 2) * 0.05,
+                fallbackRadius: isGrandchild ? 2.42 : 2.02,
             });
         });
 
@@ -1018,9 +1019,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             let radius = 0.048;
 
             if (tier === 'root' || tier === 'elder') {
-                const rootRadius = tier === 'elder' ? 1.92 : 2.25;
-                originPos = new THREE.Vector3(dirX * 0.34, 0.16, dirZ * 0.34);
-                tipPos = new THREE.Vector3(dirX * rootRadius, tier === 'elder' ? 0.58 : 0.78, dirZ * rootRadius);
+                const rootRadius = tier === 'elder' ? 2.48 : 2.05;
+                originPos = new THREE.Vector3(dirX * 0.34, 0.28, dirZ * 0.34);
+                tipPos = new THREE.Vector3(dirX * rootRadius, tier === 'elder' ? 0.05 : 0.08, dirZ * rootRadius);
                 radius = 0.05;
             }
             else if (tier === 'circle') {
@@ -1080,9 +1081,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         // Step C: Render branches, anchors, halos & clean circular medallions at exact aligned coordinates
         plannedNodes.forEach(({ person, tier, dirX, dirZ, sway, originPos, tipPos, radius }, idx) => {
             if (tier === 'root' || tier === 'elder') {
-                const groundEnd = new THREE.Vector3(tipPos.x, 0.06, tipPos.z);
-                addOrganicStem(originPos, groundEnd, radius, sway * 0.5, true);
-                addOrganicStem(groundEnd, tipPos, 0.032, 0, true);
+                tipPos.y = Math.min(0.12, Math.max(0.04, tipPos.y));
+                addOrganicStem(originPos, tipPos, radius, sway * 0.5, true);
             }
             else if (tier === 'flower') {
                 addOrganicStem(originPos, tipPos, radius, sway * 0.65);
@@ -1134,7 +1134,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             sprite.renderOrder = 16;
 
             // Raise nameplate cleanly above branch tip & anchor sphere so text is never hidden
-            const baseSpriteY = tipPos.y + 0.62;
+            const baseSpriteY = tipPos.y + ((tier === 'root' || tier === 'elder') ? 0.52 : 0.62);
             sprite.position.set(tipPos.x, baseSpriteY, tipPos.z);
             group.add(sprite);
 

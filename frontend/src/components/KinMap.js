@@ -84,63 +84,74 @@ function Relative({person,people,owner,close,onSave,onAdvanced}){
 
 export function KinMap({people,currentUserId,readOnly,onSave,onSelectPerson,onAdvanced,request}){
  const [selected,select]=useState(currentUserId),[panel,open]=useState(null),[q,query]=useState(''),[size,setSize]=useState([700,640]),[cam,move]=useState([0,0,1])
- const stage=useRef(null),drag=useRef(null),moved=useRef(false)
+ const stage=useRef(null),worldRef=useRef(null),drag=useRef(null),moved=useRef(false)
  const graph=useMemo(()=>graphFor(people),[people])
  const id=graph.has(selected)?selected:graph.has(currentUserId)?currentUserId:people[0]?.id
- const rows=neighborhood(graph,id),level=generationMap(graph,currentUserId),me=graph.get(id)?.person
- const by=kind=>rows.filter(p=>p.kind===kind)
- const parents=by('Parent'),partners=by('Partner'),kids=by('Child'),side=by('Sibling')
- const pos=new Map(),gap=219,step=209
- function put(list,y,center=0){list.forEach((p,i)=>pos.set(p.id,[(i-(list.length-1)/2)*gap+center,y]))}
- put([...side,...by('Self'),...partners],0)
- const fx=pos.get(id)?.[0]||0
- put(parents,step)
- const co=p=>partners.find(other=>graph.get(p.id).parents.has(other.id))
- put(kids,-step,kids.length&&kids.every(p=>co(p)===partners[0])&&partners.length?fx+gap/2:fx)
- const coords=[...pos.values()],xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]),min=Math.min(0,...xs),max=Math.max(0,...xs),top=Math.min(0,...ys),bottom=Math.max(0,...ys)
- const [w,h]=size
- const fit=Math.max(.52,Math.min(1.15,(w-20)/(max-min+200),(h-122)/(bottom-top+158)))
- const cx=w/2-((max-min+200)*fit>w?fx:(max+min)/2)*fit,cy=h/2-(top+bottom)/2*fit
+ const layout=useMemo(()=>{
+  const rows=neighborhood(graph,id),level=generationMap(graph,currentUserId),me=graph.get(id)?.person
+  const by=kind=>rows.filter(p=>p.kind===kind)
+  const parents=by('Parent'),partners=by('Partner'),kids=by('Child'),side=by('Sibling')
+  const pos=new Map(),gap=219,step=209
+  function put(list,y,center=0){list.forEach((p,i)=>pos.set(p.id,[(i-(list.length-1)/2)*gap+center,y]))}
+  put([...side,...by('Self'),...partners],0)
+  const fx=pos.get(id)?.[0]||0
+  put(parents,step)
+  const co=p=>partners.find(other=>graph.get(p.id).parents.has(other.id))
+  put(kids,-step,kids.length&&kids.every(p=>co(p)===partners[0])&&partners.length?fx+gap/2:fx)
+  const coords=[...pos.values()],xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]),min=Math.min(0,...xs),max=Math.max(0,...xs),top=Math.min(0,...ys),bottom=Math.max(0,...ys)
+  const [w,h]=size
+  const fit=Math.max(.52,Math.min(1.15,(w-20)/(max-min+200),(h-122)/(bottom-top+158)))
+  const cx=w/2-((max-min+200)*fit>w?fx:(max+min)/2)*fit,cy=h/2-(top+bottom)/2*fit
+  const links=[],hearts=[]
+  function line(d){links.push(<path key={links.length} d={d}/>)}
+  function couple(x,y){hearts.push(<span className="kinHeart" key={hearts.length} style={{left:x,top:y}}><Heart size={15} fill="currentColor"/></span>)}
+  function branch(a,y1,b,y2,shared){
+   const dir=Math.sign(y2-y1)||1,mid=(y1+y2)/2,r=Math.min(14,Math.abs(b-a)/2)*Math.sign(b-a)
+   line('M'+a+' '+(y1+(shared?0:65*dir))+'V'+mid+'H'+(b-r)+'Q'+b+' '+mid+' '+b+' '+(mid+Math.abs(r)*dir)+'V'+(y2-65*dir))
+  }
+  if(parents.length>1){
+    line('M'+pos.get(parents[0].id)[0]+' '+step+'H'+pos.get(parents.at(-1).id)[0])
+    if(graph.get(parents[0].id).partners.has(parents[1].id))couple(0,step)
+  }
+  if(parents.length)branch(0,step,fx,0,parents.length>1)
+  for(const s of side){
+    const shared=parents.filter(p=>graph.get(s.id).parents.has(p.id))
+    if(shared.length)branch(shared.length===1?pos.get(shared[0].id)[0]:0,step,pos.get(s.id)[0],0,shared.length>1)
+    else line('M'+fx+' 0H'+pos.get(s.id)[0])
+  }
+  if(partners.length){line('M'+fx+' 0H'+pos.get(partners.at(-1).id)[0]);couple(fx+gap/2,0)}
+  kids.forEach(p=>{const other=co(p);branch(other?pos.get(other.id)[0]-gap/2:fx,0,pos.get(p.id)[0],-step,!!other)})
+  return {rows,level,me,pos,fit,cx,cy,links,hearts}
+ },[graph,id,currentUserId,size])
+ const {rows,level,pos,fit,cx,cy,links,hearts}=layout
  const reset=()=>move([0,0,1])
  useEffect(()=>{const obs=new ResizeObserver(([r])=>setSize([r.contentRect.width,r.contentRect.height]));obs.observe(stage.current);return()=>obs.disconnect()},[])
  useEffect(()=>{reset()},[id,people.length])
  useEffect(()=>{if(request&&!readOnly)open({add:id})},[request])
  function zoom(f){move(([x,y,z])=>[x,y,Math.max(.45,Math.min(3,z*f))])}
  function center(key){select(key);reset();open(null)}
- const links=[],hearts=[]
- function line(d){links.push(<path key={links.length} d={d}/>)}
- function couple(x,y){hearts.push(<span className="kinHeart" key={hearts.length} style={{left:x,top:y}}><Heart size={15} fill="currentColor"/></span>)}
- function branch(a,y1,b,y2,shared){
-  const dir=Math.sign(y2-y1)||1,mid=(y1+y2)/2,r=Math.min(14,Math.abs(b-a)/2)*Math.sign(b-a)
-  line('M'+a+' '+(y1+(shared?0:65*dir))+'V'+mid+'H'+(b-r)+'Q'+b+' '+mid+' '+b+' '+(mid+Math.abs(r)*dir)+'V'+(y2-65*dir))
- }
- if(parents.length>1){
-   line('M'+pos.get(parents[0].id)[0]+' '+step+'H'+pos.get(parents.at(-1).id)[0])
-   if(graph.get(parents[0].id).partners.has(parents[1].id))couple(0,step)
- }
- if(parents.length)branch(0,step,fx,0,parents.length>1)
- for(const s of side){
-   const shared=parents.filter(p=>graph.get(s.id).parents.has(p.id))
-   if(shared.length)branch(shared.length===1?pos.get(shared[0].id)[0]:0,step,pos.get(s.id)[0],0,shared.length>1)
-   else line('M'+fx+' 0H'+pos.get(s.id)[0])
- }
- if(partners.length){line('M'+fx+' 0H'+pos.get(partners.at(-1).id)[0]);couple(fx+gap/2,0)}
- kids.forEach(p=>{const other=co(p);branch(other?pos.get(other.id)[0]-gap/2:fx,0,pos.get(p.id)[0],-step,!!other)})
  const active=graph.get(panel?.add||panel?.person||panel?.unlink)?.person
  const removed=active&&id!==active.id&&!readOnly?unlink(people,id,active.id):[]
  const scale=fit*cam[2]
+ const endDrag=()=>{
+  if(drag.current&&moved.current){
+   const d=drag.current
+   move([d.curX,d.curY,d.z])
+  }
+  drag.current=null
+ }
  return <div ref={stage} className="kinStage" onTouchMove={e=>e.stopPropagation()}>
   <div className="kinHills" dangerouslySetInnerHTML={{__html:hills}}/>
   <div className="kinSurface" onWheel={e=>zoom(e.deltaY>0?.9:1.1)}
-    onPointerDown={e=>{drag.current=[e.clientX,e.clientY,cam];moved.current=false}}
-    onPointerMove={e=>{if(!drag.current||!e.buttons)return;const [a,b,[x,y,z]]=drag.current,dx=e.clientX-a,dy=e.clientY-b;if(Math.hypot(dx,dy)>5){moved.current=true;e.currentTarget.setPointerCapture(e.pointerId);move([x+dx,y+dy,z])}}}
-    onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}
-    onClickCapture={e=>{if(moved.current&&e.detail){e.stopPropagation();moved.current=false}}}>
-    <div className="kinWorld" style={{transform:'translate('+(cx+cam[0])+'px,'+(cy+cam[1])+'px) scale('+scale+')'}}>
+    onPointerDown={e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,ox:cam[0],oy:cam[1],curX:cam[0],curY:cam[1],z:cam[2]};moved.current=false}}
+    onPointerMove={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!moved.current&&Math.hypot(dx,dy)>6){moved.current=true;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}if(moved.current){d.curX=d.ox+dx;d.curY=d.oy+dy;if(worldRef.current)worldRef.current.style.transform='translate('+(cx+d.curX)+'px,'+(cy+d.curY)+'px) scale('+scale+')'}}}
+    onPointerUp={endDrag} onPointerCancel={endDrag}
+    onClickCapture={e=>{if(moved.current){e.stopPropagation();moved.current=false}}}>
+    <div ref={worldRef} className="kinWorld" style={{transform:'translate('+(cx+cam[0])+'px,'+(cy+cam[1])+'px) scale('+scale+')'}}>
     <svg width="1" height="1" style={{overflow:'visible',position:'absolute'}} stroke="#789883" strokeWidth="2.4" fill="none">{links}</svg>{hearts}
     {rows.map(p=>{const [x,y]=pos.get(p.id);return <div key={p.id} className="kinWrap" style={{left:x-87,top:y-66}}>
-      <button className={'kinPerson '+(p.id===id?'kinFocus':'')} onClick={()=>open({person:p.id})}><Face p={p}/><b>{p.name}</b><small>{getExactRelationName(p,graph,currentUserId,id)}</small></button>
-      {!readOnly&&<button className="kinPlus" aria-label={'Add relative to '+p.name} onClick={()=>open({add:p.id})}><Plus size={18}/></button>}
+      <button className={'kinPerson '+(p.id===id?'kinFocus':'')} onClick={()=>{if(!moved.current)open({person:p.id})}}><Face p={p}/><b>{p.name}</b><small>{getExactRelationName(p,graph,currentUserId,id)}</small></button>
+      {!readOnly&&<button className="kinPlus" aria-label={'Add relative to '+p.name} onClick={()=>{if(!moved.current)open({add:p.id})}}><Plus size={18}/></button>}
     </div>})}
     </div>
   </div>
