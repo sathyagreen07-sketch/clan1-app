@@ -773,3 +773,244 @@ export const INITIAL_PROMPTS = [
     },
 ];
 
+const FIFTY_COUSIN_PROFILES = [
+    ['Aarav Iyer', 'M', 'Chennai', 'India'],
+    ['Diya Menon', 'F', 'Bengaluru', 'India'],
+    ['Vikramaditya Nair', 'M', 'Hyderabad', 'India'],
+    ['Kavya Subramanian', 'F', 'San Francisco', 'USA'],
+    ['Rohan Krishnan', 'M', 'Seattle', 'USA'],
+    ['Meera Srinivasan', 'F', 'London', 'UK'],
+    ['Siddharth Balaji', 'M', 'Singapore', 'Singapore'],
+    ['Nandini Venkatesh', 'F', 'Toronto', 'Canada'],
+    ['Karthikeyan Rajan', 'M', 'Mumbai', 'India'],
+    ['Shruti Narayanan', 'F', 'Pune', 'India'],
+    ['Aditya Sundaram', 'M', 'Coimbatore', 'India'],
+    ['Lakshmi Prasanna', 'F', 'Madurai', 'India'],
+    ['Pranav Raghavan', 'M', 'New York', 'USA'],
+    ['Ishita Ramamurthy', 'F', 'Boston', 'USA'],
+    ['Devansh Natarajan', 'M', 'Dubai', 'UAE'],
+    ['Anjali Viswanathan', 'F', 'Abu Dhabi', 'UAE'],
+    ['Gautam Balasubramanian', 'M', 'Sydney', 'Australia'],
+    ['Sneha Chandrasekhar', 'F', 'Melbourne', 'Australia'],
+    ['Varun Jayaraman', 'M', 'Kochi', 'India'],
+    ['Priyanka Sankaran', 'F', 'Thiruvananthapuram', 'India'],
+    ['Nikhil Padmanabhan', 'M', 'Chicago', 'USA'],
+    ['Tanvi Venkatraman', 'F', 'Austin', 'USA'],
+    ['Harshith Gopalan', 'M', 'Manchester', 'UK'],
+    ['Riya Parthasarathy', 'F', 'Edinburgh', 'UK'],
+    ['Arjun Thirumalai', 'M', 'Berlin', 'Germany'],
+    ['Kriti Swaminathan', 'F', 'Munich', 'Germany'],
+    ['Yashwant Deshmukh', 'M', 'Tokyo', 'Japan'],
+    ['Sahana Krishnamurthy', 'F', 'Vancouver', 'Canada'],
+    ['Kiran Rajagopal', 'M', 'Bengaluru', 'India'],
+    ['Aishwarya Mahadevan', 'F', 'Chennai', 'India'],
+    ['Tarun Seshadri', 'M', 'Hyderabad', 'India'],
+    ['Neha Vaidyanathan', 'F', 'Delhi', 'India'],
+    ['Raghav Anantharaman', 'M', 'San Jose', 'USA'],
+    ['Pooja Kannan', 'F', 'Dallas', 'USA'],
+    ['Surya Prakash', 'M', 'Coimbatore', 'India'],
+    ['Bhavana Jagannathan', 'F', 'Mysuru', 'India'],
+    ['Abhinav Rangarajan', 'M', 'Singapore', 'Singapore'],
+    ['Charu Soundararajan', 'F', 'Kuala Lumpur', 'Malaysia'],
+    ['Dhruv Kalyanasundaram', 'M', 'Dublin', 'Ireland'],
+    ['Esha Ramaswamy', 'F', 'Zurich', 'Switzerland'],
+    ['Farhan Noor', 'M', 'London', 'UK'],
+    ['Gayathri Thyagarajan', 'F', 'Madurai', 'India'],
+    ['Hemanth Vasudevan', 'M', 'Salem', 'India'],
+    ['Indira Pichai', 'F', 'Trichy', 'India'],
+    ['Jagan Mohan', 'M', 'Atlanta', 'USA'],
+    ['Keerthi Madhavan', 'F', 'Los Angeles', 'USA'],
+    ['Lokesh Govindarajan', 'M', 'Dubai', 'UAE'],
+    ['Manasa Radhakrishnan', 'F', 'Chennai', 'India'],
+    ['Naveen Subbiah', 'M', 'Bengaluru', 'India'],
+    ['Oviya Shanmugam', 'F', 'Paris', 'France'],
+];
+
+const COUSIN_AVATAR_BG = ['#1B4D2B', '#2D6A4F', '#40916C', '#4E6E58', '#6D4C41', '#8D5B4C', '#2B6CB0', '#9A3412'];
+
+export function generateFiftyCousinsNodes(ownerId = CURRENT_USER_ID) {
+    const branchPairs = [
+        ['c50-u1', 'Suresh Iyer', 'M', 'c50-a1', 'Revathi Iyer', 'F', 'Madurai'],
+        ['c50-u2', 'Mahesh Iyer', 'M', 'c50-a2', 'Sudha Iyer', 'F', 'Bengaluru'],
+        ['c50-u3', 'Ramesh Iyer', 'M', 'c50-a3', 'Kalpana Iyer', 'F', 'London'],
+        ['c50-u4', 'Prakash Nair', 'M', 'c50-a4', 'Bindu Nair', 'F', 'Kochi'],
+        ['c50-u5', 'Vinod Iyer', 'M', 'c50-a5', 'Deepa Iyer', 'F', 'Singapore'],
+    ];
+
+    const auntsUncles = [];
+    branchPairs.forEach(([uid, uName, uGen, aid, aName, aGen, city], idx) => {
+        auntsUncles.push(
+            {
+                id: uid,
+                name: uName,
+                gender: uGen,
+                birthYear: 1966 + idx * 2,
+                generation: 1,
+                isVerified: true,
+                isPlaceholder: false,
+                ownerUserId: ownerId,
+                roleLabel: idx % 2 === 0 ? 'Paternal Uncle' : 'Maternal Uncle',
+                relationToCurrentUser: 'Uncle',
+                city,
+                country: city === 'London' ? 'UK' : city === 'Singapore' ? 'Singapore' : 'India',
+                initials: uName.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase(),
+                avatarBg: '#6D4C41',
+                bio: `${uName} — elder branch head for the global cousins reunion.`,
+                parentIds: ['p-rajendran', 'p-lakshmi'],
+                spouseIds: [{ partnerId: aid, status: 'married', year: 1991 + idx }],
+                privacyLevel: 'clan',
+                networkTags: ['Family'],
+            },
+            {
+                id: aid,
+                name: aName,
+                gender: aGen,
+                birthYear: 1969 + idx * 2,
+                generation: 1,
+                isVerified: true,
+                isPlaceholder: false,
+                ownerUserId: ownerId,
+                roleLabel: idx % 2 === 0 ? 'Paternal Aunt' : 'Maternal Aunt',
+                relationToCurrentUser: 'Aunt',
+                city,
+                country: city === 'London' ? 'UK' : city === 'Singapore' ? 'Singapore' : 'India',
+                initials: aName.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase(),
+                avatarBg: '#8D5B4C',
+                bio: `${aName} — keeps all 50 cousins connected.`,
+                parentIds: [],
+                spouseIds: [{ partnerId: uid, status: 'married', year: 1991 + idx }],
+                privacyLevel: 'clan',
+                networkTags: ['Family'],
+            }
+        );
+    });
+
+    const cousins = FIFTY_COUSIN_PROFILES.map(([name, gender, city, country], idx) => {
+        const pair = branchPairs[Math.floor(idx / 10)];
+        const initials = name.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase();
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        return {
+            id: `p-cousin-${String(idx + 1).padStart(2, '0')}`,
+            name,
+            username: `${slug}_${idx + 1}`,
+            gender,
+            birthYear: 1991 + (idx % 14),
+            generation: 2,
+            birthOrder: idx + 1,
+            isVerified: true,
+            isPlaceholder: false,
+            ownerUserId: ownerId,
+            roleLabel: `Cousin #${idx + 1}`,
+            relationToCurrentUser: 'Cousin',
+            city,
+            country,
+            initials,
+            avatarBg: COUSIN_AVATAR_BG[idx % COUSIN_AVATAR_BG.length],
+            bio: `Cousin #${idx + 1} in the 50 Cousins Mega Family Tree (${city}, ${country}).`,
+            parentIds: [pair[0], pair[3]],
+            spouseIds: [],
+            privacyLevel: 'clan',
+            networkTags: ['Family', 'Cousins'],
+        };
+    });
+
+    return { auntsUncles, cousins };
+}
+
+export function buildFiftyCousinsDataset(
+    ownerId = CURRENT_USER_ID,
+    ownerName = 'Arun Kumar',
+    ownerEmail = 'cousins50@clan1.family'
+) {
+    const elders = INITIAL_PEOPLE.filter((p) => ['p-rajendran', 'p-lakshmi'].includes(p.id)).map((p) => ({
+        ...p,
+        ownerUserId: ownerId,
+    }));
+    const selfBase = INITIAL_PEOPLE.find((p) => p.id === CURRENT_USER_ID) || INITIAL_PEOPLE[0];
+    const selfNode = {
+        ...selfBase,
+        id: ownerId,
+        name: ownerName,
+        email: ownerEmail,
+        username: 'cousins50_host',
+        phone: '+91 98400 50050',
+        isVerified: true,
+        isPlaceholder: false,
+        ownerUserId: ownerId,
+        parentIds: ['p-rajendran', 'p-lakshmi'],
+    };
+    const nextGen = INITIAL_PEOPLE.filter((p) => ['p-jansi', 'p-kanisk', 'p-iniyan'].includes(p.id)).map((p) => ({
+        ...p,
+        ownerUserId: ownerId,
+    }));
+    const { auntsUncles, cousins } = generateFiftyCousinsNodes(ownerId);
+    const people = [...elders, ...auntsUncles, selfNode, ...nextGen, ...cousins];
+    const cousinIds = [ownerId, ...cousins.map((c) => c.id)];
+
+    const fiftyCousinsCircle = {
+        id: 'c-50-cousins',
+        name: '50 Cousins Mega Reunion',
+        type: 'custom',
+        isEventCircle: true,
+        eventDate: '2026-12-28',
+        eventPlace: 'Chennai Courtyard & Global Livestream',
+        isFrozenToTimeline: false,
+        memberIds: cousinIds,
+        description: 'All 50 cousins across 10+ countries united in one live shared tree.',
+        rsvps: { [ownerId]: 'going', 'p-cousin-01': 'going', 'p-cousin-04': 'going' },
+        tasks: [
+            { id: 't-c50-1', title: 'Check-in all 50 cousins in Shared Tree', assigneeId: ownerId, done: true },
+        ],
+        privacyRule: '50 Verified Cousins Only',
+    };
+
+    const circles = [fiftyCousinsCircle, ...INITIAL_CIRCLES];
+    const connections = cousins.map((c, idx) => ({
+        id: `conn-c50-${idx + 1}`,
+        fromUserId: ownerId,
+        toUserId: c.id,
+        status: 'accepted',
+        createdAt: '2026-12-25T12:00:00Z',
+    }));
+
+    const posts = [
+        {
+            id: 'fp-c50-1',
+            authorId: ownerId,
+            circleId: 'c-50-cousins',
+            text: 'All 50 cousins are now live inside the 50 Cousins Demo Login! Switch to Family Tree (2D / 3D Banyan / Oak 3D) or open the Circle Shared 3D Tree to explore all 50 nodes.',
+            createdAt: 'Just now',
+            place: 'Chennai & Worldwide',
+            taggedPeopleIds: cousins.slice(0, 6).map((c) => c.id),
+            eventYear: 2026,
+            likes: cousinIds.slice(0, 12),
+            comments: [],
+            isSavedToTimeline: false,
+        },
+        ...INITIAL_FEED_POSTS,
+    ];
+
+    const messages = [
+        {
+            id: 'm-c50-1',
+            circleId: 'c-50-cousins',
+            senderId: 'p-cousin-01',
+            text: 'Roll call! All 50 cousins joined the mega family tree!',
+            timestamp: '10:00 AM',
+            reactions: { '🌳': [ownerId, 'p-cousin-02'] },
+        },
+        ...INITIAL_MESSAGES,
+    ];
+
+    return {
+        people,
+        circles,
+        connections,
+        events: INITIAL_TIMELINE_EVENTS,
+        posts,
+        messages,
+        prompts: INITIAL_PROMPTS,
+        fiftyCousinsCircle,
+    };
+}
+

@@ -597,8 +597,7 @@ export const FamilyTreeView = ({
           <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={isFullPage} onSelectPerson={onSelectPerson}/>
         </Suspense>)}
 
-      {/* 2D Swipe Through Your Roots (Living Botanical Tree) */}
-      {subTab === 'tree' && dimensionMode === '2d' && (<LivingBotanicalTree2D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={isFullPage} onSelectPerson={onSelectPerson} onOpenAddMember={onOpenAddMember} onLinkNodes={onLinkNodes}/>)}
+      {/* 2D KinMap fallback (tree subTab is handled by primary view above) */}
 
       {/* Ancestors View */}
       {subTab === 'ancestors' && (<div className="space-y-3">

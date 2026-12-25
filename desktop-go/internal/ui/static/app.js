@@ -161,6 +161,13 @@ const showAddMember = () => {
 
 document.getElementById('btnOpenAddMember').onclick = showAddMember;
 document.getElementById('btnTreeAdd').onclick = showAddMember;
+const btn50 = document.getElementById('btnSeed50Cousins');
+if (btn50) {
+  btn50.onclick = async () => {
+    state = await api('/api/cousins50', 'POST');
+    render();
+  };
+}
 
 document.getElementById('btnAddEvent').onclick = () => {
   openModal(`

@@ -208,3 +208,58 @@ func (s *Store) ToggleLike(postID string) {
 	}
 	s.saveLocked()
 }
+
+func (s *Store) SeedFiftyCousins() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	existing := make(map[string]bool, len(s.state.People))
+	for _, p := range s.state.People {
+		existing[p.ID] = true
+	}
+	cousinNames := []string{
+		"Aarav Iyer", "Diya Menon", "Vikram Nair", "Kavya Subramanian", "Rohan Krishnan",
+		"Meera Srinivasan", "Siddharth Balaji", "Nandini Venkatesh", "Karthik Rajan", "Shruti Narayanan",
+		"Aditya Sundaram", "Lakshmi Prasanna", "Pranav Raghavan", "Ishita Ramamurthy", "Devansh Natarajan",
+		"Anjali Viswanathan", "Gautam Balu", "Sneha Sekhar", "Varun Jayaraman", "Priyanka Sankaran",
+		"Nikhil Padmanabhan", "Tanvi Raman", "Harshith Gopalan", "Riya Partha", "Arjun Thirumalai",
+		"Kriti Swaminathan", "Yash Deshmukh", "Sahana Murthy", "Kiran Rajagopal", "Aishwarya Mahadevan",
+		"Tarun Seshadri", "Neha Vaidya", "Raghav Ananth", "Pooja Kannan", "Surya Prakash",
+		"Bhavana Jagan", "Abhinav Rangan", "Charu Sundar", "Dhruv Kalyan", "Esha Ramaswamy",
+		"Farhan Noor", "Gayathri Rajan", "Hemanth Vasu", "Indira Mohan", "Jagan Krishnan",
+		"Keerthi Madhavan", "Lokesh Ravi", "Manasa Prabhu", "Naveen Subbiah", "Oviya Shanmugam",
+	}
+	cities := []string{"Chennai", "Bengaluru", "London", "San Francisco", "Singapore", "Toronto", "Dubai", "Sydney", "Kochi", "Berlin"}
+	countries := []string{"India", "India", "UK", "USA", "Singapore", "Canada", "UAE", "Australia", "India", "Germany"}
+	colors := []string{"#1B4D2B", "#2D6A4F", "#40916C", "#6D4C41", "#2B6CB0"}
+	added := 0
+	for i, name := range cousinNames {
+		id := fmt.Sprintf("p-cousin-%02d", i+1)
+		if existing[id] {
+			continue
+		}
+		parts := strings.Fields(name)
+		initials := strings.ToUpper(string([]rune(parts[0])[0]) + string([]rune(parts[1])[0]))
+		cityIdx := i % len(cities)
+		s.state.People = append(s.state.People, models.Person{
+			ID:                    id,
+			Name:                  name,
+			IsVerified:            true,
+			Gender:                map[bool]string{true: "F", false: "M"}[i%2 == 1],
+			BirthYear:             1991 + (i % 14),
+			Generation:            2,
+			RoleLabel:             fmt.Sprintf("Cousin #%d", i+1),
+			RelationToCurrentUser: "Cousin",
+			City:                  cities[cityIdx],
+			Country:               countries[cityIdx],
+			Initials:              initials,
+			AvatarBg:              colors[i%len(colors)],
+			Bio:                   fmt.Sprintf("Cousin #%d in the 50 Cousins Mega Reunion.", i+1),
+			ParentIDs:             []string{"p-dhanabal", "p-sasikala"},
+			SpouseIDs:             []models.SpouseLink{},
+			NetworkTags:           []string{"Family", "Cousins"},
+		})
+		added++
+	}
+	s.saveLocked()
+	return added
+}

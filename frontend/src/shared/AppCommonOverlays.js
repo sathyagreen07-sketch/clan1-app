@@ -111,6 +111,15 @@ export const AuthAndOnboardingGate = ({ ctrl }) => {
             <span>Sign Up (New Account)</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => ctrl.handleDemo50CousinsLogin?.(false)}
+            className="w-full py-2.5 px-4 rounded-2xl bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] text-xs font-bold shadow-2xs hover:bg-[#EFE3C4] cursor-pointer flex items-center justify-center gap-2 transition"
+          >
+            <Sparkles className="w-4 h-4 text-[#1B4D2B]" />
+            <span>50 Cousins Login (Preview Tree)</span>
+          </button>
+
           <p className="text-[10px] text-[#7C8B7E]">
             Verified Google identity required • AES-256 E2E Encrypted
           </p>

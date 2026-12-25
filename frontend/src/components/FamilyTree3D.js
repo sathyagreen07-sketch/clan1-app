@@ -453,14 +453,21 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const targetNodes = [];
 
         if (isCircleTree) {
+            const perRing = 16;
             people.forEach((person, idx) => {
-                const angle = (idx / Math.max(1, people.length)) * Math.PI * 2;
+                const ringIdx = Math.floor(idx / perRing);
+                const start = ringIdx * perRing;
+                const countInRing = Math.min(perRing, people.length - start);
+                const posInRing = idx - start;
+                const angle = (posInRing / Math.max(1, countInRing)) * Math.PI * 2 + ringIdx * 0.24;
+                const radius = 2.45 + ringIdx * 1.15;
+                const yRatio = Math.min(0.84, 0.38 + ringIdx * 0.14 + (idx % 2) * 0.05);
                 targetNodes.push({
                     person,
                     tier: 'circle',
                     angle,
-                    yRatio: 0.46 + (idx % 2) * 0.14,
-                    fallbackRadius: 2.55,
+                    yRatio,
+                    fallbackRadius: radius,
                 });
             });
         } else {
@@ -473,27 +480,31 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                     tier: person.generation === 0 ? 'elder' : 'root',
                     angle,
                     yRatio: person.generation === 0 ? 0.08 : 0.15,
-                    fallbackRadius: 1.25,
+                    fallbackRadius: 1.25 + (idx >= 8 ? 0.45 : 0),
                 });
             });
         }
 
-        // 2. Trunk (Gen 2, sorted by birthOrder)
+        // 2. Trunk (Gen 2, sorted by birthOrder; automatically fans across rings for 15–50+ cousins)
         const trunkPeople = isCircleTree ? [] : people
             .filter((p) => p.generation === 2)
             .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || a.birthYear - b.birthYear);
-        const trunkPhase = Math.PI / Math.max(2, trunkPeople.length);
+        const trunkPhase = Math.PI / Math.max(2, Math.min(16, trunkPeople.length));
         const trunkAngleById = new Map();
+        const trunkPerRing = 14;
 
         trunkPeople.forEach((person, idx) => {
-            const angle = (idx / Math.max(1, trunkPeople.length)) * Math.PI * 2 + trunkPhase;
+            const ringIdx = Math.floor(idx / trunkPerRing);
+            const countInRing = Math.min(trunkPerRing, trunkPeople.length - ringIdx * trunkPerRing);
+            const posInRing = idx - ringIdx * trunkPerRing;
+            const angle = (posInRing / Math.max(1, countInRing)) * Math.PI * 2 + trunkPhase + ringIdx * 0.22;
             trunkAngleById.set(person.id, angle);
             targetNodes.push({
                 person,
                 tier: 'trunk',
                 angle,
-                yRatio: 0.44 + (idx % 2) * 0.04,
-                fallbackRadius: 1.2,
+                yRatio: 0.42 + (ringIdx * 0.07) + (idx % 2) * 0.04,
+                fallbackRadius: 1.2 + ringIdx * 0.85,
             });
         });
 
@@ -797,15 +808,15 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                 }
             }
             else if (tier === 'circle') {
-                const circleRadius = 2.55 + (idx % 2) * 0.35;
-                const circleY = treeHeight * (0.45 + (idx % 2) * 0.14);
+                const circleRadius = fallbackRadius + (idx % 2) * 0.28;
+                const circleY = treeHeight * yRatio;
                 tipPos = new THREE.Vector3(dirX * circleRadius, circleY, dirZ * circleRadius);
-                const hubOrigin = new THREE.Vector3(dirX * 0.45, treeHeight * 0.42, dirZ * 0.45);
-                addOrganicStem(hubOrigin, tipPos, 0.032, sway);
+                const hubOrigin = new THREE.Vector3(dirX * 0.45, treeHeight * Math.max(0.36, yRatio - 0.08), dirZ * 0.45);
+                addOrganicStem(hubOrigin, tipPos, people.length > 20 ? 0.022 : 0.032, sway);
             }
             else if (tier === 'trunk') {
-                // Raycast onto upper .glb bough and drop a half-branched Banyan aerial root
-                const sampleY = treeHeight * 0.58;
+                // Raycast onto upper .glb bough and fan multi-ring aerial stems for dense cousin branches
+                const sampleY = treeHeight * Math.min(0.78, yRatio + 0.14);
                 let branchOrigin = new THREE.Vector3(dirX * fallbackRadius * 0.6, sampleY, dirZ * fallbackRadius * 0.6);
                 if (treeMeshes.length > 0) {
                     const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
@@ -816,9 +827,14 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                         branchOrigin = hits[0].point.clone();
                     }
                 }
-                const hangDrop = 1.25 + (idx % 2) * 0.25;
-                tipPos = new THREE.Vector3(branchOrigin.x + dirX * 0.38, Math.max(1.85, branchOrigin.y - hangDrop), branchOrigin.z + dirZ * 0.38);
-                addOrganicStem(branchOrigin, tipPos, 0.036, sway);
+                const extraRingOffset = Math.max(0, fallbackRadius - 1.2);
+                const hangDrop = 1.15 - extraRingOffset * 0.25 + (idx % 2) * 0.22;
+                tipPos = new THREE.Vector3(
+                    branchOrigin.x + dirX * (0.38 + extraRingOffset),
+                    Math.max(1.85, branchOrigin.y - hangDrop),
+                    branchOrigin.z + dirZ * (0.38 + extraRingOffset)
+                );
+                addOrganicStem(branchOrigin, tipPos, people.length > 24 ? 0.024 : 0.036, sway);
             }
             else {
                 // Flower/Grandchild: extend cleanly onto the OUTER EDGE of the upper canopy with a real 3D blossom & fruit!
@@ -873,9 +889,12 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                 ? createHangingSignMedallion(person, person.id === currentUserId, tier)
                 : createCompactMedallionSprite(person, person.id === currentUserId, tier);
             if (isCircleTree) {
-                sprite.scale.set(1.24, 1.54, 1);
+                const circleScale = people.length > 30 ? 0.78 : people.length > 16 ? 0.94 : 1.24;
+                sprite.scale.set(circleScale, circleScale * 1.24, 1);
                 sprite.material.depthTest = false;
                 sprite.renderOrder = 10;
+            } else if (people.length > 24) {
+                sprite.scale.multiplyScalar(0.82);
             }
             // Attach icon directly at tipPos so there is zero floating gap from branches/roots
             const baseSpriteY = tipPos.y;
@@ -1500,7 +1519,9 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const halfV = Math.tan(fovRad * 0.5);
         const halfH = halfV * aspect;
 
-        let maxR = isCircleTree ? 3.2 : 2.5;
+        let maxR = isCircleTree
+            ? Math.max(3.2, 2.5 + Math.floor(Math.max(0, nodes.length - 1) / 16) * 1.2)
+            : Math.max(2.5, 2.5 + Math.floor(Math.max(0, nodes.length - 1) / 18) * 0.95);
         let minY = 0.5;
         let maxY = treeHeightRef.current || 6.5;
         if (nodes.length > 0) {
@@ -1515,7 +1536,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const spanY = Math.max(3.8, maxY - minY);
         const distV = (spanY * 0.58) / halfV;
         const distH = (maxR * 1.15) / halfH;
-        const fitDist = Math.min(21, Math.max(10.5, distV, distH));
+        const fitDist = Math.min(26, Math.max(10.5, distV, distH));
         cam.position.set(0, midY + 1.1, fitDist);
         controlsRef.current.target.set(0, midY, 0);
         controlsRef.current.update();

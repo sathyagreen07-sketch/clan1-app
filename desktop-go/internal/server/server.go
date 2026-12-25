@@ -82,6 +82,15 @@ func NewMux(st *store.Store) http.Handler {
 		writeJSON(w, http.StatusOK, st.Snapshot())
 	})
 
+	mux.HandleFunc("/api/cousins50", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST required"})
+			return
+		}
+		st.SeedFiftyCousins()
+		writeJSON(w, http.StatusOK, st.Snapshot())
+	})
+
 	mux.HandleFunc("/api/events", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST required"})

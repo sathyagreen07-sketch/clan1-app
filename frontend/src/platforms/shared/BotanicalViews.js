@@ -726,6 +726,9 @@ export const BotanicalTreePage = ({ ctrl }) => {
     setSelectedPerson,
     setIsAddMemberOpen,
     handleLinkNodes,
+    saveTreeChanges,
+    handleAddFiftyCousins,
+    handleDemo50CousinsLogin,
     navigateTo,
   } = ctrl;
 
@@ -742,36 +745,55 @@ export const BotanicalTreePage = ({ ctrl }) => {
   return (
     <div className="space-y-4 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div>
           <h1 className="font-serif-display text-2xl font-bold text-[#1B2A1E] flex items-center gap-1.5">
-            <span>Family Tree</span>
+            <span>{activeCircleScope ? activeCircleScope.name : 'Family Tree'}</span>
             <SwayingLeafAccent className="w-5 h-5" />
           </h1>
+          <p className="text-xs text-[#5C6B5E]">
+            {scopedPeople.length} members in tree
+            {activeCircleScope ? ' • Shared Circle Tree' : ' • Botanical Tree View'}
+          </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#EAE5D9] border border-[#DFD8C8]">
-          <button
-            type="button"
-            onClick={() => setTreeMode('illustrated')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              treeMode === 'illustrated'
-                ? 'bg-[#1B4D2B] text-white shadow-xs'
-                : 'text-[#4A584C] hover:text-[#1B2A1E]'
-            }`}
-          >
-            Tree Design
-          </button>
-          <button
-            type="button"
-            onClick={() => setTreeMode('interactive')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              treeMode === 'interactive'
-                ? 'bg-[#1B4D2B] text-white shadow-xs'
-                : 'text-[#4A584C] hover:text-[#1B2A1E]'
-            }`}
-          >
-            2D / 3D / Oak
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {scopedPeople.length < 40 && !viewingTreeOwner && (
+            <button
+              type="button"
+              onClick={() =>
+                handleAddFiftyCousins
+                  ? void handleAddFiftyCousins()
+                  : handleDemo50CousinsLogin?.(false)
+              }
+              className="px-2.5 py-1.5 rounded-xl bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] text-xs font-bold hover:bg-[#EFE3C4] transition cursor-pointer"
+            >
+              + 50 Cousins
+            </button>
+          )}
+          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#EAE5D9] border border-[#DFD8C8]">
+            <button
+              type="button"
+              onClick={() => setTreeMode('illustrated')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                treeMode === 'illustrated'
+                  ? 'bg-[#1B4D2B] text-white shadow-xs'
+                  : 'text-[#4A584C] hover:text-[#1B2A1E]'
+              }`}
+            >
+              Tree Design
+            </button>
+            <button
+              type="button"
+              onClick={() => setTreeMode('interactive')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                treeMode === 'interactive'
+                  ? 'bg-[#1B4D2B] text-white shadow-xs'
+                  : 'text-[#4A584C] hover:text-[#1B2A1E]'
+              }`}
+            >
+              2D / 3D / Oak
+            </button>
+          </div>
         </div>
       </div>
 
@@ -834,6 +856,7 @@ export const BotanicalTreePage = ({ ctrl }) => {
           onSelectPerson={setSelectedPerson}
           onOpenAddMember={() => setIsAddMemberOpen(true)}
           onLinkNodes={handleLinkNodes}
+          onSave={saveTreeChanges}
           onNavigate={navigateTo}
         />
       )}

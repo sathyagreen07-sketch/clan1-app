@@ -10,6 +10,8 @@ import {
   INITIAL_PEOPLE,
   INITIAL_PROMPTS,
   INITIAL_TIMELINE_EVENTS,
+  buildFiftyCousinsDataset,
+  generateFiftyCousinsNodes,
 } from '../data/seedData';
 import {
   DEFAULT_APP_MODE,
@@ -61,7 +63,7 @@ export const APP_THEMES = [
 const INVITATIONS_STORAGE_KEY = 'clan1_invitations_v2';
 
 export const ANDROID_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.14.0/clan1-v2.14.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk';
 export const IOS_RELEASE_URL =
   'https://github.com/sathyagreen07-sketch/clan1-app/releases';
 
@@ -69,7 +71,7 @@ export function useClanAppController() {
   const isNativeApp = Capacitor.isNativePlatform();
   const [activeTab, setActiveTab] = useState('home');
   const [prevTab, setPrevTab] = useState('home');
-  const [appMode] = useState(DEFAULT_APP_MODE);
+  const [appMode, setAppMode] = useState(DEFAULT_APP_MODE);
 
   const [authUserEmail, setAuthUserEmail] = useState(
     DEFAULT_APP_MODE === 'demo' ? 'demo@clan1.family' : null
@@ -522,6 +524,34 @@ export function useClanAppController() {
   };
 
   useEffect(() => {
+    try {
+      const demoParam = new URLSearchParams(window.location.search).get('demo');
+      if (demoParam === '50cousins' || demoParam === '50cousins-circle') {
+        const dataset = buildFiftyCousinsDataset(
+          CURRENT_USER_ID,
+          'Arun Kumar',
+          'cousins50@clan1.family'
+        );
+        setAppMode('demo');
+        setAuthUserEmail('cousins50@clan1.family');
+        setAuthFullName('Arun Kumar');
+        setAuthChecking(false);
+        setProdDataLoaded(true);
+        setPeople(dataset.people);
+        setCircles(dataset.circles);
+        setConnections(dataset.connections);
+        setEvents(dataset.events);
+        setPosts(dataset.posts);
+        setMessages(dataset.messages);
+        setPrompts(dataset.prompts);
+        setViewingTreeOwner(null);
+        setViewingCircleTree(demoParam === '50cousins-circle' ? dataset.fiftyCousinsCircle : null);
+        setActiveTab('tree');
+        return;
+      }
+    } catch {
+      // ignore URL parse error
+    }
     if (!supabase) {
       setAuthChecking(false);
       return;
@@ -1527,7 +1557,119 @@ export function useClanAppController() {
     setActiveDmPartnerId(null);
     setAuthUserEmail(null);
     setProdDataLoaded(false);
+    setAppMode(DEFAULT_APP_MODE);
     setActiveTab('home');
+  };
+
+  const handleDemo50CousinsLogin = (openCircleTree = false) => {
+    const dataset = buildFiftyCousinsDataset(
+      CURRENT_USER_ID,
+      'Arun Kumar',
+      'cousins50@clan1.family'
+    );
+    setAppMode('demo');
+    setAuthError(null);
+    setAuthUserEmail('cousins50@clan1.family');
+    setAuthFullName('Arun Kumar');
+    setAuthChecking(false);
+    setProdDataLoaded(true);
+    setPeople(dataset.people);
+    setCircles(dataset.circles);
+    setConnections(dataset.connections);
+    setEvents(dataset.events);
+    setPosts(dataset.posts);
+    setMessages(dataset.messages);
+    setPrompts(dataset.prompts);
+    setViewingTreeOwner(null);
+    setViewingCircleTree(openCircleTree ? dataset.fiftyCousinsCircle : null);
+    setActiveTab('tree');
+  };
+
+  const handleAddFiftyCousins = async () => {
+    const uid = currentUser.id || CURRENT_USER_ID;
+    const { auntsUncles, cousins } = generateFiftyCousinsNodes(uid);
+    const taggedCousins = cousins.map((c) => ({
+      ...c,
+      id: appMode === 'production' ? `c50-${uid}-${c.id}` : c.id,
+      ownerUserId: uid,
+      isVerified: true,
+      isPlaceholder: false,
+    }));
+    const taggedBranches = auntsUncles.map((b) => ({
+      ...b,
+      id: appMode === 'production' ? `c50-${uid}-${b.id}` : b.id,
+      ownerUserId: uid,
+      parentIds: [],
+      spouseIds: (b.spouseIds || []).map((s) => ({
+        ...s,
+        partnerId: appMode === 'production' ? `c50-${uid}-${s.partnerId}` : s.partnerId,
+      })),
+    }));
+    const existingIds = new Set(people.map((p) => p.id));
+    const missing = [...taggedBranches, ...taggedCousins]
+      .map((n) => ({
+        ...n,
+        parentIds:
+          appMode === 'production' && n.generation === 2
+            ? n.parentIds.map((pid) => `c50-${uid}-${pid}`)
+            : n.parentIds,
+      }))
+      .filter((n) => !existingIds.has(n.id));
+    if (missing.length > 0) {
+      setPeople((prev) => [...prev, ...missing]);
+      if (appMode === 'production') {
+        await Promise.all(missing.map((m) => syncPersonToSupabase(m)));
+      }
+    }
+    const circleId = appMode === 'production' ? `c-50-cousins-${uid}` : 'c-50-cousins';
+    const allCousinIds = [uid, ...taggedCousins.map((c) => c.id)];
+    const existingCircle = circles.find((c) => c.id === circleId);
+    const fiftyCircle = existingCircle
+      ? { ...existingCircle, memberIds: Array.from(new Set([...existingCircle.memberIds, ...allCousinIds])) }
+      : {
+          id: circleId,
+          name: '50 Cousins Mega Reunion',
+          type: 'custom',
+          isEventCircle: true,
+          eventDate: '2026-12-28',
+          eventPlace: 'Chennai & Worldwide',
+          isFrozenToTimeline: false,
+          memberIds: allCousinIds,
+          description: 'All 50 cousins connected in one live circle & 3D tree.',
+          rsvps: { [uid]: 'going' },
+          tasks: [],
+          privacyRule: '50 Verified Cousins Only',
+        };
+    setCircles((prev) =>
+      existingCircle
+        ? prev.map((c) => (c.id === circleId ? fiftyCircle : c))
+        : [fiftyCircle, ...prev]
+    );
+    if (appMode === 'production') {
+      void syncCircleToSupabase(fiftyCircle);
+    }
+    setActiveTab('tree');
+  };
+
+  const saveTreeChanges = async (changes) => {
+    if (viewingTreeOwner || activeCircleScope) {
+      throw Error('Open your own family tree to edit.');
+    }
+    if (!Array.isArray(changes) || changes.length === 0) return;
+    setPeople((prev) => {
+      const byId = new Map(prev.map((p) => [p.id, p]));
+      for (const row of changes) {
+        byId.set(row.id, row);
+      }
+      return [...byId.values()];
+    });
+    if (appMode === 'production') {
+      const results = await Promise.all(changes.map((person) => syncPersonToSupabase(person)));
+      const failed = results.find((r) => r && !r.ok);
+      if (failed) {
+        throw Error(failed.error || 'Could not save tree change.');
+      }
+    }
   };
 
   const handleAddConnectedToTree = (
@@ -2350,6 +2492,9 @@ export function useClanAppController() {
     handleAddConnectedToTree,
     handleAddPlaceholderToTree,
     handleLinkNodes,
+    saveTreeChanges,
+    handleDemo50CousinsLogin,
+    handleAddFiftyCousins,
     handleRsvp,
     handleAnswerPrompt,
     handleCreateInvitation,
