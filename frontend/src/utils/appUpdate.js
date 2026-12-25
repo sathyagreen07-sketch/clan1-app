@@ -48,7 +48,7 @@ const MANIFEST_ENDPOINTS = [
 const GITHUB_RELEASES_API =
   'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/latest';
 const DEFAULT_APK_URL =
-  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk';
+  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.16.0/Clan1-Android-v2.16.apk';
 
 async function fetchJsonSmart(url) {
   try {
@@ -68,15 +68,12 @@ async function fetchJsonSmart(url) {
   throw new Error('Unreachable');
 }
 
-function buildResult(local, remoteCode, remoteName, apkUrl, releaseNotes, remoteStamp = '') {
+function buildResult(local, remoteCode, remoteName, apkUrl, releaseNotes) {
   const hasUpdate =
     remoteCode > local.versionCode ||
     (remoteCode === local.versionCode &&
       Boolean(remoteName) &&
-      remoteName !== local.versionName) ||
-    (remoteCode >= local.versionCode &&
-      Boolean(remoteStamp) &&
-      remoteStamp !== APP_BUILD_STAMP);
+      remoteName !== local.versionName);
 
   return {
     hasUpdate,
@@ -117,6 +114,13 @@ export async function getInstalledAppVersion() {
  */
 export async function checkForAppUpdate(platformHint) {
   const local = await getInstalledAppVersion();
+  let latestCandidate = null;
+  const consider = (res) => {
+    if (!latestCandidate || res.remoteBuild > latestCandidate.remoteBuild) {
+      latestCandidate = res;
+    }
+    return res.hasUpdate ? res : null;
+  };
   const platform =
     platformHint ||
     (Capacitor.getPlatform() === 'android'
@@ -131,14 +135,14 @@ export async function checkForAppUpdate(platformHint) {
     const apiUrl = `${updateBase}/api/update?platform=${encodeURIComponent(platform)}&versionCode=${local.versionCode}&version=${encodeURIComponent(local.versionName)}&t=${Date.now()}`;
     const data = await fetchJsonSmart(apiUrl);
     if (data && (data.versionCode || data.latestVersionCode || data.versionName)) {
-      return buildResult(
+      const hit = consider(buildResult(
         local,
         Number(data.versionCode || data.latestVersionCode) || local.versionCode,
         String(data.versionName || data.latestVersion || local.versionName),
         data.downloadUrl || data.apkUrl || DEFAULT_APK_URL,
-        data.releaseNotes,
-        String(data.updatedAt || '')
-      );
+        data.releaseNotes
+      ));
+      if (hit) return hit;
     }
   } catch {
     // Fall through to Supabase / CDN mirrors
@@ -154,14 +158,14 @@ export async function checkForAppUpdate(platformHint) {
         .maybeSingle();
 
       if (!error && data) {
-        return buildResult(
+        const hit = consider(buildResult(
           local,
           Number(data.version_code) || local.versionCode,
           String(data.version_name || local.versionName),
           data.apk_url || DEFAULT_APK_URL,
-          data.release_notes,
-          String(data.updated_at || '')
-        );
+          data.release_notes
+        ));
+        if (hit) return hit;
       }
     } catch {
       // Fall through to CDN mirrors
@@ -172,14 +176,14 @@ export async function checkForAppUpdate(platformHint) {
     try {
       const data = await fetchJsonSmart(`${baseUrl}?t=${Date.now()}`);
       if (data && (data.versionCode || data.versionName)) {
-        return buildResult(
+        const hit = consider(buildResult(
           local,
           Number(data.versionCode) || 0,
           String(data.versionName || ''),
           data.apkUrl || DEFAULT_APK_URL,
-          data.releaseNotes,
-          String(data.updatedAt || '')
-        );
+          data.releaseNotes
+        ));
+        if (hit) return hit;
       }
     } catch {
       // Try next mirror
@@ -196,18 +200,22 @@ export async function checkForAppUpdate(platformHint) {
       if (apkAsset?.browser_download_url) {
         const parts = tagClean.split('.').map((n) => parseInt(n, 10) || 0);
         const inferredCode = (parts[0] || 0) * 10 + (parts[1] || 0);
-        return buildResult(
+        const hit = consider(buildResult(
           local,
           Math.max(inferredCode, local.versionCode),
           tagClean,
           apkAsset.browser_download_url,
-          gh.body || `Clan1 ${gh.tag_name} is available.`,
-          String(gh.published_at || '')
-        );
+          gh.body || `Clan1 ${gh.tag_name} is available.`
+        ));
+        if (hit) return hit;
       }
     }
   } catch {
     // GitHub API fallback failed
+  }
+
+  if (latestCandidate) {
+    return latestCandidate;
   }
 
   return {

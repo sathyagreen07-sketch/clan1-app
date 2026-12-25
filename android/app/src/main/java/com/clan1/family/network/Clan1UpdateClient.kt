@@ -17,13 +17,13 @@ import java.net.URL
 import java.net.URLEncoder
 
 object Clan1UpdateClient {
-    const val LOCAL_VERSION_CODE = 21
-    const val LOCAL_VERSION_NAME = "2.15"
+    const val LOCAL_VERSION_CODE = 22
+    const val LOCAL_VERSION_NAME = "2.16"
 
     private const val FALLBACK_MANIFEST =
         "https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/frontend/public/version.json"
     private const val DEFAULT_APK_URL =
-        "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk"
+        "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.16.0/Clan1-Android-v2.16.apk"
 
     suspend fun checkForUpdate(vercelServerUrl: String): UpdateCheckResult = withContext(Dispatchers.IO) {
         val cleanServer = vercelServerUrl.trim().trimEnd('/')

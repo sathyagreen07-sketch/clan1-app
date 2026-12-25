@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "2.15",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk",
-  "exeUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Windows.exe",
-  "releaseNotes": "Clan1 v2.15: Full Kotlin Compose Android app, Go Windows EXE matching the 6-panel botanical design, Apple SwiftUI app, and Vercel in-app update backend.",
-  "updatedAt": "2026-12-25T19:55:00+05:30"
+  "versionCode": 22,
+  "versionName": "2.16",
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.16.0/Clan1-Android-v2.16.apk",
+  "exeUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.16.0/Clan1-Windows.exe",
+  "releaseNotes": "Clan1 v2.16: Exact relation names in 2D & 3D, heirloom medallion frames, full relationship dropdown, duo partner clubbing, non-overlapping mobile footer, and auto-updater fix.",
+  "updatedAt": "2026-12-25T23:30:00+05:30"
 }
