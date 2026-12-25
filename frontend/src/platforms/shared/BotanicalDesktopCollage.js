@@ -1,17 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Bell,
   Calendar,
   Camera,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Filter,
   Heart,
   MessageCircle,
   MessageSquare,
+  MoreHorizontal,
   Plus,
   Search,
   Share2,
+  SquarePen,
   Trees,
   Users,
 } from 'lucide-react';
@@ -130,11 +134,11 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
               <div className="text-[11px] font-bold text-[#1B2A1E]">Quick Access</div>
               <div className="grid grid-cols-5 gap-1">
                 {[
-                  { id: 'tree', label: 'Tree', icon: Trees, bg: 'bg-[#E6EFE6] text-[#1B4D2B]' },
-                  { id: 'timeline', label: 'Time', icon: Calendar, bg: 'bg-[#FFEDD5] text-[#C2410C]' },
-                  { id: 'circles', label: 'Circle', icon: Users, bg: 'bg-[#DBEAFE] text-[#1D4ED8]' },
-                  { id: 'dms', label: 'Chat', icon: MessageCircle, bg: 'bg-[#EDE9FE] text-[#6D28D9]' },
-                  { id: 'feed', label: 'Feed', icon: Camera, bg: 'bg-[#FCE7F3] text-[#BE185D]' },
+                  { id: 'tree', label: 'Family Tree', icon: Trees, bg: 'bg-[#E6EFE6] text-[#1B4D2B]' },
+                  { id: 'timeline', label: 'Timeline', icon: Calendar, bg: 'bg-[#FFEDD5] text-[#C2410C]' },
+                  { id: 'circles', label: 'Circles', icon: Users, bg: 'bg-[#DBEAFE] text-[#1D4ED8]' },
+                  { id: 'dms', label: 'Messages', icon: MessageCircle, bg: 'bg-[#EDE9FE] text-[#6D28D9]' },
+                  { id: 'feed', label: 'Memories', icon: Camera, bg: 'bg-[#FCE7F3] text-[#BE185D]' },
                 ].map((qa) => {
                   const Icon = qa.icon;
                   return (
@@ -200,9 +204,17 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
             <button
               type="button"
               onClick={() => navigateTo('tree')}
+              className="p-1 rounded-full hover:bg-[#FAF8F2] text-[#4A584C] cursor-pointer"
+              aria-label="Tree back"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('tree')}
               className="font-serif-display text-base font-bold text-[#1B2A1E] flex items-center gap-1 cursor-pointer hover:text-[#1B4D2B]"
             >
-              <span>Family Tree ({treePeople.length})</span>
+              <span>Family Tree</span>
               <SwayingLeafAccent className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1">
@@ -210,17 +222,18 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
                 <button
                   type="button"
                   onClick={() => void handleAddFiftyCousins()}
-                  className="text-[10px] font-bold px-2 py-1 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] cursor-pointer hover:bg-[#EFE3C4]"
+                  className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] cursor-pointer hover:bg-[#EFE3C4]"
                 >
-                  +50 Cousins
+                  +50
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => navigateTo('tree')}
-                className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B] cursor-pointer"
+                className="p-1 rounded-full hover:bg-[#FAF8F2] text-[#4A584C] cursor-pointer"
+                title="Expand Full Tree"
               >
-                Expand
+                <MoreHorizontal className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -246,7 +259,7 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
               onClick={() => navigateTo('tree')}
               className="py-1 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#4A584C] cursor-pointer"
             >
-              Desc.
+              Descendants
             </button>
           </div>
 
@@ -265,6 +278,14 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
         <section className="rounded-[26px] bg-white border border-[#DFD8C8] p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                className="p-1 rounded-full hover:bg-[#FAF8F2] text-[#4A584C] cursor-pointer"
+                aria-label="Network back"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => navigateTo('network')}
@@ -367,13 +388,24 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
                 <span>Messages</span>
                 <SwayingLeafAccent className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('dms')}
-                className="text-[10px] font-bold text-[#1B4D2B] hover:underline cursor-pointer"
-              >
-                Open Chats
-              </button>
+              <div className="flex items-center gap-1.5 text-[#4A584C]">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('dms')}
+                  className="p-1 rounded-full hover:bg-[#FAF8F2] cursor-pointer"
+                  aria-label="Search messages"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('dms')}
+                  className="p-1 rounded-full hover:bg-[#FAF8F2] cursor-pointer"
+                  aria-label="New message"
+                >
+                  <SquarePen className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             <MessagesBotanicalBranch />

@@ -69,19 +69,18 @@ export const DesktopAppShell = ({ ctrl }) => {
 
   return (
     <div className="h-dvh w-full bg-[#F5F2EA] flex flex-col overflow-hidden text-[#1B2A1E]">
-      {/* Compact Top Bar — PC opens straight into the 6-Panel All-View */}
-      <header className="px-4 sm:px-6 py-2.5 bg-[#FAF8F2]/90 backdrop-blur-xl border-b border-[#E5E0D5] flex items-center justify-between gap-3 shrink-0 z-20">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigateTo('home')}
-            className="cursor-pointer shrink-0"
-            title="Show All View"
-          >
-            <ClanLogo compact showTagline />
-          </button>
-
-          {activeTab !== 'home' ? (
+      {/* Only show the top bar when drilled into a single page; on Home, show the pure 6-panel All-View */}
+      {activeTab !== 'home' ? (
+        <header className="px-4 sm:px-6 py-2.5 bg-[#FAF8F2]/90 backdrop-blur-xl border-b border-[#E5E0D5] flex items-center justify-between gap-3 shrink-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className="cursor-pointer shrink-0"
+              title="Show All View"
+            >
+              <ClanLogo compact showTagline />
+            </button>
             <button
               type="button"
               onClick={() => navigateTo('home')}
@@ -90,103 +89,87 @@ export const DesktopAppShell = ({ ctrl }) => {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>All View</span>
             </button>
-          ) : (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B] text-[11px] font-bold">
-              <Monitor className="w-3.5 h-3.5" />
-              <span>All View • Desktop</span>
-              <SwayingLeafAccent className="w-3.5 h-3.5" />
-            </span>
-          )}
-        </div>
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {treePeople.length < 40 && handleAddFiftyCousins && (
+              <button
+                type="button"
+                onClick={() => void handleAddFiftyCousins()}
+                className="hidden md:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] text-xs font-bold hover:bg-[#EFE3C4] cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#1B4D2B]" />
+                <span>+ 50 Cousins</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsAddMemberOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-xs font-bold hover:bg-[#143B20] cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Add Family Member</span>
+              <span className="sm:hidden">Add</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('settings')}
+              className={`p-2 rounded-full border cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
+                  : 'bg-white text-[#1B2A1E] border-[#E5E0D5] hover:border-[#1B4D2B]'
+              }`}
+              aria-label="Settings and Update Server"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="fixed bottom-3 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#DFD8C8] shadow-md">
           {treePeople.length < 40 && handleAddFiftyCousins && (
             <button
               type="button"
               onClick={() => void handleAddFiftyCousins()}
-              className="hidden md:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] text-xs font-bold hover:bg-[#EFE3C4] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] text-[10px] font-bold hover:bg-[#EFE3C4] cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#1B4D2B]" />
-              <span>+ 50 Cousins</span>
+              <Sparkles className="w-3 h-3 text-[#1B4D2B]" />
+              <span>+50 Cousins</span>
             </button>
           )}
-
           <button
             type="button"
-            onClick={() => setIsAddMemberOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1B4D2B] text-white text-xs font-bold hover:bg-[#143B20] cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Add Family Member</span>
-            <span className="sm:hidden">Add</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsNotifOpen(true)}
-            className="relative p-2 rounded-full bg-white border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer"
-            aria-label="Open notifications"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadNotifCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
-                {Math.min(99, unreadNotifCount)}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo(activeTab === 'settings' ? 'home' : 'settings')}
-            className={`p-2 rounded-full border cursor-pointer ${
-              activeTab === 'settings'
-                ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-                : 'bg-white text-[#1B2A1E] border-[#E5E0D5] hover:border-[#1B4D2B]'
-            }`}
-            aria-label="Settings and Update Server"
+            onClick={() => navigateTo('settings')}
+            className="p-1.5 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#1B2A1E] hover:border-[#1B4D2B] cursor-pointer"
             title="Studio & Settings"
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="w-3.5 h-3.5" />
           </button>
-
           <button
             type="button"
             onClick={() => void runUpdateCheck(true)}
-            className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-[#E5E0D5] text-[#1B4D2B] text-[11px] font-bold hover:border-[#1B4D2B] cursor-pointer"
-            title="Check for App Updates"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#FAF8F2] border border-[#E5E0D5] text-[#1B4D2B] text-[10px] font-bold cursor-pointer"
+            title="Check for Updates"
           >
             <Download className="w-3 h-3" />
             <span>v{APP_VERSION_NAME}</span>
           </button>
-
-          {/* Compact Profile + Account Switcher */}
-          <div className="relative flex items-center gap-1 pl-1 pr-2 py-1 rounded-full bg-white border border-[#E5E0D5]">
-            <button
-              type="button"
-              onClick={() => navigateTo(activeTab === 'profile' ? 'home' : 'profile')}
-              className="flex items-center gap-1.5 cursor-pointer"
-              title={currentUser.name}
-            >
-              <Avatar person={currentUser} size="xs" />
-              <span className="hidden xl:inline text-[11px] font-bold text-[#1B2A1E] max-w-24 truncate">
-                {currentUser.name.split(' ')[0]}
-              </span>
-            </button>
+          <div className="relative flex items-center">
             <button
               type="button"
               onClick={() => setShowAccountSwitcher((v) => !v)}
-              className="p-0.5 text-[#1B4D2B] cursor-pointer"
-              aria-label="Switch account"
+              className="flex items-center gap-1 pl-0.5 pr-1 py-0.5 rounded-full hover:bg-[#FAF8F2] cursor-pointer"
+              aria-label="Account menu"
             >
+              <Avatar person={currentUser} size="xs" />
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${
+                className={`w-3 h-3 text-[#1B4D2B] transition-transform ${
                   showAccountSwitcher ? 'rotate-180' : ''
                 }`}
               />
             </button>
-
             {showAccountSwitcher && (
-              <div className="absolute right-0 top-11 w-56 rounded-2xl bg-[#FAF8F2] border border-[#E5E0D5] shadow-xl p-2 space-y-1 z-50">
+              <div className="absolute right-0 bottom-10 w-56 rounded-2xl bg-[#FAF8F2] border border-[#E5E0D5] shadow-xl p-2 space-y-1 z-50">
                 {savedAccounts.map((acct) => {
                   const isActiveAcct = acct.email === authUserEmail?.toLowerCase();
                   return (
@@ -227,7 +210,7 @@ export const DesktopAppShell = ({ ctrl }) => {
             )}
           </div>
         </div>
-      </header>
+      )}
 
       {incomingToast && (
         <div

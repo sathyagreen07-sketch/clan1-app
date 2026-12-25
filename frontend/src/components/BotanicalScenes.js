@@ -764,11 +764,7 @@ export const HorizontalBotanicalTimeline = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="inline-flex items-center gap-1 text-[11px] text-[#5C6B5E]">
-            <MapPin className="w-3.5 h-3.5 text-[#1B4D2B]" />
-            <span>{sorted.length} milestones anchored</span>
-          </div>
+        <div className="flex items-center justify-center pt-1">
           <button
             type="button"
             onClick={onOpenAddEvent}
