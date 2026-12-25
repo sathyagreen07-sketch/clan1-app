@@ -4,15 +4,15 @@
   "version": "2.15.0",
   "type": "module",
   "scripts": {
-    "dev": "npm --prefix frontend run dev",
+    "dev": "vite --config frontend/vite.config.js",
     "dev:desktop": "node desktop/launch.mjs dev",
     "dev:linux": "node linux/launch.mjs dev",
     "backend": "node backend/server.mjs",
-    "build": "npm --prefix frontend run build",
+    "build": "vite build --config frontend/vite.config.js",
     "build:desktop": "node desktop/launch.mjs build",
     "build:linux": "node linux/launch.mjs build",
     "lint": "npx oxlint -c frontend/.oxlintrc.json frontend/src",
-    "preview": "npm --prefix frontend run preview",
+    "preview": "vite preview --config frontend/vite.config.js",
     "tunnel": "ngrok start --config ngrok.yml clan1-web",
     "tunnel:quick": "npx ngrok http 5173"
   },
