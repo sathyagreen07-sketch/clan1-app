@@ -29,8 +29,12 @@ func NewStore() *Store {
 	_ = os.MkdirAll(appDir, 0o755)
 	dataPath := filepath.Join(appDir, "workspace.json")
 
+	defaultUpdateURL := strings.TrimSpace(os.Getenv("CLAN1_UPDATE_SERVER_URL"))
+	if defaultUpdateURL == "" {
+		defaultUpdateURL = "https://go-backend-three.vercel.app"
+	}
 	defaultCfg := models.AppConfig{
-		UpdateServerURL: os.Getenv("CLAN1_UPDATE_SERVER_URL"),
+		UpdateServerURL: defaultUpdateURL,
 		SupabaseURL:     os.Getenv("CLAN1_SUPABASE_URL"),
 		SupabaseAnonKey: os.Getenv("CLAN1_SUPABASE_ANON_KEY"),
 	}

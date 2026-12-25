@@ -1,4 +1,4 @@
-import { applyCors, loadManifest, normalizePlatform, sendJson } from './_store.js';
+const { applyCors, loadManifest, normalizePlatform, sendJson } = require('./_store.js');
 
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -8,7 +8,7 @@ async function readJsonBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     applyCors(res);
     return typeof res.status === 'function' ? res.status(204).end() : res.end();
@@ -77,4 +77,4 @@ export default async function handler(req, res) {
     ok: true,
     ...manifest,
   });
-}
+};

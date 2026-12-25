@@ -1,4 +1,4 @@
-import { applyCors, compareSemver, loadManifest, normalizePlatform, sendJson } from './_store.js';
+const { applyCors, compareSemver, loadManifest, normalizePlatform, sendJson } = require('./_store.js');
 
 function getQuery(req) {
   if (req.query) return req.query;
@@ -6,7 +6,7 @@ function getQuery(req) {
   return Object.fromEntries(u.searchParams.entries());
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     applyCors(res);
     return typeof res.status === 'function' ? res.status(204).end() : res.end();
@@ -45,4 +45,4 @@ export default async function handler(req, res) {
     updatedAt: manifest.updatedAt,
     serverUrl: manifest.baseUrl,
   });
-}
+};

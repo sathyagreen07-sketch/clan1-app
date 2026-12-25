@@ -10,6 +10,7 @@ export const APP_VERSION_NAME = '2.15';
 export const APP_BUILD_STAMP = '2026-12-25T19:30:00+05:30';
 
 export const UPDATE_SERVER_STORAGE_KEY = 'clan1_update_server_url';
+export const DEFAULT_UPDATE_SERVER_URL = 'https://go-backend-three.vercel.app';
 
 export function getConfiguredUpdateServerUrl() {
   try {
@@ -20,7 +21,7 @@ export function getConfiguredUpdateServerUrl() {
   }
   const envUrl = import.meta.env.VITE_UPDATE_SERVER_URL?.trim();
   if (envUrl && envUrl.startsWith('http')) return envUrl.replace(/\/$/, '');
-  return '';
+  return DEFAULT_UPDATE_SERVER_URL;
 }
 
 export function setConfiguredUpdateServerUrl(url) {

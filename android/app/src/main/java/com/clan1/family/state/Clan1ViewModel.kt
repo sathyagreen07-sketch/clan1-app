@@ -47,7 +47,10 @@ class Clan1ViewModel(app: Application) : AndroidViewModel(app) {
     var showAddEventSheet by mutableStateOf(false)
     var showNotificationsSheet by mutableStateOf(false)
 
-    var vercelServerUrl by mutableStateOf(prefs.getString("vercel_url", "") ?: "")
+    var vercelServerUrl by mutableStateOf(
+        prefs.getString("vercel_url", "")?.takeIf { it.isNotBlank() }
+            ?: "https://go-backend-three.vercel.app"
+    )
     var supabaseUrl by mutableStateOf(prefs.getString("supabase_url", "") ?: "")
     var supabaseKey by mutableStateOf(prefs.getString("supabase_key", "") ?: "")
 

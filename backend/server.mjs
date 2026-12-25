@@ -1,8 +1,11 @@
 import http from 'node:http';
-import healthHandler from './api/health.js';
-import updateHandler from './api/update.js';
-import releasesHandler from './api/releases.js';
-import downloadHandler from './api/download.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const healthHandler = require('./api/health.js');
+const updateHandler = require('./api/update.js');
+const releasesHandler = require('./api/releases.js');
+const downloadHandler = require('./api/download.js');
 
 const port = Number(process.env.PORT || 8787);
 
