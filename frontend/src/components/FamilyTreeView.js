@@ -2,7 +2,8 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ZoomIn, ZoomOut, RotateCcw, UserPlus, Filter, GitBranch, EyeOff, Box, Layers, HelpCircle, Loader2, Maximize2, Minimize2, Users, TreePine, ChevronDown, Lock } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { LivingBotanicalTree2D } from './LivingBotanicalTree2D';
+import { KinMap } from './KinMap';
+import { graphFor, generationMap } from '../utils/treeGraph';
 import { BlossomIcon, FruitSproutIcon, LeafAccentIcon, RootsIcon, TrunkTreeIcon, } from './BotanicalIcons';
 
 const FamilyTree3D = lazy(() => import('./FamilyTree3D').then((m) => ({ default: m.FamilyTree3D })));
@@ -22,8 +23,10 @@ export const FamilyTreeView = ({
   onSelectPerson,
   onOpenAddMember,
   onLinkNodes,
+  onSave,
   onNavigate,
 }) => {
+    const [request, newRequest] = useState(0);
     const [subTab, setSubTab] = useState('tree');
     const [dimensionMode, setDimensionMode] = useState(readOnlyOwner || activeCircleTree ? '3d' : '2d');
     const [zoom, setZoom] = useState(1);
@@ -57,7 +60,16 @@ export const FamilyTreeView = ({
         return () => window.clearTimeout(id);
     }, [isFullPage]);
 
-    const visiblePeople = (list) => list.filter((p) => showMuted || !p.isNonCordialMuted);
+    const visiblePeople = (list) => list.filter((p) => p.id === currentUserId || showMuted || !p.isNonCordialMuted);
+    const displayed = React.useMemo(() => visiblePeople(people), [people, currentUserId, showMuted]);
+    const living = React.useMemo(() => {
+        const levels = generationMap(graphFor(displayed), currentUserId);
+        return displayed.map((p) => ({ ...p, generation: levels.get(p.id) ?? p.generation ?? 2 }));
+    }, [displayed, currentUserId]);
+
+    useEffect(() => {
+        if (dimensionMode !== '2d') newRequest(0);
+    }, [dimensionMode]);
 
     const renderPersonCard = (person, accent) => {
         const borderClass = accent === 'root'
@@ -151,7 +163,7 @@ export const FamilyTreeView = ({
                 <HelpCircle className="w-3.5 h-3.5"/>
               </button>
               {!readOnlyOwner && !activeCircleTree && (
-                <button onClick={onOpenAddMember} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-xs hover:bg-[#143B20] whitespace-nowrap cursor-pointer">
+                <button onClick={() => (dimensionMode === '2d' ? newRequest((n) => n + 1) : onOpenAddMember?.())} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white text-[11px] font-bold shadow-xs hover:bg-[#143B20] whitespace-nowrap cursor-pointer">
                   <UserPlus className="w-3 h-3"/>
                   <span>Add</span>
                 </button>
@@ -207,7 +219,7 @@ export const FamilyTreeView = ({
                       Preparing 3D Living Tree...
                     </span>
                   </div>}>
-                <FamilyTree3D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d'} isCircleTree={Boolean(activeCircleTree)} onSelectPerson={onSelectPerson}/>
+                <FamilyTree3D people={living} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d'} isCircleTree={Boolean(activeCircleTree)} onSelectPerson={onSelectPerson}/>
               </Suspense>
             </div>
           )}
@@ -220,12 +232,23 @@ export const FamilyTreeView = ({
                       Preparing 3D Tree 2...
                     </span>
                   </div>}>
-                <FamilyTree3D2 people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d2'} onSelectPerson={onSelectPerson}/>
+                <FamilyTree3D2 people={living} currentUserId={currentUserId} fullPage={true} active={dimensionMode === '3d2'} onSelectPerson={onSelectPerson}/>
               </Suspense>
             </div>
           )}
 
-          {dimensionMode === '2d' && (<LivingBotanicalTree2D people={visiblePeople(people)} currentUserId={currentUserId} fullPage={true} onSelectPerson={onSelectPerson} onOpenAddMember={onOpenAddMember} onLinkNodes={onLinkNodes}/>)}
+          {dimensionMode === '2d' && (
+            <KinMap
+              key={activeCircleTree?.id || currentUserId}
+              people={displayed}
+              currentUserId={currentUserId}
+              onSelectPerson={onSelectPerson}
+              readOnly={Boolean(activeCircleTree || readOnlyOwner)}
+              onAdvanced={onOpenAddMember ? () => { setIsFullPage(false); onOpenAddMember(); } : null}
+              onSave={onSave}
+              request={request}
+            />
+          )}
 
           {/* Floating Popovers for Trees Switcher & Guide */}
           <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex flex-col gap-1.5">

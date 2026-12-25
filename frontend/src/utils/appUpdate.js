@@ -7,6 +7,7 @@ const ApkUpdater = registerPlugin('ApkUpdater');
 
 export const APP_VERSION_CODE = 21;
 export const APP_VERSION_NAME = '2.15';
+<<<<<<< HEAD:frontend/src/utils/appUpdate.js
 export const APP_BUILD_STAMP = '2026-12-25T19:30:00+05:30';
 
 export const UPDATE_SERVER_STORAGE_KEY = 'clan1_update_server_url';
@@ -36,6 +37,9 @@ export function setConfiguredUpdateServerUrl(url) {
     return '';
   }
 }
+=======
+export const APP_BUILD_STAMP = '2026-12-23T15:35:00+05:30';
+>>>>>>> 8f32388c9e0cbc27d79c55c799d36459c966975e:src/utils/appUpdate.js
 
 const MANIFEST_ENDPOINTS = [
   'https://raw.githubusercontent.com/sathyagreen07-sketch/clan1-app/main/frontend/public/version.json',
@@ -46,7 +50,11 @@ const MANIFEST_ENDPOINTS = [
 const GITHUB_RELEASES_API =
   'https://api.github.com/repos/sathyagreen07-sketch/clan1-app/releases/latest';
 const DEFAULT_APK_URL =
+<<<<<<< HEAD:frontend/src/utils/appUpdate.js
   'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk';
+=======
+  'https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/clan1-v2.15.apk';
+>>>>>>> 8f32388c9e0cbc27d79c55c799d36459c966975e:src/utils/appUpdate.js
 
 async function fetchJsonSmart(url) {
   try {
