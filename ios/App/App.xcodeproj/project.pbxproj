@@ -17,6 +17,18 @@
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		A1B2C3010000000000000001 /* Clan1Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000001 /* Clan1Theme.swift */; };
+		A1B2C3010000000000000002 /* Clan1Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000002 /* Clan1Models.swift */; };
+		A1B2C3010000000000000003 /* Clan1SupabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000003 /* Clan1SupabaseClient.swift */; };
+		A1B2C3010000000000000004 /* Clan1Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000004 /* Clan1Store.swift */; };
+		A1B2C3010000000000000005 /* BotanicalScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000005 /* BotanicalScenes.swift */; };
+		A1B2C3010000000000000006 /* Clan1HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000006 /* Clan1HomeView.swift */; };
+		A1B2C3010000000000000007 /* Clan1TreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000007 /* Clan1TreeView.swift */; };
+		A1B2C3010000000000000008 /* Clan1NetworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000008 /* Clan1NetworkView.swift */; };
+		A1B2C3010000000000000009 /* Clan1MessagesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3020000000000000009 /* Clan1MessagesView.swift */; };
+		A1B2C301000000000000000A /* Clan1FeedTimelineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C302000000000000000A /* Clan1FeedTimelineViews.swift */; };
+		A1B2C301000000000000000B /* Clan1ProfileSettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C302000000000000000B /* Clan1ProfileSettingsViews.swift */; };
+		A1B2C301000000000000000C /* Clan1RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C302000000000000000C /* Clan1RootView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +43,18 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000001 /* Clan1Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1Theme.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000002 /* Clan1Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1Models.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000003 /* Clan1SupabaseClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1SupabaseClient.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000004 /* Clan1Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1Store.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000005 /* BotanicalScenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotanicalScenes.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000006 /* Clan1HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1HomeView.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000007 /* Clan1TreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1TreeView.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000008 /* Clan1NetworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1NetworkView.swift; sourceTree = "<group>"; };
+		A1B2C3020000000000000009 /* Clan1MessagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1MessagesView.swift; sourceTree = "<group>"; };
+		A1B2C302000000000000000A /* Clan1FeedTimelineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1FeedTimelineViews.swift; sourceTree = "<group>"; };
+		A1B2C302000000000000000B /* Clan1ProfileSettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1ProfileSettingsViews.swift; sourceTree = "<group>"; };
+		A1B2C302000000000000000C /* Clan1RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clan1RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,6 +77,25 @@
 			);
 			sourceTree = "<group>";
 		};
+		A1B2C3030000000000000001 /* SwiftUI */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3020000000000000001 /* Clan1Theme.swift */,
+				A1B2C3020000000000000002 /* Clan1Models.swift */,
+				A1B2C3020000000000000003 /* Clan1SupabaseClient.swift */,
+				A1B2C3020000000000000004 /* Clan1Store.swift */,
+				A1B2C3020000000000000005 /* BotanicalScenes.swift */,
+				A1B2C3020000000000000006 /* Clan1HomeView.swift */,
+				A1B2C3020000000000000007 /* Clan1TreeView.swift */,
+				A1B2C3020000000000000008 /* Clan1NetworkView.swift */,
+				A1B2C3020000000000000009 /* Clan1MessagesView.swift */,
+				A1B2C302000000000000000A /* Clan1FeedTimelineViews.swift */,
+				A1B2C302000000000000000B /* Clan1ProfileSettingsViews.swift */,
+				A1B2C302000000000000000C /* Clan1RootView.swift */,
+			);
+			path = SwiftUI;
+			sourceTree = "<group>";
+		};
 		504EC3051FED79650016851F /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -69,6 +112,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
+				A1B2C3030000000000000001 /* SwiftUI */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -162,6 +206,18 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
+				A1B2C3010000000000000001 /* Clan1Theme.swift in Sources */,
+				A1B2C3010000000000000002 /* Clan1Models.swift in Sources */,
+				A1B2C3010000000000000003 /* Clan1SupabaseClient.swift in Sources */,
+				A1B2C3010000000000000004 /* Clan1Store.swift in Sources */,
+				A1B2C3010000000000000005 /* BotanicalScenes.swift in Sources */,
+				A1B2C3010000000000000006 /* Clan1HomeView.swift in Sources */,
+				A1B2C3010000000000000007 /* Clan1TreeView.swift in Sources */,
+				A1B2C3010000000000000008 /* Clan1NetworkView.swift in Sources */,
+				A1B2C3010000000000000009 /* Clan1MessagesView.swift in Sources */,
+				A1B2C301000000000000000A /* Clan1FeedTimelineViews.swift in Sources */,
+				A1B2C301000000000000000B /* Clan1ProfileSettingsViews.swift in Sources */,
+				A1B2C301000000000000000C /* Clan1RootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

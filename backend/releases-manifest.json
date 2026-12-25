@@ -1,0 +1,46 @@
+{
+  "service": "clan1-update-server",
+  "updatedAt": "2026-12-25T19:30:00+05:30",
+  "platforms": {
+    "android": {
+      "versionCode": 21,
+      "versionName": "2.15",
+      "mandatory": false,
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk",
+      "releaseNotes": "Clan1 v2.15: Full Kotlin Compose UI matching the botanical design across phones, with in-app Vercel update checking.",
+      "sha256": ""
+    },
+    "windows": {
+      "versionCode": 21,
+      "versionName": "2.15",
+      "mandatory": false,
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Windows.exe",
+      "releaseNotes": "Clan1 v2.15 Windows EXE: Pure Go desktop app matching the 6-panel botanical image layout with built-in Vercel updater.",
+      "sha256": ""
+    },
+    "linux": {
+      "versionCode": 21,
+      "versionName": "2.15",
+      "mandatory": false,
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Linux-2.15.0.AppImage",
+      "releaseNotes": "Clan1 v2.15 Linux Desktop: Dedicated Linux AppImage / .deb workspace.",
+      "sha256": ""
+    },
+    "ios": {
+      "versionCode": 21,
+      "versionName": "2.15",
+      "mandatory": false,
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-iOS.ipa",
+      "releaseNotes": "Clan1 v2.15 Apple SwiftUI: Native Swift 5.9 / SwiftUI botanical experience.",
+      "sha256": ""
+    },
+    "macos": {
+      "versionCode": 21,
+      "versionName": "2.15",
+      "mandatory": false,
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-macOS.zip",
+      "releaseNotes": "Clan1 v2.15 macOS SwiftUI & Desktop package.",
+      "sha256": ""
+    }
+  }
+}

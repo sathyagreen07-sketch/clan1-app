@@ -1,0 +1,11 @@
+{
+  "name": "clan1-backend",
+  "version": "2.15.0",
+  "private": true,
+  "type": "module",
+  "description": "Clan1 Vercel In-App Update & Releases Server",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "clan1-desktop",
+  "version": "2.14.0",
+  "description": "Clan1 Desktop App for Windows and macOS",
+  "main": "main.cjs",
+  "scripts": {
+    "dev": "node launch.mjs dev",
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable",
+    "build:mac": "electron-builder --mac dmg zip"
+  },
+  "build": {
+    "appId": "com.clan1.family.desktop",
+    "productName": "Clan1",
+    "directories": {
+      "output": "../releases/desktop"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      {
+        "from": "../frontend/dist",
+        "to": "dist"
+      }
+    ],
+    "win": {
+      "icon": "../CLAN1-PLAYSTORE/Branding/app-icon-512.png",
+      "target": ["nsis", "portable"]
+    },
+    "mac": {
+      "icon": "../public/apple-touch-icon.png",
+      "category": "public.app-category.social-networking",
+      "target": ["dmg", "zip"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}

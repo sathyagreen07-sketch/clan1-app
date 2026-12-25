@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Clan1
+Comment=One World. One Family.
+Exec=clan1 %U
+Icon=clan1
+Terminal=false
+Type=Application
+Categories=Network;Chat;
+StartupWMClass=Clan1
+MimeType=x-scheme-handler/com.clan1.family;

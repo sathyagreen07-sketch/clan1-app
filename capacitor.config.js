@@ -1,7 +1,7 @@
 const config = {
     appId: 'com.clan1.family',
     appName: 'Clan1',
-    webDir: 'dist',
+    webDir: 'frontend/dist',
     ios: {
         contentInset: 'automatic',
         allowsLinkPreview: false,

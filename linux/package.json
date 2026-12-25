@@ -1,0 +1,37 @@
+{
+  "name": "clan1-linux",
+  "version": "2.14.0",
+  "description": "Clan1 Linux Desktop App (AppImage / .deb / tar.gz)",
+  "main": "main.cjs",
+  "scripts": {
+    "dev": "node launch.mjs dev",
+    "start": "electron .",
+    "build:linux": "electron-builder --linux AppImage deb tar.gz"
+  },
+  "build": {
+    "appId": "com.clan1.family.linux",
+    "productName": "Clan1",
+    "directories": {
+      "output": "../releases/linux"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      {
+        "from": "../frontend/dist",
+        "to": "dist"
+      }
+    ],
+    "linux": {
+      "icon": "../CLAN1-PLAYSTORE/Branding/app-icon-512.png",
+      "category": "Network;Chat;",
+      "synopsis": "Clan1 — One World. One Family.",
+      "description": "Private botanical family network, living tree, timeline & E2E encrypted messaging.",
+      "target": ["AppImage", "deb", "tar.gz"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}
