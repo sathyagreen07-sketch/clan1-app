@@ -24,11 +24,11 @@ import {
   EarthTreeGlobeIllustration,
   GoldenHourTreeHero,
   HorizontalBotanicalTimeline,
-  IllustratedBotanicalTreeCanvas,
   MessagesBotanicalBranch,
   SwayingLeafAccent,
 } from '../../components/BotanicalScenes';
 import { ClanLogo } from '../../components/ClanLogo';
+import { FamilyTreeView } from '../../components/FamilyTreeView';
 import { getCountryBreakdown } from '../../utils/familyGraph';
 
 /**
@@ -55,6 +55,15 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
     handleCreatePost,
     handleToggleLike,
     handleAddFiftyCousins,
+    saveTreeChanges,
+    handleLinkNodes,
+    memberCircles,
+    connectedVerifiedPeople,
+    viewingTreeOwner,
+    setViewingTreeOwner,
+    activeCircleScope,
+    setViewingCircleTree,
+    circleTreePeople,
   } = ctrl;
 
   const [greeting] = useState(() => {
@@ -263,13 +272,38 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
             </button>
           </div>
 
-          <div className="flex-1 max-h-[540px] overflow-y-auto rounded-[28px]">
-            <IllustratedBotanicalTreeCanvas
-              people={treePeople}
-              currentUserId={currentUser.id}
+          <div className="flex-1 min-h-[470px]">
+            <FamilyTreeView
+              embedded
+              people={activeCircleScope ? circleTreePeople : treePeople}
+              currentUserId={viewingTreeOwner ? viewingTreeOwner.id : currentUser.id}
+              readOnlyOwner={viewingTreeOwner}
+              activeCircleTree={activeCircleScope}
+              connectedPeople={connectedVerifiedPeople}
+              memberCircles={memberCircles}
+              onExitReadOnly={() => {
+                setViewingTreeOwner(null);
+                setViewingCircleTree(null);
+              }}
+              onSelectMemberTree={(p) => {
+                setViewingCircleTree(null);
+                setViewingTreeOwner(p);
+              }}
+              onSelectCircleTree={(c) => {
+                if (c && !c.isDirectMessage && c.memberIds.includes(currentUser.id)) {
+                  setViewingTreeOwner(null);
+                  setViewingCircleTree(c);
+                }
+              }}
+              onClearTreeScope={() => {
+                setViewingTreeOwner(null);
+                setViewingCircleTree(null);
+              }}
               onSelectPerson={setSelectedPerson}
               onOpenAddMember={() => setIsAddMemberOpen(true)}
-              onSwitchView={() => navigateTo('tree')}
+              onLinkNodes={handleLinkNodes}
+              onSave={saveTreeChanges}
+              onNavigate={navigateTo}
             />
           </div>
         </section>

@@ -25,10 +25,11 @@ export const FamilyTreeView = ({
   onLinkNodes,
   onSave,
   onNavigate,
+  embedded = false,
 }) => {
     const [request, newRequest] = useState(0);
     const [subTab, setSubTab] = useState('tree');
-    const [dimensionMode, setDimensionMode] = useState(readOnlyOwner || activeCircleTree ? '3d' : '2d');
+    const [dimensionMode, setDimensionMode] = useState(readOnlyOwner || activeCircleTree || embedded ? '3d' : '2d');
     const [zoom, setZoom] = useState(1);
     const [showMuted, setShowMuted] = useState(false);
     const [showBlended, setShowBlended] = useState(true);
@@ -103,7 +104,9 @@ export const FamilyTreeView = ({
     const treePageContent = subTab === 'tree' ? (
       <div className={isFullPage
         ? `fixed inset-0 z-[999] flex flex-col overflow-hidden ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`
-        : `relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden rounded-b-3xl ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`}>
+        : embedded
+          ? `relative h-[470px] w-full flex flex-col overflow-hidden rounded-[22px] border border-[#DFD8C8] ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`
+          : `relative -mx-4 -mt-4 h-[calc(100dvh-7.8rem)] min-h-[540px] flex flex-col overflow-hidden rounded-b-3xl ${dimensionMode === '2d' ? 'bg-[#FAF8F2]' : 'bg-[#162018]'}`}>
         {/* Clean Two-Row Apple-Inspired Top Control Dock (never overlaps canvas) */}
         <div className={`shrink-0 z-30 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 border-b space-y-2 ${
           dimensionMode === '2d'
