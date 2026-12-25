@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   Calendar,
@@ -81,7 +81,7 @@ export const FloatingPollenLayer = ({ count = 9 }) => {
   );
 };
 
-/** Panel 1: Lively Golden-Hour Sunrise Tree + Family Holding Hands + 3 Stat Cards */
+/** Panel 1: Lively Golden-Hour Sunrise Tree + Family Holding Hands + Live Clock & 3 Stat Cards */
 export const GoldenHourTreeHero = ({
   membersCount,
   countriesCount,
@@ -89,6 +89,19 @@ export const GoldenHourTreeHero = ({
   onNavigate,
   compact = false,
 }) => {
+  const [liveTime, setLiveTime] = useState(() =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLiveTime(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
   return (
     <div className="relative overflow-hidden rounded-[26px] border border-[#DFD8C8] bg-gradient-to-b from-[#FFFDF7] via-[#F4EEDB] to-[#EDE6D2] shadow-sm">
       {/* Golden-hour illustrated scene */}
@@ -112,12 +125,20 @@ export const GoldenHourTreeHero = ({
               <stop offset="100%" stopColor="#26401B" />
             </linearGradient>
             <linearGradient id="sunBeamGrad" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stopColor="#FFF9D6" stopOpacity="0.5" />
+              <stop offset="0%" stopColor="#FFF9D6" stopOpacity="0.55" />
               <stop offset="100%" stopColor="#FFF9D6" stopOpacity="0" />
             </linearGradient>
           </defs>
 
           <rect width="800" height="340" fill="url(#sunriseGlow)" />
+
+          {/* Drifting Golden Clouds */}
+          <g className="animate-cloud-drift" opacity="0.65">
+            <ellipse cx="140" cy="64" rx="58" ry="18" fill="#FFFDF4" />
+            <ellipse cx="176" cy="58" rx="36" ry="14" fill="#FFFDF4" />
+            <ellipse cx="620" cy="76" rx="64" ry="19" fill="#FFFDF4" />
+            <ellipse cx="660" cy="70" rx="40" ry="14" fill="#FFFDF4" />
+          </g>
 
           {/* Pulsing sunbeams */}
           <g className="animate-sunbeam">
@@ -125,6 +146,13 @@ export const GoldenHourTreeHero = ({
             <polygon points="400,200 180,0 290,0" fill="url(#sunBeamGrad)" />
             <polygon points="400,200 510,0 620,0" fill="url(#sunBeamGrad)" />
             <polygon points="400,200 350,0 450,0" fill="url(#sunBeamGrad)" />
+          </g>
+
+          {/* Live Gliding Birds */}
+          <g className="animate-bird-flight" fill="none" stroke="#3B4F28" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M160 90 Q168 80 176 90 Q184 80 192 90" />
+            <path d="M205 74 Q212 66 219 74 Q226 66 233 74" />
+            <path d="M242 98 Q248 91 254 98 Q260 91 266 98" />
           </g>
 
           {/* Distant rolling hills */}
@@ -142,12 +170,10 @@ export const GoldenHourTreeHero = ({
 
           {/* Grand Centered Oak Tree Silhouette */}
           <g transform="translate(400, 245)">
-            {/* Roots & Trunk */}
             <path
               d="M-24 12 C-18 -8 -14 -45 -16 -92 L-48 -124 L-38 -132 L-10 -106 L-8 -136 L6 -136 L9 -104 L42 -134 L50 -124 L16 -92 C14 -45 18 -8 28 12 Q4 6 -24 12 Z"
               fill="#46321E"
             />
-            {/* Gently swaying lush sunlit canopy */}
             <g className="animate-branch-sway" style={{ transformOrigin: '0px -105px' }}>
               <ellipse cx="0" cy="-148" rx="135" ry="62" fill="#3C5E28" opacity="0.95" />
               <ellipse cx="-68" cy="-136" rx="76" ry="44" fill="#527C34" opacity="0.92" />
@@ -160,28 +186,22 @@ export const GoldenHourTreeHero = ({
 
           {/* Family Silhouettes Holding Hands Under the Tree */}
           <g fill="#1E2C1A" opacity="0.92">
-            {/* Left couple / elders */}
             <circle cx="145" cy="212" r="9" />
             <path d="M134 224 Q145 220 156 224 L158 260 L150 284 L145 284 L145 260 L140 284 L135 284 L134 260 Z" />
             <circle cx="192" cy="215" r="8.5" />
             <path d="M181 226 Q192 222 203 226 L207 264 L196 284 L188 284 L179 264 Z" />
-            {/* Child left */}
             <circle cx="242" cy="229" r="7" />
             <path d="M234 238 Q242 235 250 238 L251 264 L246 283 L242 283 L242 266 L238 283 L234 283 Z" />
-            {/* Center parents */}
             <circle cx="294" cy="213" r="9" />
             <path d="M282 224 Q294 220 306 224 L308 260 L300 284 L294 284 L294 260 L288 284 L282 284 Z" />
             <circle cx="512" cy="214" r="8.8" />
             <path d="M500 225 Q512 221 524 225 L527 264 L517 284 L507 284 L497 264 Z" />
-            {/* Child right */}
             <circle cx="564" cy="228" r="7" />
             <path d="M556 237 Q564 234 572 237 L573 263 L568 283 L564 283 L564 265 L560 283 L556 283 Z" />
-            {/* Right couple */}
             <circle cx="614" cy="212" r="9" />
             <path d="M602 224 Q614 220 626 224 L628 260 L620 284 L614 284 L614 260 L608 284 L602 284 Z" />
             <circle cx="660" cy="216" r="8.5" />
             <path d="M649 227 Q660 223 671 227 L674 264 L665 284 L655 284 L646 264 Z" />
-            {/* Joining arms across family */}
             <path
               d="M156 235 L181 236 M203 238 L234 245 M250 245 L282 235 M524 236 L556 244 M572 244 L602 235 M626 236 L649 238"
               stroke="#1E2C1A"
@@ -191,11 +211,16 @@ export const GoldenHourTreeHero = ({
           </g>
         </svg>
 
-        <FloatingPollenLayer count={10} />
+        <FloatingPollenLayer count={12} />
 
-        {/* Subtle Top-Right Live Tag */}
-        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-md border border-[#1B4D2B]/15 text-[10px] font-bold text-[#1B4D2B] inline-flex items-center gap-1.5 shadow-2xs">
+        {/* Live Ticking Clock + Live Space Pill */}
+        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-md border border-[#1B4D2B]/15 text-[10px] font-bold text-[#1B4D2B] inline-flex items-center gap-1.5 shadow-2xs">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-soft" />
+          <span className="tabular-nums">{liveTime}</span>
+        </div>
+
+        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-md border border-[#1B4D2B]/15 text-[10px] font-bold text-[#1B4D2B] inline-flex items-center gap-1.5 shadow-2xs">
+          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse-soft" />
           <span>Living Family Tree</span>
         </div>
       </div>

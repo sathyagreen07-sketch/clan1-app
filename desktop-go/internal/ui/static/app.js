@@ -229,6 +229,19 @@ document.getElementById('btnCheckUpdate').onclick = async () => {
   }
 };
 
+function updateLiveClock() {
+  const el = document.getElementById('liveClock');
+  if (el) {
+    el.textContent = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  }
+}
+updateLiveClock();
+setInterval(updateLiveClock, 1000);
+
 api('/api/state').then((s) => {
   state = s;
   render();

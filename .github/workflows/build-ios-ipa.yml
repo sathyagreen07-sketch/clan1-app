@@ -16,28 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci || npm install
-
-      - name: Build web bundle
-        run: npm run build
-
-      - name: Sync Capacitor iOS
-        run: npx cap sync ios
-
-      - name: Resolve Swift Package dependencies
-        run: |
-          xcodebuild -resolvePackageDependencies \
-            -project ios/App/App.xcodeproj \
-            -scheme App
-
-      - name: Build iOS Release App (unsigned)
+      - name: Build iOS SwiftUI Release App (unsigned)
         run: |
           xcodebuild \
             -project ios/App/App.xcodeproj \

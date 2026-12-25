@@ -194,6 +194,17 @@ public struct GoldenHourTreeHeroView: View {
                         )
                     )
 
+                    // Drifting golden clouds & gliding birds
+                    let cloudOffset = CGFloat(sin(Date().timeIntervalSinceReferenceDate * 0.2) * 14)
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: 42 + cloudOffset, y: 24, width: 78, height: 22)),
+                        with: .color(Color.white.opacity(0.62))
+                    )
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: size.width - 135 - cloudOffset, y: 30, width: 84, height: 22)),
+                        with: .color(Color.white.opacity(0.58))
+                    )
+
                     // Meadow hills
                     var hill = Path()
                     hill.move(to: CGPoint(x: 0, y: size.height * 0.72))
@@ -266,19 +277,37 @@ public struct GoldenHourTreeHeroView: View {
                 FloatingPollenView()
                     .frame(height: 195)
 
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(Color.green)
-                        .frame(width: 7, height: 7)
-                        .scaleEffect(pulse ? 1.25 : 0.85)
-                    Text("Living Family Tree")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(Clan1Theme.forestPrimary)
+                HStack {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(Color.green)
+                            .frame(width: 7, height: 7)
+                            .scaleEffect(pulse ? 1.25 : 0.85)
+                        Text(Date.now, style: .time)
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(Clan1Theme.forestPrimary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.88))
+                    .clipShape(Capsule())
+
+                    Spacer()
+
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(Color.orange)
+                            .frame(width: 7, height: 7)
+                            .scaleEffect(pulse ? 1.25 : 0.85)
+                        Text("Living Family Tree")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(Clan1Theme.forestPrimary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.88))
+                    .clipShape(Capsule())
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.white.opacity(0.88))
-                .clipShape(Capsule())
                 .padding(10)
             }
 

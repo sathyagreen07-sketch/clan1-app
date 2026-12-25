@@ -55,6 +55,7 @@
         </div>
 
         <div class="hero-card">
+          <div class="live-clock-chip"><span class="live-dot"></span><span id="liveClock">--:--:--</span></div>
           <svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" class="hero-svg" aria-hidden="true">
             <defs>
               <radialGradient id="gSun" cx="50%" cy="62%" r="60%">
@@ -64,17 +65,33 @@
               </radialGradient>
             </defs>
             <rect width="600" height="220" fill="url(#gSun)"/>
+            <g class="cloud-drift" opacity="0.7">
+              <ellipse cx="110" cy="48" rx="44" ry="13" fill="#FFFDF4"/>
+              <ellipse cx="470" cy="54" rx="48" ry="14" fill="#FFFDF4"/>
+            </g>
             <g class="sunbeams">
               <circle cx="300" cy="130" r="65" fill="#FFF7C2" opacity="0.6"/>
               <polygon points="300,130 140,0 225,0" fill="#FFFBE0" opacity="0.4"/>
               <polygon points="300,130 375,0 460,0" fill="#FFFBE0" opacity="0.4"/>
             </g>
+            <g class="bird-flight" fill="none" stroke="#3B4F28" stroke-width="2" stroke-linecap="round">
+              <path d="M120 68 Q126 60 132 68 Q138 60 144 68"/>
+              <path d="M155 58 Q160 51 165 58 Q170 51 175 58"/>
+            </g>
+            <g class="pollen-layer">
+              <circle cx="150" cy="95" r="2.5" fill="#FDE68A"/>
+              <circle cx="230" cy="70" r="2" fill="#A3E635"/>
+              <circle cx="360" cy="82" r="2.5" fill="#FDE68A"/>
+              <circle cx="440" cy="100" r="2" fill="#A3E635"/>
+            </g>
             <path d="M0 165 Q200 145 360 158 T600 154 L600 220 L0 220 Z" fill="#4A6B2C"/>
             <g transform="translate(300,158)">
               <path d="M-16 8 L-10 -58 L-34 -80 L-26 -86 L-4 -64 L4 -64 L26 -86 L34 -80 L10 -58 L16 8 Z" fill="#46321E"/>
-              <ellipse cx="0" cy="-94" rx="92" ry="42" fill="#3C5E28"/>
-              <ellipse cx="-44" cy="-86" rx="52" ry="30" fill="#527C34"/>
-              <ellipse cx="46" cy="-86" rx="52" ry="30" fill="#6F9A3D"/>
+              <g class="canopy-sway">
+                <ellipse cx="0" cy="-94" rx="92" ry="42" fill="#3C5E28"/>
+                <ellipse cx="-44" cy="-86" rx="52" ry="30" fill="#527C34"/>
+                <ellipse cx="46" cy="-86" rx="52" ry="30" fill="#6F9A3D"/>
+              </g>
             </g>
             <g fill="#1E2C1A">
               <circle cx="120" cy="142" r="6"/><rect x="115" y="149" width="10" height="28" rx="4"/>

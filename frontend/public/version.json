@@ -1,7 +1,8 @@
 {
   "versionCode": 21,
   "versionName": "2.15",
-  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/clan1-v2.15.apk",
-  "releaseNotes": "Clan1 v2.15: New KinMap 2D Family Tree with layered forest hills, quick relative adding/unlinking, branch exploration, and family search.",
-  "updatedAt": "2026-12-23T15:35:00+05:30"
+  "apkUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk",
+  "exeUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Windows.exe",
+  "releaseNotes": "Clan1 v2.15: Full Kotlin Compose Android app, Go Windows EXE matching the 6-panel botanical design, Apple SwiftUI app, and Vercel in-app update backend.",
+  "updatedAt": "2026-12-25T19:55:00+05:30"
 }

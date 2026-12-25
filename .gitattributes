@@ -1,3 +1,22 @@
+# Ensure GitHub Linguist detects all primary Clan1 application languages accurately:
+# Kotlin (Android), Swift (Apple iOS/macOS), Go (Windows EXE), JavaScript (Web/Desktop/Linux/Backend), PLpgSQL (Supabase)
+
 *.js linguist-language=JavaScript linguist-detectable=true
-android/** linguist-vendored
-ios/** linguist-vendored
+*.kt linguist-language=Kotlin linguist-detectable=true
+*.swift linguist-language=Swift linguist-detectable=true
+*.go linguist-language=Go linguist-detectable=true
+*.sql linguist-language=PLpgSQL linguist-detectable=true
+
+# Exclude generated assets, lockfiles, and build outputs from language stats
+frontend/dist/** linguist-generated=true
+frontend/public/** linguist-vendored=true
+android/.gradle/** linguist-generated=true
+android/build/** linguist-generated=true
+android/app/build/** linguist-generated=true
+android/app/src/main/assets/** linguist-generated=true
+android/gradle/** linguist-vendored=true
+ios/App/App/public/** linguist-generated=true
+ios/App/CapApp-SPM/** linguist-vendored=true
+releases/** linguist-vendored=true
+CLAN1-PLAYSTORE/** linguist-vendored=true
+package-lock.json linguist-generated=true

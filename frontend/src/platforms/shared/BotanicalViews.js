@@ -195,6 +195,30 @@ export const BotanicalHomeView = ({ ctrl, isWidescreen = false, platformBadge = 
         </div>
       </div>
 
+      {/* Live Family Activity Ticker & Online Presence */}
+      <div className="animate-fade-up stagger-2 rounded-2xl bg-white/90 border border-[#E5E0D5] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-soft shrink-0" />
+          <span className="text-xs font-bold text-[#1B2A1E] truncate">
+            Live Family Pulse: {directory.length} members connected • {events.length} milestones • {circles.filter((c) => !c.isDirectMessage).length} active circles
+          </span>
+        </div>
+        <div className="flex items-center -space-x-1.5 shrink-0">
+          {directory.slice(0, 5).map((m) => (
+            <button
+              key={`live-${m.id}`}
+              type="button"
+              onClick={() => setSelectedPerson(m)}
+              className="relative rounded-full ring-2 ring-white cursor-pointer"
+              title={`${m.name} • Live`}
+            >
+              <Avatar person={m} size="xs" />
+              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white" />
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Golden-Hour Lively Tree Hero + 3 Stat Cards */}
       <div className="animate-fade-up stagger-2">
         <GoldenHourTreeHero

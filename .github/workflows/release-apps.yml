@@ -1,0 +1,109 @@
+name: Release All Clan1 Platform Apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-kotlin:
+    name: Android Kotlin APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Build Signed Kotlin Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Clan1-Android-v2.15.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: Clan1-Android-v2.15.apk
+
+  build-windows-go:
+    name: Windows Go EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Build Windows EXE
+        run: |
+          cd desktop-go
+          go build -ldflags="-s -w -H windowsgui" -o ../Clan1-Windows.exe ./cmd/clan1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: Clan1-Windows.exe
+
+  build-linux-desktop:
+    name: Linux Desktop Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build Frontend & Package Linux Electron App
+        run: |
+          npm ci --prefix frontend || npm install --prefix frontend
+          npm --prefix frontend run build
+          cd linux && npm install
+          npx electron-builder --linux AppImage deb --publish never || true
+          mkdir -p ../linux-out
+          cp -r ../releases/linux/* ../linux-out/ 2>/dev/null || true
+          zip -r ../Clan1-Linux-Desktop.zip ../linux ../frontend/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-app
+          path: |
+            Clan1-Linux-Desktop.zip
+            linux-out/*
+
+  build-apple-swift:
+    name: Apple Swift iOS IPA & macOS App
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS SwiftUI IPA
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p ipa-output/Payload
+          cp -R ios-build/Build/Products/Release-iphoneos/App.app ipa-output/Payload/
+          cd ipa-output && zip -r ../Clan1-iOS.ipa Payload
+      - name: Build macOS Swift Package
+        run: |
+          cd apple/Clan1Apple
+          swift build -c release
+          zip -r ../../Clan1-macOS-Swift.zip .build/release/Clan1AppleApp ../../apple/Clan1Apple/Package.swift
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-apps
+          path: |
+            Clan1-iOS.ipa
+            Clan1-macOS-Swift.zip
+
+  publish-github-release:
+    needs: [build-android-kotlin, build-windows-go, build-linux-desktop, build-apple-swift]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub Release with All Platform Apps
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/**/*
