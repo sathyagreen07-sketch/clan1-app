@@ -250,7 +250,7 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
             </button>
           </div>
 
-          <div className="flex-1">
+          <div className="flex-1 max-h-[540px] overflow-y-auto rounded-[28px]">
             <IllustratedBotanicalTreeCanvas
               people={treePeople}
               currentUserId={currentUser.id}
