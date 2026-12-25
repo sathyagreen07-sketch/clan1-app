@@ -94,9 +94,9 @@ export function KinMap({people,currentUserId,readOnly,onSave,onSelectPerson,onAd
  function put(list,y,center=0){list.forEach((p,i)=>pos.set(p.id,[(i-(list.length-1)/2)*gap+center,y]))}
  put([...side,...by('Self'),...partners],0)
  const fx=pos.get(id)?.[0]||0
- put(parents,-step)
+ put(parents,step)
  const co=p=>partners.find(other=>graph.get(p.id).parents.has(other.id))
- put(kids,step,kids.length&&kids.every(p=>co(p)===partners[0])&&partners.length?fx+gap/2:fx)
+ put(kids,-step,kids.length&&kids.every(p=>co(p)===partners[0])&&partners.length?fx+gap/2:fx)
  const coords=[...pos.values()],xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]),min=Math.min(0,...xs),max=Math.max(0,...xs),top=Math.min(0,...ys),bottom=Math.max(0,...ys)
  const [w,h]=size
  const fit=Math.max(.52,Math.min(1.15,(w-20)/(max-min+200),(h-122)/(bottom-top+158)))
@@ -110,22 +110,22 @@ export function KinMap({people,currentUserId,readOnly,onSave,onSelectPerson,onAd
  const links=[],hearts=[]
  function line(d){links.push(<path key={links.length} d={d}/>)}
  function couple(x,y){hearts.push(<span className="kinHeart" key={hearts.length} style={{left:x,top:y}}><Heart size={15} fill="currentColor"/></span>)}
- function branch(a,y,b,shared){
-  const mid=y+step/2,r=Math.min(14,Math.abs(b-a)/2)*Math.sign(b-a)
-  line('M'+a+' '+(y+(shared?0:65))+'V'+mid+'H'+(b-r)+'Q'+b+' '+mid+' '+b+' '+(mid+Math.abs(r))+'V'+(y+step-65))
+ function branch(a,y1,b,y2,shared){
+  const dir=Math.sign(y2-y1)||1,mid=(y1+y2)/2,r=Math.min(14,Math.abs(b-a)/2)*Math.sign(b-a)
+  line('M'+a+' '+(y1+(shared?0:65*dir))+'V'+mid+'H'+(b-r)+'Q'+b+' '+mid+' '+b+' '+(mid+Math.abs(r)*dir)+'V'+(y2-65*dir))
  }
  if(parents.length>1){
-   line('M'+pos.get(parents[0].id)[0]+' '+(-step)+'H'+pos.get(parents.at(-1).id)[0])
-   if(graph.get(parents[0].id).partners.has(parents[1].id))couple(0,-step)
+   line('M'+pos.get(parents[0].id)[0]+' '+step+'H'+pos.get(parents.at(-1).id)[0])
+   if(graph.get(parents[0].id).partners.has(parents[1].id))couple(0,step)
  }
- if(parents.length)branch(0,-step,fx,parents.length>1)
+ if(parents.length)branch(0,step,fx,0,parents.length>1)
  for(const s of side){
    const shared=parents.filter(p=>graph.get(s.id).parents.has(p.id))
-   if(shared.length)branch(shared.length===1?pos.get(shared[0].id)[0]:0,-step,pos.get(s.id)[0],shared.length>1)
+   if(shared.length)branch(shared.length===1?pos.get(shared[0].id)[0]:0,step,pos.get(s.id)[0],0,shared.length>1)
    else line('M'+fx+' 0H'+pos.get(s.id)[0])
  }
  if(partners.length){line('M'+fx+' 0H'+pos.get(partners.at(-1).id)[0]);couple(fx+gap/2,0)}
- kids.forEach(p=>{const other=co(p);branch(other?pos.get(other.id)[0]-gap/2:fx,0,pos.get(p.id)[0],!!other)})
+ kids.forEach(p=>{const other=co(p);branch(other?pos.get(other.id)[0]-gap/2:fx,0,pos.get(p.id)[0],-step,!!other)})
  const active=graph.get(panel?.add||panel?.person||panel?.unlink)?.person
  const removed=active&&id!==active.id&&!readOnly?unlink(people,id,active.id):[]
  const scale=fit*cam[2]

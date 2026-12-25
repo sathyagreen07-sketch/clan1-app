@@ -678,7 +678,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             placeCoupledGroup(
                 elderRoots,
                 () => 'elder',
-                (p) => (p.birthYear && p.birthYear < 1942 ? 0.08 : 0.12),
+                (p) => (p.birthYear && p.birthYear < 1942 ? 0.03 : 0.05),
                 () => 1.65,
                 0,
                 (p) => (p.birthYear && p.birthYear < 1942 ? 'Elder' : 'Grandparent')
@@ -686,8 +686,8 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             placeCoupledGroup(
                 parentRoots,
                 () => 'root',
-                () => 0.24,
-                () => 2.05,
+                () => 0.08,
+                () => 1.95,
                 0.42,
                 (p) => (p.roleLabel || '').split(' ')[0]
             );
@@ -1373,11 +1373,14 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         camera.position.set(0, 4.2, 13.8);
         cameraRef.current = camera;
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        const isMobile = window.innerWidth < 768;
+        const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: true, powerPreference: 'high-performance' });
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
+        renderer.shadowMap.enabled = !isMobile;
+        if (!isMobile) {
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        }
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.02;
         container.innerHTML = '';
@@ -1385,7 +1388,10 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.dampingFactor = 0.06;
+        controls.dampingFactor = 0.12;
+        controls.rotateSpeed = 0.9;
+        controls.enablePan = false;
+        controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
         controls.target.set(0, 3.0, 0);
         controls.minDistance = 5.5;
         controls.maxDistance = 22;
@@ -1401,9 +1407,11 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
 
         const keyLight = new THREE.DirectionalLight('#FFF6E5', 1.45);
         keyLight.position.set(7, 15, 10);
-        keyLight.castShadow = true;
-        keyLight.shadow.mapSize.width = 1024;
-        keyLight.shadow.mapSize.height = 1024;
+        keyLight.castShadow = !isMobile;
+        if (!isMobile) {
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+        }
         scene.add(keyLight);
         keyLightRef.current = keyLight;
 
@@ -1657,6 +1665,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         };
 
         const onPointerMove = (e) => {
+            if (e.pointerType === 'touch' || e.buttons !== 0) return;
             updatePointer(e);
             raycaster.setFromCamera(pointer, camera);
             const hits = raycaster.intersectObjects(clickableTargetsRef.current, false);
