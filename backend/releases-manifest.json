@@ -7,23 +7,23 @@
       "versionName": "2.15",
       "mandatory": false,
       "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Android-v2.15.apk",
-      "releaseNotes": "Clan1 v2.15: Full Kotlin Compose UI matching the botanical design across phones, with in-app Vercel update checking.",
-      "sha256": ""
+      "releaseNotes": "Clan1 v2.15: Full Kotlin Compose UI matching the botanical design across phones, 50 Cousins Demo Login, and in-app Vercel update checking.",
+      "sha256": "a0c84c26c4a13855142aaf1aff417213e6d8a993a7ce752b49a785c4986044a0"
     },
     "windows": {
       "versionCode": 21,
       "versionName": "2.15",
       "mandatory": false,
       "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Windows.exe",
-      "releaseNotes": "Clan1 v2.15 Windows EXE: Pure Go desktop app matching the 6-panel botanical image layout with built-in Vercel updater.",
-      "sha256": ""
+      "releaseNotes": "Clan1 v2.15 Windows EXE: Pure Go desktop app matching the 6-panel botanical image layout, +50 Cousins preset, and built-in Vercel updater.",
+      "sha256": "279aeb2bd238380c24e2064e9c3aa9b04ba0be983c54ee8bfab19ec947ba7d33"
     },
     "linux": {
       "versionCode": 21,
       "versionName": "2.15",
       "mandatory": false,
-      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Linux-2.15.0.AppImage",
-      "releaseNotes": "Clan1 v2.15 Linux Desktop: Dedicated Linux AppImage / .deb workspace.",
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-Linux-Desktop.zip",
+      "releaseNotes": "Clan1 v2.15 Linux Desktop: Dedicated Linux Electron + React workspace with 50 Cousins mode.",
       "sha256": ""
     },
     "ios": {
@@ -31,14 +31,14 @@
       "versionName": "2.15",
       "mandatory": false,
       "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-iOS.ipa",
-      "releaseNotes": "Clan1 v2.15 Apple SwiftUI: Native Swift 5.9 / SwiftUI botanical experience.",
+      "releaseNotes": "Clan1 v2.15 Apple SwiftUI: Native Swift 5.9 / SwiftUI botanical experience with +50 Cousins.",
       "sha256": ""
     },
     "macos": {
       "versionCode": 21,
       "versionName": "2.15",
       "mandatory": false,
-      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-macOS.zip",
+      "downloadUrl": "https://github.com/sathyagreen07-sketch/clan1-app/releases/download/v2.15.0/Clan1-macOS-Swift.zip",
       "releaseNotes": "Clan1 v2.15 macOS SwiftUI & Desktop package.",
       "sha256": ""
     }
