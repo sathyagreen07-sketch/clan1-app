@@ -486,7 +486,8 @@ fun Clan1FamilyTreeScreen(vm: Clan1ViewModel) {
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChipPill("Tree", true) {}
+                FilterChipPill("Tree (${vm.people.size})", true) {}
+                FilterChipPill("+ 50 Cousins", false) { vm.seedFiftyCousins() }
                 FilterChipPill("Timeline", false) { vm.activeTab = Clan1Tab.TIMELINE }
                 FilterChipPill("Ancestors (${roots.size})", false) {}
                 FilterChipPill("Descendants (${flowers.size})", false) {}

@@ -191,6 +191,55 @@ public final class Clan1Store: ObservableObject {
         Task { await supabase.upsertRow("people", row: member) }
     }
 
+    public func seedFiftyCousins() {
+        let names = [
+            "Aarav Iyer", "Diya Menon", "Vikram Nair", "Kavya Subramanian", "Rohan Krishnan",
+            "Meera Srinivasan", "Siddharth Balaji", "Nandini Venkatesh", "Karthik Rajan", "Shruti Narayanan",
+            "Aditya Sundaram", "Lakshmi Prasanna", "Pranav Raghavan", "Ishita Ramamurthy", "Devansh Natarajan",
+            "Anjali Viswanathan", "Gautam Balu", "Sneha Sekhar", "Varun Jayaraman", "Priyanka Sankaran",
+            "Nikhil Padmanabhan", "Tanvi Raman", "Harshith Gopalan", "Riya Partha", "Arjun Thirumalai",
+            "Kriti Swaminathan", "Yash Deshmukh", "Sahana Murthy", "Kiran Rajagopal", "Aishwarya Mahadevan",
+            "Tarun Seshadri", "Neha Vaidya", "Raghav Ananth", "Pooja Kannan", "Surya Prakash",
+            "Bhavana Jagan", "Abhinav Rangan", "Charu Sundar", "Dhruv Kalyan", "Esha Ramaswamy",
+            "Farhan Noor", "Gayathri Rajan", "Hemanth Vasu", "Indira Mohan", "Jagan Krishnan",
+            "Keerthi Madhavan", "Lokesh Ravi", "Manasa Prabhu", "Naveen Subbiah", "Oviya Shanmugam"
+        ]
+        let locations = [
+            ("Chennai", "India"), ("Bengaluru", "India"), ("London", "UK"), ("San Francisco", "USA"), ("Singapore", "Singapore"),
+            ("Toronto", "Canada"), ("Dubai", "UAE"), ("Sydney", "Australia"), ("Kochi", "India"), ("Berlin", "Germany")
+        ]
+        let colors = ["#1B4D2B", "#2D6A4F", "#40916C", "#6D4C41", "#2B6CB0"]
+        let existingIds = Set(people.map { $0.id })
+        for (idx, full) in names.enumerated() {
+            let cousinId = String(format: "p-cousin-%02d", idx + 1)
+            if existingIds.contains(cousinId) { continue }
+            let parts = full.split(separator: " ")
+            let initials = "\(parts.first?.prefix(1) ?? "C")\(parts.dropFirst().first?.prefix(1) ?? "1")"
+            let loc = locations[idx % locations.count]
+            people.append(
+                Person(
+                    id: cousinId,
+                    name: full,
+                    isVerified: true,
+                    isPlaceholder: false,
+                    gender: idx % 2 == 1 ? "F" : "M",
+                    birthYear: 1991 + (idx % 14),
+                    generation: 2,
+                    birthOrder: idx + 1,
+                    roleLabel: "Cousin #\(idx + 1)",
+                    relationToCurrentUser: "Cousin",
+                    city: loc.0,
+                    country: loc.1,
+                    initials: initials.uppercased(),
+                    avatarBg: colors[idx % colors.count],
+                    bio: "Cousin #\(idx + 1) in the 50 Cousins Mega Reunion.",
+                    parentIds: ["p-dhanabal", "p-sasikala"],
+                    networkTags: ["Family", "Cousins"]
+                )
+            )
+        }
+    }
+
     public func addTimelineEvent(title: String, year: Int, category: String, place: String, description: String) {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty else { return }

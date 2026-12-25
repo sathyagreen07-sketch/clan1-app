@@ -228,6 +228,52 @@ class Clan1ViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    fun seedFiftyCousins() {
+        val existingIds = people.map { it.id }.toSet()
+        val names = listOf(
+            "Aarav Iyer", "Diya Menon", "Vikram Nair", "Kavya Subramanian", "Rohan Krishnan",
+            "Meera Srinivasan", "Siddharth Balaji", "Nandini Venkatesh", "Karthik Rajan", "Shruti Narayanan",
+            "Aditya Sundaram", "Lakshmi Prasanna", "Pranav Raghavan", "Ishita Ramamurthy", "Devansh Natarajan",
+            "Anjali Viswanathan", "Gautam Balu", "Sneha Sekhar", "Varun Jayaraman", "Priyanka Sankaran",
+            "Nikhil Padmanabhan", "Tanvi Raman", "Harshith Gopalan", "Riya Partha", "Arjun Thirumalai",
+            "Kriti Swaminathan", "Yash Deshmukh", "Sahana Murthy", "Kiran Rajagopal", "Aishwarya Mahadevan",
+            "Tarun Seshadri", "Neha Vaidya", "Raghav Ananth", "Pooja Kannan", "Surya Prakash",
+            "Bhavana Jagan", "Abhinav Rangan", "Charu Sundar", "Dhruv Kalyan", "Esha Ramaswamy",
+            "Farhan Noor", "Gayathri Rajan", "Hemanth Vasu", "Indira Mohan", "Jagan Krishnan",
+            "Keerthi Madhavan", "Lokesh Ravi", "Manasa Prabhu", "Naveen Subbiah", "Oviya Shanmugam"
+        )
+        val cities = listOf("Chennai" to "India", "Bengaluru" to "India", "London" to "UK", "San Francisco" to "USA", "Singapore" to "Singapore", "Toronto" to "Canada", "Dubai" to "UAE", "Sydney" to "Australia", "Kochi" to "India", "Berlin" to "Germany")
+        val colors = listOf(0xFF1B4D2B, 0xFF2D6A4F, 0xFF40916C, 0xFF6D4C41, 0xFF2B6CB0)
+        names.forEachIndexed { idx, full ->
+            val id = "p-cousin-${(idx + 1).toString().padStart(2, '0')}"
+            if (existingIds.contains(id)) return@forEachIndexed
+            val parts = full.split(" ")
+            val initials = "${parts[0].first()}${parts[1].first()}"
+            val (city, country) = cities[idx % cities.size]
+            people.add(
+                Person(
+                    id = id,
+                    name = full,
+                    isVerified = true,
+                    isPlaceholder = false,
+                    gender = if (idx % 2 == 1) "F" else "M",
+                    birthYear = 1991 + (idx % 14),
+                    generation = 2,
+                    birthOrder = idx + 1,
+                    roleLabel = "Cousin #${idx + 1}",
+                    relationToCurrentUser = "Cousin",
+                    city = city,
+                    country = country,
+                    initials = initials,
+                    avatarBgHex = colors[idx % colors.size],
+                    bio = "Cousin #${idx + 1} in the 50 Cousins Mega Reunion.",
+                    parentIds = listOf("p-dhanabal", "p-sasikala"),
+                    networkTags = listOf("Family", "Cousins")
+                )
+            )
+        }
+    }
+
     fun addEvent(title: String, year: Int, category: String, place: String, description: String) {
         val clean = title.trim()
         if (clean.isEmpty()) return

@@ -175,6 +175,22 @@ public struct Clan1TreeView: View {
                     Spacer()
 
                     Button {
+                        store.seedFiftyCousins()
+                    } label: {
+                        Label("50 Cousins", systemImage: "person.3.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(Color(hex: "#4B3823"))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(Color(hex: "#F5EDD7"))
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(Color(hex: "#CBB98F"), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer()
+
+                    Button {
                         store.activeTab = .network
                     } label: {
                         Label("View", systemImage: "square.grid.2x2")
