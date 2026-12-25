@@ -1,6 +1,6 @@
 {
   "name": "clan1-desktop",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "description": "Clan1 Desktop App for Windows and macOS",
   "main": "main.cjs",
   "scripts": {
@@ -28,7 +28,7 @@
       "target": ["nsis", "portable"]
     },
     "mac": {
-      "icon": "../public/apple-touch-icon.png",
+      "icon": "../frontend/public/apple-touch-icon.png",
       "category": "public.app-category.social-networking",
       "target": ["dmg", "zip"]
     }
