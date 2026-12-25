@@ -50,6 +50,7 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
     handleStartDirectMessage,
     handleCreatePost,
     handleToggleLike,
+    handleAddFiftyCousins,
   } = ctrl;
 
   const [greeting] = useState(() => {
@@ -195,22 +196,33 @@ export const BotanicalDesktopCollage = ({ ctrl }) => {
 
         {/* PANEL 2: FAMILY TREE */}
         <section className="rounded-[26px] bg-white border border-[#DFD8C8] p-3.5 shadow-sm flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => navigateTo('tree')}
               className="font-serif-display text-base font-bold text-[#1B2A1E] flex items-center gap-1 cursor-pointer hover:text-[#1B4D2B]"
             >
-              <span>Family Tree</span>
+              <span>Family Tree ({treePeople.length})</span>
               <SwayingLeafAccent className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => navigateTo('tree')}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B] cursor-pointer"
-            >
-              Expand
-            </button>
+            <div className="flex items-center gap-1">
+              {treePeople.length < 40 && handleAddFiftyCousins && (
+                <button
+                  type="button"
+                  onClick={() => void handleAddFiftyCousins()}
+                  className="text-[10px] font-bold px-2 py-1 rounded-full bg-[#F5EDD7] border border-[#CBB98F] text-[#4B3823] cursor-pointer hover:bg-[#EFE3C4]"
+                >
+                  +50 Cousins
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigateTo('tree')}
+                className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#E6EFE6] text-[#1B4D2B] cursor-pointer"
+              >
+                Expand
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-4 gap-1 text-[9px] font-bold">

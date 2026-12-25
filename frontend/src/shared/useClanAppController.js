@@ -546,7 +546,10 @@ export function useClanAppController() {
         setPrompts(dataset.prompts);
         setViewingTreeOwner(null);
         setViewingCircleTree(demoParam === '50cousins-circle' ? dataset.fiftyCousinsCircle : null);
-        setActiveTab('tree');
+        const isMobileClient =
+          isNativeApp ||
+          (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+        setActiveTab(isMobileClient || demoParam === '50cousins-circle' ? 'tree' : 'home');
         return;
       }
     } catch {
@@ -1582,7 +1585,10 @@ export function useClanAppController() {
     setPrompts(dataset.prompts);
     setViewingTreeOwner(null);
     setViewingCircleTree(openCircleTree ? dataset.fiftyCousinsCircle : null);
-    setActiveTab('tree');
+    const isMobileClient =
+      isNativeApp ||
+      (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+    setActiveTab(isMobileClient || openCircleTree ? 'tree' : 'home');
   };
 
   const handleAddFiftyCousins = async () => {

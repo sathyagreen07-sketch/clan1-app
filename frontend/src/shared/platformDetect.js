@@ -17,21 +17,12 @@ export function detectPlatform() {
       if (q && SUPPORTED_PLATFORMS.includes(q)) {
         return q;
       }
-      const preview = localStorage.getItem('clan1_platform_preview');
-      if (preview && SUPPORTED_PLATFORMS.includes(preview)) {
-        return preview;
-      }
     } catch {
-      // ignore URL/storage access errors
+      // ignore URL access errors
     }
 
     if (window.clan1Desktop?.shell === 'linux') return 'linux';
     if (window.clan1Desktop?.shell === 'desktop') return 'desktop';
-  }
-
-  const envPlatform = import.meta.env.VITE_PLATFORM?.toLowerCase();
-  if (envPlatform && SUPPORTED_PLATFORMS.includes(envPlatform)) {
-    return envPlatform;
   }
 
   const capPlatform = Capacitor.getPlatform();
@@ -42,9 +33,12 @@ export function detectPlatform() {
     const ua = navigator.userAgent || '';
     if (/Android/i.test(ua)) return 'android';
     if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-    if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
   }
 
+  const envPlatform = import.meta.env.VITE_PLATFORM?.toLowerCase();
+  if (envPlatform === 'linux') return 'linux';
+
+  // On PC (Windows / macOS / Linux desktop browsers), always open the Desktop All-View
   return 'desktop';
 }
 
