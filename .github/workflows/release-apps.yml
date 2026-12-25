@@ -22,6 +22,9 @@ jobs:
       - name: Build Signed Kotlin Release APK
         run: |
           cd android
+          if [ ! -f app/clan1-release.keystore ]; then
+            keytool -genkeypair -v -keystore app/clan1-release.keystore -alias clan1 -keyalg RSA -keysize 2048 -validity 10000 -storepass clan1release -keypass clan1release -dname "CN=Clan1, O=Clan1, C=IN"
+          fi
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ../Clan1-Android-v2.16.apk
