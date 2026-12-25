@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react'
 import {Plus,Minus,Maximize,LocateFixed,Search,X,Heart} from 'lucide-react'
 import {hills,portrait} from './Forest'
-import {graphFor,neighborhood,generationMap,buildChange,unlink} from '../utils/treeGraph'
+import {graphFor,neighborhood,generationMap,buildChange,unlink,getExactRelationName} from '../utils/treeGraph'
 import './kin.css'
 
 function Face({p}){
@@ -17,16 +17,45 @@ function Sheet({title,close,children}){
   <div><div className="kinRow"><h2>{title}</h2><button aria-label="Close" onClick={close}><X/></button></div>{children}</div>
  </dialog>
 }
+const KIN_RELATION_OPTIONS = [
+  { label: 'Father', kind: 'Parent', gender: 'M' },
+  { label: 'Mother', kind: 'Parent', gender: 'F' },
+  { label: 'Grandfather', kind: 'Parent', gender: 'M' },
+  { label: 'Grandmother', kind: 'Parent', gender: 'F' },
+  { label: 'Spouse / Partner', kind: 'Partner', gender: 'Other' },
+  { label: 'Husband', kind: 'Partner', gender: 'M' },
+  { label: 'Wife', kind: 'Partner', gender: 'F' },
+  { label: 'Brother', kind: 'Sibling', gender: 'M' },
+  { label: 'Sister', kind: 'Sibling', gender: 'F' },
+  { label: 'Son', kind: 'Child', gender: 'M' },
+  { label: 'Daughter', kind: 'Child', gender: 'F' },
+  { label: 'Uncle', kind: 'Sibling', gender: 'M' },
+  { label: 'Aunt', kind: 'Sibling', gender: 'F' },
+  { label: '1st Cousin', kind: 'Sibling', gender: 'Other' },
+  { label: '2nd Cousin', kind: 'Sibling', gender: 'Other' },
+  { label: 'Nephew', kind: 'Child', gender: 'M' },
+  { label: 'Niece', kind: 'Child', gender: 'F' },
+  { label: 'Grandchild', kind: 'Child', gender: 'Other' },
+];
+
 function Relative({person,people,owner,close,onSave,onAdvanced}){
- const [kind,setKind]=useState(''),[existing,setExisting]=useState(false),[msg,message]=useState(''),[busy,wait]=useState(false)
+ const [selectedRel,setSelectedRel]=useState('Father'),[existing,setExisting]=useState(false),[msg,message]=useState(''),[busy,wait]=useState(false)
  const g=graphFor(people),node=g.get(person.id),near=neighborhood(g,person.id),options=people.filter(p=>!near.some(x=>x.id===p.id))
+ const relMeta=KIN_RELATION_OPTIONS.find(r=>r.label===selectedRel)||KIN_RELATION_OPTIONS[0]
+ const kind=relMeta.kind
  async function submit(e){
   e.preventDefault()
   if(busy)return
+  if(kind==='Parent'&&node.parents.size>=2){message('This person already has two parents.');return}
   const v=Object.fromEntries(new FormData(e.currentTarget))
   try{
     wait(true)
-    const changes=buildChange(people,owner,person.id,kind,v.name||'',v.existing,v.other,v.year,v.gender||'Other')
+    const changes=buildChange(people,owner,person.id,kind,v.name||'',v.existing,v.other,v.year,v.gender||relMeta.gender||'Other').map(row=>{
+      if(!v.existing&&row.ownerUserId===owner&&row.isPlaceholder&&row.id!=='p-self'&&row.name===(v.name||'').trim()){
+        return {...row,roleLabel:selectedRel,relationToCurrentUser:selectedRel}
+      }
+      return row
+    })
     await onSave(changes)
     close()
   }catch(err){message(err.message||'Could not save this link. Please retry.')}
@@ -34,19 +63,21 @@ function Relative({person,people,owner,close,onSave,onAdvanced}){
  }
  return <Sheet title="Add a relative" close={close}>
   <p>Who are you adding for <b>{person.name}</b>?</p>
-  <div className="kinChoices">{['Parent','Sibling','Partner','Child'].map(k=><button key={k} disabled={busy||(k==='Parent'&&node.parents.size>=2)} aria-pressed={kind===k} onClick={()=>{setKind(k);message('')}}>{k}</button>)}</div>
-  {kind&&<form onSubmit={submit}>
+  <form onSubmit={submit}>
+   <label>Relationship<select value={selectedRel} onChange={e=>{setSelectedRel(e.target.value);message('')}}>
+     {KIN_RELATION_OPTIONS.map(r=><option key={r.label} value={r.label} disabled={r.kind==='Parent'&&node.parents.size>=2}>{r.label}{r.kind==='Parent'&&node.parents.size>=2?' (2 parents set)':''}</option>)}
+   </select></label>
    {options.length>0&&<label className="kinCheck"><input type="checkbox" checked={existing} onChange={e=>setExisting(e.target.checked)}/>Already in my tree</label>}
    {existing?<label>Choose a member<select required name="existing"><option value="">Choose a name</option>{options.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>:<>
     <label>Full name<input name="name" required autoFocus maxLength={80}/></label>
     <label>Birth year (optional)<input type="number" inputMode="numeric" min="1" max={new Date().getFullYear()} name="year"/></label>
-    <label>Gender (optional)<select name="gender"><option value="Other">Unspecified</option><option value="F">Female</option><option value="M">Male</option></select></label>
+    <label>Gender (optional)<select name="gender" key={relMeta.gender} defaultValue={relMeta.gender}><option value="Other">Unspecified</option><option value="F">Female</option><option value="M">Male</option></select></label>
     {kind==='Sibling'&&node.parents.size>0&&<p>Shares the parents listed for {person.name}.</p>}
    </>}
    {kind==='Child'&&node.partners.size>0&&<label>Other parent<select name="other"><option value="">Leave unlinked</option>{[...node.partners].map(id=><option key={id} value={id}>{g.get(id).person.name}</option>)}</select></label>}
    {msg&&<p role="alert">{msg}</p>}
    <button className="kinPrimary" disabled={busy}>{busy?'Saving…':'Save to tree'}</button>
-  </form>}
+  </form>
   {onAdvanced&&<button className="kinAdvanced" onClick={onAdvanced}>Add a connected account or send an invitation</button>}
  </Sheet>
 }
@@ -108,7 +139,7 @@ export function KinMap({people,currentUserId,readOnly,onSave,onSelectPerson,onAd
     <div className="kinWorld" style={{transform:'translate('+(cx+cam[0])+'px,'+(cy+cam[1])+'px) scale('+scale+')'}}>
     <svg width="1" height="1" style={{overflow:'visible',position:'absolute'}} stroke="#789883" strokeWidth="2.4" fill="none">{links}</svg>{hearts}
     {rows.map(p=>{const [x,y]=pos.get(p.id);return <div key={p.id} className="kinWrap" style={{left:x-87,top:y-66}}>
-      <button className={'kinPerson '+(p.id===id?'kinFocus':'')} onClick={()=>open({person:p.id})}><Face p={p}/><b>{p.name}</b><small>{p.id===currentUserId?'You':p.id===id?'In focus':p.kind}</small></button>
+      <button className={'kinPerson '+(p.id===id?'kinFocus':'')} onClick={()=>open({person:p.id})}><Face p={p}/><b>{p.name}</b><small>{getExactRelationName(p,graph,currentUserId,id)}</small></button>
       {!readOnly&&<button className="kinPlus" aria-label={'Add relative to '+p.name} onClick={()=>open({add:p.id})}><Plus size={18}/></button>}
     </div>})}
     </div>

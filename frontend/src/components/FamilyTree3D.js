@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { Pause, Play, Maximize2, Loader2, X, User } from 'lucide-react';
+import { Loader2, X, User } from 'lucide-react';
+import { getExactRelationName } from '../utils/treeGraph';
 
 const TREE_THEMES = {
     spring: {
@@ -16,9 +17,9 @@ const TREE_THEMES = {
     },
     summer: {
         label: '☀️ Summer',
-        swatch: '#2E7D32',
-        leafTint: '#2E7D32',
-        leafMix: 0.0,
+        swatch: '#2E5C38',
+        leafTint: '#2E5C38',
+        leafMix: 0.42,
         bg: '#F5F2EA',
         pedestal: '#EAE4D5',
     },
@@ -48,116 +49,241 @@ function getCurrentSeasonKey() {
     return 'winter';
 }
 
-function createCompactMedallionSprite(person, isCurrentUser, tier) {
+function createHeartSprite() {
     const canvas = document.createElement('canvas');
     const dpr = 2;
-    canvas.width = 96 * dpr;
-    canvas.height = 96 * dpr;
+    canvas.width = 64 * dpr;
+    canvas.height = 64 * dpr;
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    const ringColor = tier === 'flower'
-        ? '#E76F51'
-        : tier === 'root' || tier === 'elder'
-            ? '#8D6E63'
-            : '#1B4D2B';
-
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowColor = 'rgba(225, 29, 72, 0.45)';
     ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
-
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFF1F2';
     ctx.beginPath();
-    ctx.arc(48, 48, 34, 0, Math.PI * 2);
+    ctx.arc(32, 32, 22, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = isCurrentUser ? '#F4A261' : ringColor;
-    ctx.lineWidth = isCurrentUser ? 4.5 : 3.5;
+    ctx.strokeStyle = '#FB7185';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = person.avatarBg;
+    // Draw crisp heart in center
+    ctx.fillStyle = '#E11D48';
     ctx.beginPath();
-    ctx.arc(48, 48, 28, 0, Math.PI * 2);
+    ctx.moveTo(32, 43);
+    ctx.bezierCurveTo(18, 34, 17, 22, 25, 20);
+    ctx.bezierCurveTo(29, 19, 32, 23, 32, 25);
+    ctx.bezierCurveTo(32, 23, 35, 19, 39, 20);
+    ctx.bezierCurveTo(47, 22, 46, 34, 32, 43);
     ctx.fill();
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 20px Plus Jakarta Sans, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(person.initials, 48, 49);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.55, 0.55, 1);
+    sp.renderOrder = 24;
+    return sp;
+}
 
-    if (person.birthOrder && tier === 'trunk') {
-        ctx.fillStyle = '#1B4D2B';
+function getRelationRingColor(person, isCurrentUser, tier) {
+    if (isCurrentUser) return '#F4A261';
+    const rel = `${person.relationToCurrentUser || ''} ${person.roleLabel || ''} ${person._treeSubTag || ''}`.toLowerCase();
+    if (rel.includes('spouse') || rel.includes('partner') || rel.includes('wife') || rel.includes('husband')) return '#E11D48';
+    if (rel.includes('cousin')) return '#0284C7';
+    if (tier === 'elder' || tier === 'root') return '#8D6E63';
+    if (tier === 'flower') return '#E76F51';
+    return '#1B4D2B';
+}
+
+function createCompactMedallionSprite(person, isCurrentUser, tier, exactRelLabel) {
+    const canvas = document.createElement('canvas');
+    const dpr = 2;
+    const W = 136;
+    const H = 162;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const cx = 68;
+    const cy = 56;
+    const r = 34;
+    const ringColor = getRelationRingColor(person, isCurrentUser, tier);
+
+    const drawFrameChrome = () => {
+        // Outer relation accent halo rim
+        ctx.save();
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = isCurrentUser ? 3.5 : 2.8;
         ctx.beginPath();
-        ctx.arc(74, 22, 12, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r + 6.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Brushed metallic bevel ring
+        const bezelGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        if (isCurrentUser) {
+            bezelGrad.addColorStop(0, '#FEF3C7');
+            bezelGrad.addColorStop(0.5, '#F59E0B');
+            bezelGrad.addColorStop(1, '#92400E');
+        } else {
+            bezelGrad.addColorStop(0, '#FFFFFF');
+            bezelGrad.addColorStop(0.5, '#E7E2D6');
+            bezelGrad.addColorStop(1, '#9CA38F');
+        }
+        ctx.strokeStyle = bezelGrad;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3.2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp inner hairline separation ring
+        ctx.strokeStyle = 'rgba(20, 38, 24, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Top heirloom crest diamond pip
+        const py = cy - r - 6.5;
+        ctx.fillStyle = ringColor;
+        ctx.beginPath();
+        ctx.moveTo(cx, py - 5);
+        ctx.lineTo(cx + 5, py);
+        ctx.lineTo(cx, py + 5);
+        ctx.lineTo(cx - 5, py);
+        ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const drawBadgesAndLabel = () => {
+        if (person.birthOrder && tier === 'trunk') {
+            ctx.fillStyle = '#1B4D2B';
+            ctx.beginPath();
+            ctx.arc(cx + 28, cy - 26, 11.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 11px Plus Jakarta Sans, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(person.birthOrder), cx + 28, cy - 25.5);
+        }
+
+        if (person.isVerified) {
+            ctx.fillStyle = '#0EA5E9';
+            ctx.beginPath();
+            ctx.arc(cx + 27, cy + 27, 11.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx + 21.5, cy + 27);
+            ctx.lineTo(cx + 25.5, cy + 31);
+            ctx.lineTo(cx + 32.5, cy + 23);
+            ctx.stroke();
+        }
+
+        const firstName = (person.name || 'Member').split(' ')[0].slice(0, 12);
+        const nameLabel = isCurrentUser ? `${firstName} (You)` : firstName;
+        const relLabel = (exactRelLabel || (isCurrentUser ? 'You' : 'Family')).slice(0, 18);
+
+        ctx.font = 'bold 12px Plus Jakarta Sans, sans-serif';
+        const w1 = ctx.measureText(nameLabel).width;
+        ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
+        const w2 = ctx.measureText(relLabel).width;
+        const textW = Math.min(130, Math.max(68, Math.max(w1, w2) + 22));
+        const px = cx - textW / 2;
+        const py = 104;
+        const ph = 35;
+        const pr = 12;
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = isCurrentUser ? '#154726' : 'rgba(18, 32, 22, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(px, py, textW, ph, pr);
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = isCurrentUser ? '#F4A261' : 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 11px Plus Jakarta Sans, sans-serif';
-        ctx.fillText(String(person.birthOrder), 74, 22.5);
-    }
+        ctx.font = 'bold 12px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(nameLabel, cx, py + 12, textW - 12);
 
-    // Verified checkmark badge (bottom-right of 3D medallion)
-    if (person.isVerified) {
-        ctx.fillStyle = '#0EA5E9';
-        ctx.beginPath();
-        ctx.arc(73, 73, 12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
+        ctx.fillStyle = isCurrentUser ? '#FDE68A' : '#A7F3D0';
+        ctx.font = '600 9.5px Plus Jakarta Sans, sans-serif';
+        ctx.fillText(relLabel, cx, py + 25.5, textW - 12);
+    };
 
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(67.5, 73);
-        ctx.lineTo(71.5, 77);
-        ctx.lineTo(78.5, 69);
-        ctx.stroke();
-    }
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = person.avatarBg || '#1B4D2B';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 22px Plus Jakarta Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(person.initials || '?', cx, cy + 1);
+
+    drawFrameChrome();
+    drawBadgesAndLabel();
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.needsUpdate = true;
 
-    // Draw custom profile picture into medallion when available
     if (person.avatarUrl) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
             ctx.save();
             ctx.beginPath();
-            ctx.arc(48, 48, 30, 0, Math.PI * 2);
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
             ctx.closePath();
             ctx.clip();
-            ctx.drawImage(img, 18, 18, 60, 60);
+            ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
             ctx.restore();
-
-            if (person.isVerified) {
-                ctx.fillStyle = '#0EA5E9';
-                ctx.beginPath();
-                ctx.arc(73, 73, 12, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#FFFFFF';
-                ctx.lineWidth = 2.2;
-                ctx.stroke();
-
-                ctx.strokeStyle = '#FFFFFF';
-                ctx.lineWidth = 2.4;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                ctx.moveTo(67.5, 73);
-                ctx.lineTo(71.5, 77);
-                ctx.lineTo(78.5, 69);
-                ctx.stroke();
-            }
+            drawFrameChrome();
+            drawBadgesAndLabel();
             texture.needsUpdate = true;
         };
         img.src = person.avatarUrl;
@@ -167,13 +293,14 @@ function createCompactMedallionSprite(person, isCurrentUser, tier) {
         map: texture,
         color: '#FFFFFF',
         transparent: true,
-        alphaTest: 0.12,
+        alphaTest: 0.08,
         toneMapped: false,
-        depthTest: true,
+        depthTest: false,
         depthWrite: false,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.78, 0.78, 1);
+    sprite.scale.set(1.18, 1.36, 1);
+    sprite.renderOrder = 12;
     return sprite;
 }
 
@@ -344,12 +471,12 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
     const mountRef = useRef(null);
     const activeRef = useRef(active);
     const resumeAnimRef = useRef(null);
-    const [autoRotate, setAutoRotate] = useState(true);
-    const autoRotateRef = useRef(true);
+    const [autoRotate] = useState(false);
+    const autoRotateRef = useRef(false);
     const [tierFilter, setTierFilter] = useState('all');
     const tierFilterRef = useRef('all');
-    const [themeKey, setThemeKey] = useState(() => getCurrentSeasonKey());
-    const initialSeasonTheme = TREE_THEMES[themeKey] ?? TREE_THEMES.summer;
+    const themeKey = 'summer';
+    const initialSeasonTheme = TREE_THEMES.summer;
     const leafUniformsRef = useRef({
         uLeafTint: { value: new THREE.Color(initialSeasonTheme.leafTint) },
         uLeafMix: { value: initialSeasonTheme.leafMix },
@@ -367,6 +494,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
     const sceneRef = useRef(null);
     const dynamicGroupRef = useRef(null);
     const treeMeshesRef = useRef([]);
+    const barkMatRef = useRef(null);
     const treeHeightRef = useRef(6.5);
     const prebuiltSlotsRef = useRef([]);
     const flowerModelRef = useRef(null);
@@ -392,15 +520,51 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         if (selId)
             connectedIds.add(selId);
 
-        linkVisualsRef.current.forEach(({ fromId, toId, mesh, sparkMesh }) => {
+        const selItem = selId ? nodeVisualsRef.current.find((n) => n.person.id === selId) : null;
+        const firstSpouseEdge = selItem?.person?.spouseIds?.[0];
+        const partnerId = firstSpouseEdge ? (typeof firstSpouseEdge === 'string' ? firstSpouseEdge : firstSpouseEdge.partnerId) : null;
+        const partnerItem = partnerId ? nodeVisualsRef.current.find((n) => n.person.id === partnerId) : null;
+
+        nodeVisualsRef.current.forEach((item) => {
+            if (item.restPos && item.targetPos) {
+                item.targetPos.copy(item.restPos);
+            }
+        });
+
+        if (selItem && partnerItem && selItem.restPos && partnerItem.restPos) {
+            const mid = new THREE.Vector3().lerpVectors(selItem.restPos, partnerItem.restPos, 0.5);
+            const right = new THREE.Vector3(1, 0, 0);
+            if (cameraRef.current) {
+                right.applyQuaternion(cameraRef.current.quaternion);
+                right.y = 0;
+                if (right.lengthSq() > 0.001) right.normalize();
+                else right.set(1, 0, 0);
+            }
+            selItem.targetPos.copy(mid).addScaledVector(right, -0.86);
+            partnerItem.targetPos.copy(mid).addScaledVector(right, 0.86);
+        }
+
+        linkVisualsRef.current.forEach(({ fromId, toId, mesh, arrowMesh, sparkMeshes = [], heartSprite, heartRestPos, isSpouse }) => {
             const isConnected = selId !== null && (fromId === selId || toId === selId);
             mesh.visible = isConnected;
-            if (sparkMesh)
-                sparkMesh.visible = isConnected;
+            mesh.renderOrder = isSpouse ? 10 : 12;
+            if (arrowMesh) arrowMesh.visible = isConnected;
+            sparkMeshes.forEach((s) => { s.visible = isConnected; });
+            if (heartSprite) {
+                heartSprite.visible = isSpouse && (selId === null || isConnected);
+                heartSprite.material.opacity = isConnected ? 1.0 : 0.88;
+                heartSprite.renderOrder = 26;
+                if (isSpouse && isConnected && selItem && partnerItem && (fromId === selId || toId === selId)) {
+                    const duoMid = new THREE.Vector3().lerpVectors(selItem.targetPos, partnerItem.targetPos, 0.5);
+                    heartSprite.position.set(duoMid.x, duoMid.y + 0.1, duoMid.z);
+                } else if (heartRestPos) {
+                    heartSprite.position.copy(heartRestPos);
+                }
+            }
             if (isConnected) {
                 connectedIds.add(fromId);
                 connectedIds.add(toId);
-                mesh.material.opacity = 0.92;
+                mesh.material.opacity = 0.98;
             }
         });
 
@@ -416,7 +580,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             sprite.material.opacity = isRelevant ? 1.0 : 0.48;
             sprite.material.color.set(isRelevant ? '#FFFFFF' : '#CBD5E1');
             sprite.material.depthTest = !(isSelected || isConnectedHighlight);
-            sprite.renderOrder = isSelected ? 25 : isConnectedHighlight ? 15 : 2;
+            sprite.renderOrder = isSelected ? 25 : isConnectedHighlight ? 18 : 2;
             anchor.material.opacity = isRelevant ? 1.0 : 0.45;
             anchor.material.transparent = !isRelevant;
             const mult = isSelected ? 1.65 : isConnectedHighlight ? 1.2 : 1.0;
@@ -453,69 +617,142 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const targetNodes = [];
 
         if (isCircleTree) {
-            const perRing = 16;
             people.forEach((person, idx) => {
-                const ringIdx = Math.floor(idx / perRing);
-                const start = ringIdx * perRing;
-                const countInRing = Math.min(perRing, people.length - start);
-                const posInRing = idx - start;
-                const angle = (posInRing / Math.max(1, countInRing)) * Math.PI * 2 + ringIdx * 0.24;
-                const radius = 2.45 + ringIdx * 1.15;
-                const yRatio = Math.min(0.84, 0.38 + ringIdx * 0.14 + (idx % 2) * 0.05);
+                const angle = (idx / Math.max(1, people.length)) * Math.PI * 2;
                 targetNodes.push({
                     person,
                     tier: 'circle',
                     angle,
-                    yRatio,
-                    fallbackRadius: radius,
+                    yRatio: 0.46 + (idx % 2) * 0.14,
+                    fallbackRadius: 2.55,
                 });
             });
         } else {
-            // 1. Roots (Gen 0 & Gen 1)
-            const rootPeople = people.filter((p) => p.generation <= 1);
-            rootPeople.forEach((person, idx) => {
-                const angle = (idx / Math.max(1, rootPeople.length)) * Math.PI * 2;
-                targetNodes.push({
-                    person,
-                    tier: person.generation === 0 ? 'elder' : 'root',
-                    angle,
-                    yRatio: person.generation === 0 ? 0.08 : 0.15,
-                    fallbackRadius: 1.25 + (idx >= 8 ? 0.45 : 0),
+            const byId = new Map(people.map((p) => [p.id, p]));
+            const getPartnerId = (p) => {
+                const s = (p.spouseIds || [])[0];
+                const pid = typeof s === 'string' ? s : s?.partnerId;
+                return pid && byId.has(pid) ? pid : null;
+            };
+            const placedIds = new Set();
+
+            // 1. Roots sorted oldest first (Elders/Grandparents lower, Parents/Uncles higher)
+            const rootPeople = people
+                .filter((p) => p.generation <= 1)
+                .sort((a, b) => (a.birthYear || 9999) - (b.birthYear || 9999));
+
+            const elderRoots = rootPeople.filter((p) => p.generation <= 0);
+            const parentRoots = rootPeople.filter((p) => p.generation === 1);
+
+            const placeCoupledGroup = (list, tierFn, yRatioFn, radiusFn, baseAngleOffset = 0, subTagFn = null) => {
+                const units = [];
+                list.forEach((p) => {
+                    if (placedIds.has(p.id)) return;
+                    const pid = getPartnerId(p);
+                    const partner = pid ? list.find((x) => x.id === pid) : null;
+                    if (partner && !placedIds.has(partner.id)) {
+                        placedIds.add(p.id);
+                        placedIds.add(partner.id);
+                        units.push([p, partner]);
+                    } else {
+                        placedIds.add(p.id);
+                        units.push([p]);
+                    }
                 });
+                units.forEach((unit, uIdx) => {
+                    const centerAngle = (uIdx / Math.max(1, units.length)) * Math.PI * 2 + baseAngleOffset;
+                    unit.forEach((member, mIdx) => {
+                        const angle = unit.length === 2 ? centerAngle + (mIdx === 0 ? -0.26 : 0.26) : centerAngle;
+                        const tag = subTagFn ? subTagFn(member) : '';
+                        targetNodes.push({
+                            person: tag ? { ...member, _treeSubTag: tag } : member,
+                            tier: tierFn(member),
+                            angle,
+                            yRatio: yRatioFn(member),
+                            fallbackRadius: radiusFn(member),
+                        });
+                    });
+                });
+            };
+
+            placeCoupledGroup(
+                elderRoots,
+                () => 'elder',
+                (p) => (p.birthYear && p.birthYear < 1942 ? 0.08 : 0.12),
+                () => 1.65,
+                0,
+                (p) => (p.birthYear && p.birthYear < 1942 ? 'Elder' : 'Grandparent')
+            );
+            placeCoupledGroup(
+                parentRoots,
+                () => 'root',
+                () => 0.24,
+                () => 2.05,
+                0.42,
+                (p) => (p.roleLabel || '').split(' ')[0]
+            );
+
+            // 2. Trunk (Gen 2): differentiate Immediate Family vs 1st Cousin vs 2nd Cousin by ring radius & height
+            const me = byId.get(currentUserId);
+            const myParentSet = new Set(me?.parentIds || []);
+            const myGrandparentSet = new Set();
+            myParentSet.forEach((pid) => {
+                (byId.get(pid)?.parentIds || []).forEach((gpid) => myGrandparentSet.add(gpid));
             });
+
+            const classifyGen2 = (p) => {
+                if (p.id === currentUserId) return 'immediate';
+                if (getPartnerId(p) === currentUserId) return 'immediate';
+                const pParents = p.parentIds || [];
+                if (pParents.some((pid) => myParentSet.has(pid))) return 'immediate';
+                const rel = `${p.relationToCurrentUser || ''} ${p.roleLabel || ''}`.toLowerCase();
+                if (rel.includes('2nd') || rel.includes('second')) return 'second-cousin';
+                const pGrandparents = [];
+                pParents.forEach((pid) => {
+                    (byId.get(pid)?.parentIds || []).forEach((gpid) => pGrandparents.push(gpid));
+                });
+                if (pGrandparents.some((gpid) => myGrandparentSet.has(gpid)) || rel.includes('cousin')) {
+                    return 'first-cousin';
+                }
+                return myGrandparentSet.size > 0 ? 'second-cousin' : 'immediate';
+            };
+
+            const trunkPeople = people
+                .filter((p) => p.generation === 2)
+                .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || (a.birthYear || 9999) - (b.birthYear || 9999));
+
+            placeCoupledGroup(
+                trunkPeople,
+                () => 'trunk',
+                (p) => {
+                    const c = classifyGen2(p);
+                    return c === 'first-cousin' ? 0.55 : c === 'second-cousin' ? 0.63 : 0.45;
+                },
+                (p) => {
+                    const c = classifyGen2(p);
+                    return c === 'first-cousin' ? 2.45 : c === 'second-cousin' ? 3.05 : 1.8;
+                },
+                Math.PI / Math.max(2, trunkPeople.length),
+                (p) => {
+                    const c = classifyGen2(p);
+                    if (c === 'first-cousin') return '1st Cousin';
+                    if (c === 'second-cousin') return '2nd Cousin';
+                    return '';
+                }
+            );
         }
 
-        // 2. Trunk (Gen 2, sorted by birthOrder; automatically fans across rings for 15–50+ cousins)
-        const trunkPeople = isCircleTree ? [] : people
-            .filter((p) => p.generation === 2)
-            .sort((a, b) => (a.birthOrder ?? 99) - (b.birthOrder ?? 99) || a.birthYear - b.birthYear);
-        const trunkPhase = Math.PI / Math.max(2, Math.min(16, trunkPeople.length));
         const trunkAngleById = new Map();
-        const trunkPerRing = 14;
+        targetNodes.filter((n) => n.tier === 'trunk').forEach((n) => trunkAngleById.set(n.person.id, n.angle));
 
-        trunkPeople.forEach((person, idx) => {
-            const ringIdx = Math.floor(idx / trunkPerRing);
-            const countInRing = Math.min(trunkPerRing, trunkPeople.length - ringIdx * trunkPerRing);
-            const posInRing = idx - ringIdx * trunkPerRing;
-            const angle = (posInRing / Math.max(1, countInRing)) * Math.PI * 2 + trunkPhase + ringIdx * 0.22;
-            trunkAngleById.set(person.id, angle);
-            targetNodes.push({
-                person,
-                tier: 'trunk',
-                angle,
-                yRatio: 0.42 + (ringIdx * 0.07) + (idx % 2) * 0.04,
-                fallbackRadius: 1.2 + ringIdx * 0.85,
-            });
-        });
-
-        // 3. Flowers (Gen 3+, grouped near their parent's sector if available)
+        // 3. Flowers (Gen 3+, grouped near their parent's sector)
         const flowerPeople = isCircleTree ? [] : people.filter((p) => p.generation >= 3);
         flowerPeople.forEach((person, idx) => {
-            const parentAngle = person.parentIds
+            const parentAngle = (person.parentIds || [])
                 .map((pid) => trunkAngleById.get(pid))
                 .find((a) => a !== undefined);
             const baseAngle = parentAngle !== undefined
-                ? parentAngle + ((idx % 3) - 1) * 0.42 + 0.22
+                ? parentAngle + ((idx % 3) - 1) * 0.36 + 0.16
                 : (idx / Math.max(1, flowerPeople.length)) * Math.PI * 2 + 0.35;
 
             targetNodes.push({
@@ -523,26 +760,61 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                 tier: 'flower',
                 angle: baseAngle,
                 yRatio: 0.72 + (idx % 2) * 0.05,
-                fallbackRadius: 1.75,
+                fallbackRadius: 1.95,
             });
         });
 
         const surfaceRaycaster = new THREE.Raycaster();
         const posById = new Map();
 
-        const banyanBarkMat = new THREE.MeshStandardMaterial({
-            color: '#5A3E32',
+        const banyanBarkMat = barkMatRef.current || new THREE.MeshStandardMaterial({
+            color: '#5C3D28',
             roughness: 0.88,
             metalness: 0.04,
         });
 
-        const addOrganicStem = (start, end, radius, sway = 0.08, stemMat = banyanBarkMat) => {
-            const mid = new THREE.Vector3().lerpVectors(start, end, 0.5);
-            mid.x += sway;
-            mid.z += sway * 0.5;
-            const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-            const geo = new THREE.TubeGeometry(curve, 18, radius, 8, false);
-            const mesh = new THREE.Mesh(geo, stemMat);
+        const addOrganicStem = (start, end, radius, sway = 0.08, isGroundedRoot = false) => {
+            const p1 = new THREE.Vector3().lerpVectors(start, end, 0.34);
+            const p2 = new THREE.Vector3().lerpVectors(start, end, 0.72);
+            if (isGroundedRoot) {
+                // Keep roots hugging the soil instead of flying in the air
+                p1.y = Math.min(start.y, 0.12);
+                p2.y = 0.05;
+                p1.x += sway * 0.5;
+                p2.z += sway * 0.5;
+            } else {
+                p1.y += 0.22;
+                p1.x += sway * 0.65;
+                p2.y += 0.08;
+                p2.z += sway * 0.45;
+            }
+            const curve = new THREE.CatmullRomCurve3([start, p1, p2, end]);
+            const segs = 24;
+            const radSegs = 10;
+            const baseRadius = Math.max(0.055, radius * 1.55);
+            const geo = new THREE.TubeGeometry(curve, segs, baseRadius, radSegs, false);
+
+            // Taper tube from thick trunk base (1.0x) to slender tip (0.38x) to match real tree limbs
+            const posAttr = geo.attributes.position;
+            const ringStride = radSegs + 1;
+            const centerPt = new THREE.Vector3();
+            const vPt = new THREE.Vector3();
+            for (let i = 0; i <= segs; i++) {
+                const t = i / segs;
+                curve.getPointAt(t, centerPt);
+                const taper = 1.0 - t * 0.62;
+                for (let j = 0; j < ringStride; j++) {
+                    const idx = i * ringStride + j;
+                    if (idx < posAttr.count) {
+                        vPt.fromBufferAttribute(posAttr, idx);
+                        vPt.sub(centerPt).multiplyScalar(taper).add(centerPt);
+                        posAttr.setXYZ(idx, vPt.x, vPt.y, vPt.z);
+                    }
+                }
+            }
+            geo.computeVertexNormals();
+
+            const mesh = new THREE.Mesh(geo, banyanBarkMat);
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             group.add(mesh);
@@ -729,130 +1001,95 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         };
 
         if (prebuiltSlotsRef.current.length > 0) {
-            prebuiltSlotsRef.current.forEach((slot, slotIdx) => {
-                slot.obj.visible = slotIdx < targetNodes.length;
+            prebuiltSlotsRef.current.forEach((slot) => {
+                slot.obj.visible = false;
             });
         }
 
         const isOakTree2 = modelPath.includes('clan1-tree-2');
 
-        targetNodes.forEach(({ person, tier, angle, yRatio, fallbackRadius }, idx) => {
+        // Step A: Compute initial positions for all members
+        const plannedNodes = targetNodes.map(({ person, tier, angle, yRatio, fallbackRadius }, idx) => {
             const dirX = Math.sin(angle);
             const dirZ = Math.cos(angle);
             const sway = idx % 2 === 0 ? 0.09 : -0.09;
-
+            let originPos;
             let tipPos;
-            const prebuiltSlots = prebuiltSlotsRef.current;
+            let radius = 0.048;
 
-            if (isOakTree2 && prebuiltSlots.length === 0) {
-                // Connect each hanging sign medallion to the oak tree via a small curved branch
-                const sampleY = tier === 'root' || tier === 'elder'
-                    ? treeHeight * 0.28
-                    : tier === 'trunk'
-                        ? treeHeight * 0.48
-                        : treeHeight * 0.64;
-                let branchOrigin = new THREE.Vector3(dirX * fallbackRadius * 0.68, sampleY, dirZ * fallbackRadius * 0.68);
-                if (treeMeshes.length > 0) {
-                    const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
-                    const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
-                    surfaceRaycaster.set(origin, direction);
-                    const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
-                    if (hits.length > 0) {
-                        branchOrigin = hits[0].point.clone();
-                    }
-                }
-                const hookPos = new THREE.Vector3(
-                    branchOrigin.x + dirX * (0.48 + (idx % 2) * 0.14),
-                    Math.max(1.35, branchOrigin.y - 0.16),
-                    branchOrigin.z + dirZ * (0.48 + (idx % 2) * 0.14)
-                );
-                addOrganicStem(branchOrigin, hookPos, 0.036, sway);
-                tipPos = new THREE.Vector3(hookPos.x, hookPos.y - 0.36, hookPos.z);
-            }
-            else if (prebuiltSlots.length > 0) {
-                // Place directly on the prebuilt hanging signs inside the GLB without creating new branches
-                if (idx < prebuiltSlots.length) {
-                    const slot = prebuiltSlots[idx];
-                    tipPos = slot.center.clone();
-                    slot.obj.traverse((child) => {
-                        if (child.isMesh) {
-                            clickableTargetsRef.current.push(child);
-                            objToPersonRef.current.set(child, person);
-                        }
-                    });
-                }
-                else {
-                    const extraIdx = idx - prebuiltSlots.length;
-                    const extraAngle = extraIdx * 2.399963 + 0.45;
-                    const extraRadius = 1.65 + (extraIdx % 3) * 0.42;
-                    const extraY = treeHeight * (0.46 + (extraIdx % 4) * 0.11);
-                    tipPos = new THREE.Vector3(Math.sin(extraAngle) * extraRadius, extraY, Math.cos(extraAngle) * extraRadius);
-                }
-            }
-            else if (tier === 'root' || tier === 'elder') {
-                // Place EVERY Root user cleanly above ground around the spreading roots!
-                const rootEndY = 0.74;
-                tipPos = new THREE.Vector3(dirX * 1.65, rootEndY, dirZ * 1.65);
-                if (treeMeshes.length > 0) {
-                    const origin = new THREE.Vector3(dirX * 4.5, 0.25, dirZ * 4.5);
-                    const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
-                    surfaceRaycaster.set(origin, direction);
-                    const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
-                    if (hits.length > 0) {
-                        const hit = hits[0].point.clone();
-                        const radialDist = Math.hypot(hit.x, hit.z);
-                        if (radialDist >= 1.38) {
-                            tipPos.set(hit.x, Math.max(0.74, hit.y + 0.52), hit.z);
-                        }
-                    }
-                }
+            if (tier === 'root' || tier === 'elder') {
+                const rootRadius = tier === 'elder' ? 1.92 : 2.25;
+                originPos = new THREE.Vector3(dirX * 0.34, 0.16, dirZ * 0.34);
+                tipPos = new THREE.Vector3(dirX * rootRadius, tier === 'elder' ? 0.58 : 0.78, dirZ * rootRadius);
+                radius = 0.05;
             }
             else if (tier === 'circle') {
-                const circleRadius = fallbackRadius + (idx % 2) * 0.28;
-                const circleY = treeHeight * yRatio;
+                const circleRadius = 2.65 + (idx % 2) * 0.35;
+                const circleY = treeHeight * (0.45 + (idx % 2) * 0.14);
+                originPos = new THREE.Vector3(dirX * 0.32, treeHeight * 0.42, dirZ * 0.32);
                 tipPos = new THREE.Vector3(dirX * circleRadius, circleY, dirZ * circleRadius);
-                const hubOrigin = new THREE.Vector3(dirX * 0.45, treeHeight * Math.max(0.36, yRatio - 0.08), dirZ * 0.45);
-                addOrganicStem(hubOrigin, tipPos, people.length > 20 ? 0.022 : 0.032, sway);
+                radius = 0.044;
             }
             else if (tier === 'trunk') {
-                // Raycast onto upper .glb bough and fan multi-ring aerial stems for dense cousin branches
-                const sampleY = treeHeight * Math.min(0.78, yRatio + 0.14);
-                let branchOrigin = new THREE.Vector3(dirX * fallbackRadius * 0.6, sampleY, dirZ * fallbackRadius * 0.6);
-                if (treeMeshes.length > 0) {
-                    const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
-                    const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
-                    surfaceRaycaster.set(origin, direction);
-                    const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
-                    if (hits.length > 0) {
-                        branchOrigin = hits[0].point.clone();
-                    }
-                }
-                const extraRingOffset = Math.max(0, fallbackRadius - 1.2);
-                const hangDrop = 1.15 - extraRingOffset * 0.25 + (idx % 2) * 0.22;
-                tipPos = new THREE.Vector3(
-                    branchOrigin.x + dirX * (0.38 + extraRingOffset),
-                    Math.max(1.85, branchOrigin.y - hangDrop),
-                    branchOrigin.z + dirZ * (0.38 + extraRingOffset)
-                );
-                addOrganicStem(branchOrigin, tipPos, people.length > 24 ? 0.024 : 0.036, sway);
+                const trunkOriginY = treeHeight * (0.40 + (idx % 2) * 0.06);
+                originPos = new THREE.Vector3(dirX * 0.28, trunkOriginY, dirZ * 0.28);
+                const outRadius = Math.max(2.3, fallbackRadius + 0.35);
+                tipPos = new THREE.Vector3(dirX * outRadius, Math.max(2.15, treeHeight * yRatio), dirZ * outRadius);
+                radius = 0.052;
             }
             else {
-                // Flower/Grandchild: extend cleanly onto the OUTER EDGE of the upper canopy with a real 3D blossom & fruit!
-                const sampleY = treeHeight * (yRatio + 0.04);
-                let canopyEdge = new THREE.Vector3(dirX * fallbackRadius, sampleY, dirZ * fallbackRadius);
-                if (treeMeshes.length > 0) {
-                    const origin = new THREE.Vector3(dirX * 6, sampleY, dirZ * 6);
-                    const direction = new THREE.Vector3(-dirX, 0, -dirZ).normalize();
-                    surfaceRaycaster.set(origin, direction);
-                    const hits = surfaceRaycaster.intersectObjects(treeMeshes, false);
-                    if (hits.length > 0) {
-                        canopyEdge = hits[0].point.clone();
+                originPos = new THREE.Vector3(dirX * 0.45, treeHeight * 0.56, dirZ * 0.45);
+                const outRadius = Math.max(2.38, fallbackRadius + 0.45);
+                tipPos = new THREE.Vector3(dirX * outRadius, treeHeight * (yRatio + 0.02), dirZ * outRadius);
+                radius = 0.036;
+            }
+
+            return { person, tier, dirX, dirZ, sway, originPos, tipPos, radius };
+        });
+
+        // Step B: Automatic 3D alignment & anti-overlap relaxation BEFORE drawing branches & icons
+        for (let pass = 0; pass < 24; pass++) {
+            for (let i = 0; i < plannedNodes.length; i++) {
+                for (let j = i + 1; j < plannedNodes.length; j++) {
+                    const a = plannedNodes[i];
+                    const b = plannedNodes[j];
+                    const pa = a.tipPos;
+                    const pb = b.tipPos;
+                    const dx = pb.x - pa.x;
+                    const dy = pb.y - pa.y;
+                    const dz = pb.z - pa.z;
+                    const dist = Math.hypot(dx, dy, dz);
+                    const minSep = isCircleTree ? 1.85 : 1.62;
+                    if (dist < minSep && dist > 0.001) {
+                        const push = ((minSep - dist) / dist) * 0.36;
+                        pa.x -= dx * push;
+                        pa.z -= dz * push;
+                        pb.x += dx * push;
+                        pb.z += dz * push;
+                        if (a.tier !== 'elder' && a.tier !== 'root') {
+                            pa.y = Math.max(1.2, pa.y - dy * push * 0.45);
+                        }
+                        if (b.tier !== 'elder' && b.tier !== 'root') {
+                            pb.y = Math.max(1.2, pb.y + dy * push * 0.45);
+                        }
                     }
                 }
-                // Push outward onto the clear outer edge so leaves never clip the flower or medallion
-                tipPos = new THREE.Vector3(canopyEdge.x + dirX * 0.34, canopyEdge.y + 0.22, canopyEdge.z + dirZ * 0.34);
-                addOrganicStem(canopyEdge, tipPos, 0.022, sway * 0.5, flowerStemMat);
+            }
+        }
+
+        // Step C: Render branches, anchors, halos & clean circular medallions at exact aligned coordinates
+        plannedNodes.forEach(({ person, tier, dirX, dirZ, sway, originPos, tipPos, radius }, idx) => {
+            if (tier === 'root' || tier === 'elder') {
+                const groundEnd = new THREE.Vector3(tipPos.x, 0.06, tipPos.z);
+                addOrganicStem(originPos, groundEnd, radius, sway * 0.5, true);
+                addOrganicStem(groundEnd, tipPos, 0.032, 0, true);
+            }
+            else if (tier === 'flower') {
+                addOrganicStem(originPos, tipPos, radius, sway * 0.65);
                 createBlossomFruitCluster(tipPos, new THREE.Vector3(dirX, 0, dirZ));
+            }
+            else {
+                addOrganicStem(originPos, tipPos, radius, sway);
             }
 
             posById.set(person.id, { pos: tipPos.clone(), tier });
@@ -863,7 +1100,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                     ? '#8D6E63'
                     : '#1B4D2B';
 
-            const anchorGeo = new THREE.SphereGeometry(0.1, 16, 16);
+            const anchorGeo = new THREE.SphereGeometry(0.09, 16, 16);
             const anchorMat = new THREE.MeshStandardMaterial({
                 color: nodeColor,
                 roughness: 0.25,
@@ -871,6 +1108,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             });
             const anchor = new THREE.Mesh(anchorGeo, anchorMat);
             anchor.position.copy(tipPos);
+            anchor.renderOrder = 4;
             group.add(anchor);
 
             const haloGeo = new THREE.TorusGeometry(tier === 'flower' ? 0.28 : 0.22, 0.025, 12, 32);
@@ -885,28 +1123,30 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             halo.visible = false;
             group.add(halo);
 
+            const exactRelLabel = getExactRelationName(person, people, currentUserId, currentUserId);
             const sprite = isOakTree2
                 ? createHangingSignMedallion(person, person.id === currentUserId, tier)
-                : createCompactMedallionSprite(person, person.id === currentUserId, tier);
+                : createCompactMedallionSprite(person, person.id === currentUserId, tier, exactRelLabel);
             if (isCircleTree) {
-                const circleScale = people.length > 30 ? 0.78 : people.length > 16 ? 0.94 : 1.24;
-                sprite.scale.set(circleScale, circleScale * 1.24, 1);
-                sprite.material.depthTest = false;
-                sprite.renderOrder = 10;
-            } else if (people.length > 24) {
-                sprite.scale.multiplyScalar(0.82);
+                sprite.scale.set(1.24, 1.54, 1);
             }
-            // Attach icon directly at tipPos so there is zero floating gap from branches/roots
-            const baseSpriteY = tipPos.y;
+            sprite.material.depthTest = false;
+            sprite.renderOrder = 16;
+
+            // Raise nameplate cleanly above branch tip & anchor sphere so text is never hidden
+            const baseSpriteY = tipPos.y + 0.62;
             sprite.position.set(tipPos.x, baseSpriteY, tipPos.z);
             group.add(sprite);
 
+            const restPos = new THREE.Vector3(tipPos.x, baseSpriteY, tipPos.z);
             nodeVisualsRef.current.push({
                 person,
                 tier,
                 sprite,
                 halo,
                 anchor,
+                restPos,
+                targetPos: restPos.clone(),
                 baseSpriteY,
                 baseScaleX: sprite.scale.x,
                 baseScaleY: sprite.scale.y,
@@ -917,50 +1157,95 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             objToPersonRef.current.set(sprite, person);
         });
 
-        const addHierarchyLeyline = (fromId, toId, color) => {
+        const addHierarchyLeyline = (fromId, toId, color, isSpouse = false) => {
             const from = posById.get(fromId);
             const to = posById.get(toId);
             if (!from || !to)
                 return;
 
-            const mid = new THREE.Vector3().lerpVectors(from.pos, to.pos, 0.5);
-            const outward = new THREE.Vector3(mid.x, 0, mid.z);
-            if (outward.lengthSq() > 0.001) {
-                outward.normalize().multiplyScalar(0.28);
-                mid.add(outward);
-            }
-            mid.y += 0.14;
+            const startPt = from.pos.clone();
+            const endPt = to.pos.clone();
+            const mid = new THREE.Vector3().lerpVectors(startPt, endPt, 0.5);
+            // Direct, purposeful line with only a gentle vertical lift (no random sideways bend)
+            mid.y += isSpouse ? 0.14 : 0.08;
 
-            const curve = new THREE.CatmullRomCurve3([from.pos, mid, to.pos]);
-            const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.032, 8, false);
+            const curve = new THREE.CatmullRomCurve3([startPt, mid, endPt]);
+            const tubeGeo = new THREE.TubeGeometry(curve, 24, isSpouse ? 0.032 : 0.03, 8, false);
+            const brightColor = isSpouse ? '#FB7185' : color === '#4ADE80' ? '#34D399' : '#FDE047';
             const tubeMat = new THREE.MeshBasicMaterial({
-                color,
+                color: brightColor,
                 transparent: true,
-                opacity: 0.88,
+                opacity: 0.98,
+                depthTest: false,
+                depthWrite: false,
+                toneMapped: false,
             });
             const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+            mesh.renderOrder = 20;
             mesh.visible = false;
             group.add(mesh);
 
-            // Subtle "magic lore" flowing spark orb traveling along the connection
-            const sparkGeo = new THREE.SphereGeometry(0.068, 10, 10);
+            // Directional arrowhead pointing from Parent -> Child
+            let arrowMesh = null;
+            if (!isSpouse) {
+                const arrowGeo = new THREE.ConeGeometry(0.085, 0.24, 12);
+                const arrowMat = new THREE.MeshBasicMaterial({
+                    color: brightColor,
+                    transparent: true,
+                    opacity: 0.98,
+                    depthTest: false,
+                    depthWrite: false,
+                    toneMapped: false,
+                });
+                arrowMesh = new THREE.Mesh(arrowGeo, arrowMat);
+                const posAt = curve.getPointAt(0.72);
+                const tangent = curve.getTangentAt(0.72).normalize();
+                arrowMesh.position.copy(posAt);
+                arrowMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+                arrowMesh.renderOrder = 22;
+                arrowMesh.visible = false;
+                group.add(arrowMesh);
+            }
+
+            // Bright traveling pulse pearl along the directed leyline
+            const sparkGeo = new THREE.SphereGeometry(isSpouse ? 0.06 : 0.072, 10, 10);
             const sparkMat = new THREE.MeshBasicMaterial({
-                color: '#FDE68A',
+                color: '#FFFFFF',
                 transparent: true,
-                opacity: 0.95,
+                opacity: 0.98,
+                depthTest: false,
+                depthWrite: false,
                 toneMapped: false,
             });
-            const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
-            sparkMesh.visible = false;
-            group.add(sparkMesh);
+            const sp = new THREE.Mesh(sparkGeo, sparkMat);
+            sp.renderOrder = 23;
+            sp.visible = false;
+            sp.userData.waveOffset = 0;
+            group.add(sp);
+            const sparkMeshes = [sp];
+
+            let heartSprite = null;
+            let heartRestPos = null;
+            if (isSpouse) {
+                heartSprite = createHeartSprite();
+                curve.getPointAt(0.5, heartSprite.position);
+                heartSprite.position.y += 0.56;
+                heartRestPos = heartSprite.position.clone();
+                heartSprite.visible = true;
+                group.add(heartSprite);
+            }
 
             linkVisualsRef.current.push({
                 fromId,
                 toId,
+                isSpouse,
                 mesh,
-                sparkMesh,
+                arrowMesh,
+                sparkMeshes,
+                heartSprite,
+                heartRestPos,
                 curve,
-                phase: (linkVisualsRef.current.length * 0.23) % 1,
+                phase: (linkVisualsRef.current.length * 0.21) % 1,
             });
         };
 
@@ -973,7 +1258,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                 if (seenSpousePairs.has(pairKey))
                     return;
                 seenSpousePairs.add(pairKey);
-                addHierarchyLeyline(person.id, sp.partnerId, '#EF4444');
+                addHierarchyLeyline(person.id, sp.partnerId, '#EF4444', true);
             });
         });
 
@@ -1094,7 +1379,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.15;
+        renderer.toneMappingExposure = 1.02;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
@@ -1110,11 +1395,11 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         controls.autoRotateSpeed = 0.45;
         controlsRef.current = controls;
 
-        const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#8D6E63', 1.25);
+        const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#8D6E63', 1.02);
         scene.add(hemiLight);
         hemiLightRef.current = hemiLight;
 
-        const keyLight = new THREE.DirectionalLight('#FFF6E5', 1.8);
+        const keyLight = new THREE.DirectionalLight('#FFF6E5', 1.45);
         keyLight.position.set(7, 15, 10);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.width = 1024;
@@ -1207,7 +1492,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             const size = new THREE.Vector3();
             box.getSize(size);
             const maxDim = Math.max(size.x, size.y, size.z) || 1;
-            const scale = 8.4 / maxDim;
+            const scale = (8.4 / maxDim) * 0.94;
             model.scale.setScalar(scale);
 
             const scaledBox = new THREE.Box3().setFromObject(model);
@@ -1229,6 +1514,14 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
                     mats.forEach((mat) => {
                         if (mat && mat instanceof THREE.MeshStandardMaterial) {
+                            const isLeafMesh = Boolean(mat.transparent || mat.alphaMap || (mesh.name && /leaf|foliage|canopy/i.test(mesh.name)));
+                            if (isLeafMesh) {
+                                mat.alphaTest = Math.max(mat.alphaTest || 0, 0.48);
+                                mat.roughness = 0.72;
+                            } else if (!barkMatRef.current && (!mesh.name || !/medallion|sign|frame/i.test(mesh.name))) {
+                                // Capture original GLB tree bark material so new branches match 100%
+                                barkMatRef.current = mat;
+                            }
                             mat.onBeforeCompile = (shader) => {
                                 shader.uniforms.uLeafTint = leafUniformsRef.current.uLeafTint;
                                 shader.uniforms.uLeafMix = leafUniformsRef.current.uLeafMix;
@@ -1423,10 +1716,17 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             animId = requestAnimationFrame(animate);
             const t = clock.getElapsedTime();
 
-            // Living motion: gentle float on medallions + halo pulse
+            // Living motion: duo clubbing animation on partner selection + gentle float + halo pulse
             nodeVisualsRef.current.forEach((item) => {
-                const { halo, sprite, baseSpriteY, phase } = item;
-                sprite.position.y = baseSpriteY + Math.sin(t * 1.4 + phase) * 0.035;
+                const { halo, sprite, targetPos, baseSpriteY, phase } = item;
+                const floatOffset = Math.sin(t * 1.4 + phase) * 0.035;
+                if (targetPos) {
+                    sprite.position.x += (targetPos.x - sprite.position.x) * 0.14;
+                    sprite.position.z += (targetPos.z - sprite.position.z) * 0.14;
+                    sprite.position.y += (targetPos.y + floatOffset - sprite.position.y) * 0.14;
+                } else {
+                    sprite.position.y = baseSpriteY + floatOffset;
+                }
                 if (item.targetScaleX && item.targetScaleY) {
                     sprite.scale.x += (item.targetScaleX - sprite.scale.x) * 0.16;
                     sprite.scale.y += (item.targetScaleY - sprite.scale.y) * 0.16;
@@ -1437,14 +1737,20 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                 }
             });
 
-            // Subtle magic-lore flow along connected leylines
-            linkVisualsRef.current.forEach(({ mesh, sparkMesh, curve, phase = 0 }) => {
-                if (mesh.visible && sparkMesh && curve) {
-                    const u = (t * 0.38 + phase) % 1;
-                    curve.getPointAt(u, sparkMesh.position);
-                    const pulse = 0.85 + Math.sin(t * 4.5 + phase * 6.28) * 0.25;
-                    sparkMesh.scale.setScalar(pulse);
-                    mesh.material.opacity = 0.62 + 0.28 * Math.sin(t * 2.8 + phase * 6.28);
+            // Multi-pearl flowing connection waves along active leylines
+            linkVisualsRef.current.forEach(({ mesh, sparkMeshes = [], heartSprite, curve, phase = 0 }) => {
+                if (mesh.visible && curve) {
+                    sparkMeshes.forEach((sp) => {
+                        const u = (t * 0.44 + phase + (sp.userData.waveOffset || 0)) % 1;
+                        curve.getPointAt(u, sp.position);
+                        const pulse = 0.75 + Math.sin(t * 5.2 + u * 6.28) * 0.35;
+                        sp.scale.setScalar(pulse);
+                    });
+                    mesh.material.opacity = 0.68 + 0.28 * Math.sin(t * 3.2 + phase * 6.28);
+                }
+                if (heartSprite && heartSprite.visible) {
+                    const hs = 0.54 + Math.sin(t * 3.6 + phase * 6.28) * 0.05;
+                    heartSprite.scale.set(hs, hs, 1);
                 }
             });
 
@@ -1519,9 +1825,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const halfV = Math.tan(fovRad * 0.5);
         const halfH = halfV * aspect;
 
-        let maxR = isCircleTree
-            ? Math.max(3.2, 2.5 + Math.floor(Math.max(0, nodes.length - 1) / 16) * 1.2)
-            : Math.max(2.5, 2.5 + Math.floor(Math.max(0, nodes.length - 1) / 18) * 0.95);
+        let maxR = isCircleTree ? 3.2 : 2.5;
         let minY = 0.5;
         let maxY = treeHeightRef.current || 6.5;
         if (nodes.length > 0) {
@@ -1536,7 +1840,7 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         const spanY = Math.max(3.8, maxY - minY);
         const distV = (spanY * 0.58) / halfV;
         const distH = (maxR * 1.15) / halfH;
-        const fitDist = Math.min(26, Math.max(10.5, distV, distH));
+        const fitDist = Math.min(21, Math.max(10.5, distV, distH));
         cam.position.set(0, midY + 1.1, fitDist);
         controlsRef.current.target.set(0, midY, 0);
         controlsRef.current.update();
@@ -1562,11 +1866,14 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
         ? people.find((p) => p.id === selectedPersonId) ?? null
         : null;
     const activeFocusPerson = selectedPerson ?? hoveredPerson;
+    const activeFocusRelation = activeFocusPerson
+        ? getExactRelationName(activeFocusPerson, people, currentUserId, currentUserId)
+        : '';
     const activeTheme = TREE_THEMES[themeKey];
 
-    return (<div className={fullPage ? 'flex-1 flex flex-col gap-2 h-full' : 'space-y-2.5'}>
-      <div className={`relative rounded-3xl border border-[#DFD8C8] overflow-hidden shadow-inner transition-colors ${fullPage ? 'flex-1 flex flex-col' : ''}`} style={{ backgroundColor: activeTheme.bg }}>
-        <div ref={mountRef} className={`w-full touch-none ${fullPage ? 'flex-1 min-h-[70dvh]' : 'h-[460px] sm:h-[520px]'}`}/>
+    return (<div className={fullPage ? 'flex-1 min-h-0 flex flex-col gap-2 h-full' : 'space-y-2'}>
+      <div className={`relative rounded-3xl border border-[#DFD8C8] overflow-hidden shadow-inner transition-colors ${fullPage ? 'flex-1 min-h-0 flex flex-col' : ''}`} style={{ backgroundColor: activeTheme.bg }}>
+        <div ref={mountRef} className={`w-full touch-none ${fullPage ? 'flex-1 min-h-0' : 'h-[430px] sm:h-[500px]'}`}/>
 
         {!isLoaded && (<div className="absolute inset-0 bg-[#F5F2EA]/90 backdrop-blur-xs flex flex-col items-center justify-center gap-3 px-6 pointer-events-none">
             <div className="w-12 h-12 rounded-2xl bg-[#E6EFE6] border border-[#CFE0D0] flex items-center justify-center shadow-xs">
@@ -1586,46 +1893,32 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
             </div>
           </div>)}
 
-        {isLoaded && lastLoadSec && (<div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B4D2B] shadow-2xs pointer-events-none">
-            3D Tree ready in {lastLoadSec}s
-          </div>)}
-
-        {/* Top Generation Focus Filter + Orbit Controls */}
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5">
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/95 border border-[#E5E0D5] shadow-xs">
+        {/* Big Full-Width Generation Filter Bar */}
+        <div className="absolute top-3 left-3 right-3">
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E5E0D5] shadow-sm">
             {[
             ['all', 'All'],
             ['root', 'Roots'],
-            ['trunk', 'Trunk'],
-            ['flower', 'Flowers'],
-        ].map(([key, label]) => (<button key={key} onClick={() => setTierFilter(key)} className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${tierFilter === key
-                ? 'bg-[#1B4D2B] text-white'
+            ['trunk', 'Branches'],
+            ['flower', 'Kids'],
+        ].map(([key, label]) => (<button key={key} onClick={() => setTierFilter(key)} className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${tierFilter === key
+                ? 'bg-[#1B4D2B] text-white shadow-xs'
                 : 'text-[#5C6B5E] hover:text-[#1B2A1E]'}`}>
                 {label}
               </button>))}
           </div>
-
-          <div className="flex items-center gap-1">
-            <button onClick={() => setAutoRotate((v) => !v)} className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs">
-              {autoRotate ? <Pause className="w-3 h-3"/> : <Play className="w-3 h-3"/>}
-              <span>{autoRotate ? 'Pause' : 'Orbit'}</span>
-            </button>
-            <button onClick={handleResetCamera} className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 border border-[#E5E0D5] text-[10px] font-semibold text-[#1B2A1E] hover:bg-white cursor-pointer shadow-xs" title="Auto-Fit 3D camera">
-              <Maximize2 className="w-3 h-3"/>
-              <span>Auto Fit</span>
-            </button>
-          </div>
         </div>
+      </div>
 
-        {/* Bottom Selected / Hover Focus Card */}
-        {activeFocusPerson ? (<div className="absolute bottom-3 left-3 right-3 mx-auto max-w-xs px-3 py-2 rounded-2xl bg-white/95 backdrop-blur-xs border border-[#1B4D2B]/30 shadow-lg flex items-center justify-between gap-2">
+      {/* Dedicated Non-Overlapping Footer Dock (never hides tree on mobile) */}
+      {activeFocusPerson ? (<div className="shrink-0 px-3 py-2 rounded-2xl bg-white border border-[#DFD8C8] shadow-xs flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2">
             <div className="min-w-0">
               <div className="text-xs font-bold text-[#1B2A1E] truncate">
                 {activeFocusPerson.name}
-              </div>
-              <div className="text-[10px] text-[#6D4C41] font-medium truncate">
-                {activeFocusPerson.roleLabel} • {activeFocusPerson.birthYear} •{' '}
-                {activeFocusPerson.city}
+                <span className="ml-1.5 text-[10px] font-semibold text-[#1B4D2B] bg-[#E6EFE6] px-1.5 py-0.5 rounded-full">
+                  {activeFocusRelation}
+                </span>
               </div>
               {selectedPerson && (<div className="flex items-center gap-2 text-[9px] text-[#5C6B5E] mt-0.5">
                   <span className="inline-flex items-center gap-1">
@@ -1639,39 +1932,22 @@ export const FamilyTree3D = ({ people, currentUserId, fullPage = false, active =
                   </span>
                 </div>)}
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <button onClick={() => onSelectPerson(activeFocusPerson)} className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20]">
-                <User className="w-3 h-3"/>
-                <span>Edit / Profile</span>
-              </button>
-              {selectedPerson && (<button onClick={() => {
-                    setSelectedPersonId(null);
-                    setHoveredPerson(null);
-                }} aria-label="Clear selection" className="p-1 rounded-full bg-[#EFEBE2] text-[#4A584C] hover:bg-[#E2DDD1] cursor-pointer">
-                  <X className="w-3 h-3"/>
-                </button>)}
-            </div>
-          </div>) : (<div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/90 border border-[#E5E0D5] text-[10px] font-medium text-[#5C6B5E] pointer-events-none whitespace-nowrap shadow-2xs">
-            Tap any user to reveal their leylines • Drag to orbit
-          </div>)}
-      </div>
-
-      {/* Bottom Seasonal Tree Leaves Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#E5E0D5] shadow-2xs">
-        <span className="text-[11px] font-bold text-[#5C6B5E]">Season Leaves</span>
-        <div className="flex flex-wrap items-center gap-1">
-          {Object.keys(TREE_THEMES).map((key) => {
-            const theme = TREE_THEMES[key];
-            const active = themeKey === key;
-            return (<button key={key} onClick={() => setThemeKey(key)} className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer border ${active
-                    ? 'bg-[#1B4D2B] text-white border-[#1B4D2B]'
-                    : 'bg-[#FAF8F2] text-[#4A584C] border-[#E5E0D5] hover:border-[#1B4D2B]/40'}`}>
-                <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: theme.swatch }}/>
-                <span>{theme.label}</span>
-              </button>);
-        })}
-        </div>
-      </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button onClick={() => onSelectPerson(activeFocusPerson)} className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1B4D2B] text-white cursor-pointer hover:bg-[#143B20]">
+              <User className="w-3 h-3"/>
+              <span>Profile</span>
+            </button>
+            {selectedPerson && (<button onClick={() => {
+                  setSelectedPersonId(null);
+                  setHoveredPerson(null);
+              }} aria-label="Clear selection" className="p-1.5 rounded-full bg-[#EFEBE2] text-[#4A584C] hover:bg-[#E2DDD1] cursor-pointer">
+                <X className="w-3.5 h-3.5"/>
+              </button>)}
+          </div>
+        </div>) : (<div className="shrink-0 text-center py-1 text-[11px] font-medium text-[#5C6B5E]">
+          Tap any user to reveal their leylines • Drag to orbit
+        </div>)}
     </div>);
 };
 

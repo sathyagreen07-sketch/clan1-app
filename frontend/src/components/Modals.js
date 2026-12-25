@@ -469,16 +469,25 @@ export const PersonProfileModal = ({ person, people, events, currentUserId, read
 };
 
 const RELATION_PRESETS = [
+    { label: 'Great-Grandfather', generation: '0', gender: 'M' },
+    { label: 'Great-Grandmother', generation: '0', gender: 'F' },
     { label: 'Grandfather', generation: '0', gender: 'M' },
     { label: 'Grandmother', generation: '0', gender: 'F' },
     { label: 'Father', generation: '1', gender: 'M' },
     { label: 'Mother', generation: '1', gender: 'F' },
+    { label: 'Uncle', generation: '1', gender: 'M' },
+    { label: 'Aunt', generation: '1', gender: 'F' },
     { label: 'Spouse / Partner', generation: '2', gender: 'F' },
     { label: 'Brother', generation: '2', gender: 'M' },
     { label: 'Sister', generation: '2', gender: 'F' },
+    { label: '1st Cousin', generation: '2', gender: 'M' },
+    { label: '2nd Cousin', generation: '2', gender: 'M' },
     { label: 'Son', generation: '3', gender: 'M' },
     { label: 'Daughter', generation: '3', gender: 'F' },
-    { label: 'Cousin', generation: '2', gender: 'M' },
+    { label: 'Nephew', generation: '3', gender: 'M' },
+    { label: 'Niece', generation: '3', gender: 'F' },
+    { label: 'Grandson', generation: '4', gender: 'M' },
+    { label: 'Granddaughter', generation: '4', gender: 'F' },
 ];
 
 export const AddMemberModal = ({ isOpen, people, connectedPeople = [], onClose, onAddConnectedToTree, onAddPlaceholderToTree, }) => {

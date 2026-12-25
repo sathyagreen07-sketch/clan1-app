@@ -5,9 +5,9 @@ import { supabase } from '../lib/supabaseClient';
 
 const ApkUpdater = registerPlugin('ApkUpdater');
 
-export const APP_VERSION_CODE = 21;
-export const APP_VERSION_NAME = '2.15';
-export const APP_BUILD_STAMP = '2026-12-25T19:30:00+05:30';
+export const APP_VERSION_CODE = 22;
+export const APP_VERSION_NAME = '2.16';
+export const APP_BUILD_STAMP = '2026-12-25T23:25:00+05:30';
 
 export const UPDATE_SERVER_STORAGE_KEY = 'clan1_update_server_url';
 export const DEFAULT_UPDATE_SERVER_URL = 'https://go-backend-three.vercel.app';

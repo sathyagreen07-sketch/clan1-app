@@ -23,6 +23,64 @@ export function neighborhood(graph,id) {
   for(const pid of n.parents) for(const sib of graph.get(pid).children) if(!out.has(sib))out.set(sib,'Sibling')
   return [...out].map(([key,kind])=>({...graph.get(key).person,kind}))
 }
+
+const GENERIC_RELATIONS = new Set(['', 'parent', 'child', 'family', 'relative', 'member', 'elder', 'sibling', 'partner', 'self', 'your tree']);
+
+export function getExactRelationName(person, graphOrPeople, currentUserId, focusId) {
+  if (!person) return 'Family';
+  const refId = focusId || currentUserId;
+  if (person.id === currentUserId) return 'You';
+  if (person.id === refId) return 'In focus';
+
+  const firstName = (person.name || '').trim().split(/\s+/)[0].toLowerCase();
+  const fullName = (person.name || '').trim().toLowerCase();
+  const pickSpecific = (val) => {
+    const clean = (val || '').split('(')[0].trim();
+    const low = clean.toLowerCase();
+    if (!clean || GENERIC_RELATIONS.has(low) || low === firstName || low === fullName) return '';
+    return clean;
+  };
+
+  if (refId === currentUserId) {
+    const explicit = pickSpecific(person._treeSubTag) || pickSpecific(person.relationToCurrentUser) || pickSpecific(person.roleLabel);
+    if (explicit) return explicit;
+  }
+
+  const graph = graphOrPeople instanceof Map ? graphOrPeople : graphFor(graphOrPeople || []);
+  const ref = graph.get(refId);
+  const g = person.gender === 'F' ? 'F' : person.gender === 'M' ? 'M' : '';
+  if (ref) {
+    if (ref.parents.has(person.id)) return g === 'M' ? 'Father' : g === 'F' ? 'Mother' : 'Parent';
+    if (ref.partners.has(person.id)) return g === 'M' ? 'Husband' : g === 'F' ? 'Wife' : 'Spouse';
+    if (ref.children.has(person.id)) return g === 'M' ? 'Son' : g === 'F' ? 'Daughter' : 'Child';
+    if (ref.siblings.has(person.id) || [...ref.parents].some((pid) => graph.get(pid)?.children.has(person.id))) {
+      return g === 'M' ? 'Brother' : g === 'F' ? 'Sister' : 'Sibling';
+    }
+    for (const pid of ref.parents) {
+      const pNode = graph.get(pid);
+      if (!pNode) continue;
+      if (pNode.parents.has(person.id)) return g === 'M' ? 'Grandfather' : g === 'F' ? 'Grandmother' : 'Grandparent';
+      if (pNode.siblings.has(person.id) || [...pNode.parents].some((gpid) => graph.get(gpid)?.children.has(person.id))) {
+        return g === 'M' ? 'Uncle' : g === 'F' ? 'Aunt' : 'Aunt / Uncle';
+      }
+      for (const gpid of pNode.parents) {
+        const gpNode = graph.get(gpid);
+        if (!gpNode) continue;
+        if (gpNode.parents.has(person.id)) return g === 'M' ? 'Great-Grandfather' : g === 'F' ? 'Great-Grandmother' : 'Great-Grandparent';
+        for (const uaId of gpNode.children) {
+          if (uaId !== pid && graph.get(uaId)?.children.has(person.id)) return '1st Cousin';
+        }
+      }
+    }
+    for (const cid of ref.children) {
+      if (graph.get(cid)?.children.has(person.id)) return g === 'M' ? 'Grandson' : g === 'F' ? 'Granddaughter' : 'Grandchild';
+    }
+    for (const sid of ref.siblings) {
+      if (graph.get(sid)?.children.has(person.id)) return g === 'M' ? 'Nephew' : g === 'F' ? 'Niece' : 'Nephew / Niece';
+    }
+  }
+  return pickSpecific(person.relationToCurrentUser) || pickSpecific(person.roleLabel) || 'Family';
+}
 export function generationMap(graph,id) {
   const levels=new Map([[id,2]])
   const queue=[id]
