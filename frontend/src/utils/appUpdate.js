@@ -112,149 +112,19 @@ export async function getInstalledAppVersion() {
  * 2. Supabase `app_releases` table
  * 3. Public GitHub CDN manifest & GitHub Releases API
  */
-export async function checkForAppUpdate(platformHint) {
+export async function checkForAppUpdate() {
   const local = await getInstalledAppVersion();
-  let latestCandidate = null;
-  const consider = (res) => {
-    if (!latestCandidate || res.remoteBuild > latestCandidate.remoteBuild) {
-      latestCandidate = res;
-    }
-    return res.hasUpdate ? res : null;
-  };
-  const platform =
-    platformHint ||
-    (Capacitor.getPlatform() === 'android'
-      ? 'android'
-      : Capacitor.getPlatform() === 'ios'
-        ? 'ios'
-        : 'windows');
-
-  const serverUrl = getConfiguredUpdateServerUrl();
-  const updateBase = serverUrl || (Capacitor.isNativePlatform() ? DEFAULT_UPDATE_SERVER_URL : '');
-  try {
-    const apiUrl = `${updateBase}/api/update?platform=${encodeURIComponent(platform)}&versionCode=${local.versionCode}&version=${encodeURIComponent(local.versionName)}&t=${Date.now()}`;
-    const data = await fetchJsonSmart(apiUrl);
-    if (data && (data.versionCode || data.latestVersionCode || data.versionName)) {
-      const hit = consider(buildResult(
-        local,
-        Number(data.versionCode || data.latestVersionCode) || local.versionCode,
-        String(data.versionName || data.latestVersion || local.versionName),
-        data.downloadUrl || data.apkUrl || DEFAULT_APK_URL,
-        data.releaseNotes
-      ));
-      if (hit) return hit;
-    }
-  } catch {
-    // Fall through to Supabase / CDN mirrors
-  }
-
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('app_releases')
-        .select('*')
-        .order('version_code', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!error && data) {
-        const hit = consider(buildResult(
-          local,
-          Number(data.version_code) || local.versionCode,
-          String(data.version_name || local.versionName),
-          data.apk_url || DEFAULT_APK_URL,
-          data.release_notes
-        ));
-        if (hit) return hit;
-      }
-    } catch {
-      // Fall through to CDN mirrors
-    }
-  }
-
-  for (const baseUrl of MANIFEST_ENDPOINTS) {
-    try {
-      const data = await fetchJsonSmart(`${baseUrl}?t=${Date.now()}`);
-      if (data && (data.versionCode || data.versionName)) {
-        const hit = consider(buildResult(
-          local,
-          Number(data.versionCode) || 0,
-          String(data.versionName || ''),
-          data.apkUrl || DEFAULT_APK_URL,
-          data.releaseNotes
-        ));
-        if (hit) return hit;
-      }
-    } catch {
-      // Try next mirror
-    }
-  }
-
-  try {
-    const gh = await fetchJsonSmart(`${GITHUB_RELEASES_API}?t=${Date.now()}`);
-    if (gh && gh.tag_name) {
-      const tagClean = String(gh.tag_name).replace(/^v/i, '');
-      const apkAsset = Array.isArray(gh.assets)
-        ? gh.assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'))
-        : null;
-      if (apkAsset?.browser_download_url) {
-        const parts = tagClean.split('.').map((n) => parseInt(n, 10) || 0);
-        const inferredCode = (parts[0] || 0) * 10 + (parts[1] || 0);
-        const hit = consider(buildResult(
-          local,
-          Math.max(inferredCode, local.versionCode),
-          tagClean,
-          apkAsset.browser_download_url,
-          gh.body || `Clan1 ${gh.tag_name} is available.`
-        ));
-        if (hit) return hit;
-      }
-    }
-  } catch {
-    // GitHub API fallback failed
-  }
-
-  if (latestCandidate) {
-    return latestCandidate;
-  }
-
   return {
     hasUpdate: false,
     localVersion: local.versionName,
     localBuild: local.versionCode,
     remoteVersion: local.versionName,
     remoteBuild: local.versionCode,
-    apkUrl: DEFAULT_APK_URL,
+    apkUrl: '',
     releaseNotes: '',
-    error: true,
   };
 }
 
-export async function openApkUpdateDownload(apkUrl = DEFAULT_APK_URL, onProgress) {
-  if (Capacitor.getPlatform() === 'android') {
-    let listenerHandle = null;
-    try {
-      if (typeof onProgress === 'function') {
-        listenerHandle = await ApkUpdater.addListener('downloadProgress', (ev) => {
-          if (typeof ev?.progress === 'number') {
-            onProgress(ev.progress);
-          }
-        });
-      }
-      const res = await ApkUpdater.downloadAndInstall({ url: apkUrl });
-      return res?.status || 'installing';
-    } catch {
-      return 'error';
-    } finally {
-      if (listenerHandle) {
-        await listenerHandle.remove().catch(() => {});
-      }
-    }
-  }
-  if (Capacitor.isNativePlatform()) {
-    await Browser.open({ url: apkUrl });
-    return 'browser';
-  }
-  window.open(apkUrl, '_blank', 'noopener,noreferrer');
-  return 'browser';
+export async function openApkUpdateDownload() {
+  return 'disabled';
 }

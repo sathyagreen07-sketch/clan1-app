@@ -346,56 +346,14 @@ export const SettingsView = ({
         </div>
       </section>
 
-      {/* App Version & Updates (Vercel Backend Server) */}
-      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-[#1B2A1E]">
-              Clan1 App {appVersion || 'v2.15'}
-            </div>
-            <div className="text-[10px] text-[#5C6B5E] mt-0.5">
-              {updateStatusMsg || 'Connected to in-app update service'}
-            </div>
+      {/* App Version */}
+      <section className="p-4 rounded-2xl bg-white border border-[#E5E0D5] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#1B2A1E]">
+            Clan1 App {appVersion || 'v2.16'}
           </div>
-          {onCheckUpdate && (
-            <button
-              type="button"
-              disabled={updateChecking}
-              onClick={onCheckUpdate}
-              className="px-3 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] hover:border-[#1B4D2B] text-[#1B2A1E] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60 transition"
-            >
-              <RefreshCw className={`w-3 h-3 text-[#1B4D2B] ${updateChecking ? 'animate-spin' : ''}`} />
-              <span>{updateChecking ? 'Checking...' : 'Check Updates'}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="pt-2 border-t border-[#F2EFE7] space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B5E] flex items-center gap-1">
-            <Globe className="w-3 h-3 text-[#1B4D2B]" />
-            <span>Vercel Update Backend URL</span>
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="url"
-              value={updateServerUrl}
-              onChange={(e) => {
-                setUpdateServerUrl(e.target.value);
-                setServerSaved(false);
-              }}
-              placeholder="https://your-backend.vercel.app"
-              className="flex-1 text-xs px-3 py-2 rounded-xl bg-[#FAF8F2] border border-[#E5E0D5] focus:outline-none focus:border-[#1B4D2B]"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setConfiguredUpdateServerUrl(updateServerUrl);
-                setServerSaved(true);
-              }}
-              className="px-3 py-2 rounded-xl bg-[#1B4D2B] text-white text-xs font-bold cursor-pointer shrink-0"
-            >
-              {serverSaved ? 'Saved' : 'Save'}
-            </button>
+          <div className="text-[10px] text-[#5C6B5E] mt-0.5">
+            One World. One Family.
           </div>
         </div>
       </section>
