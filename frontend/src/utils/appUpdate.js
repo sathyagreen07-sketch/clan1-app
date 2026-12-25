@@ -21,7 +21,8 @@ export function getConfiguredUpdateServerUrl() {
   }
   const envUrl = import.meta.env.VITE_UPDATE_SERVER_URL?.trim();
   if (envUrl && envUrl.startsWith('http')) return envUrl.replace(/\/$/, '');
-  return DEFAULT_UPDATE_SERVER_URL;
+  // On web, prefer same-origin `/api/update` (routed to `backend` by Vercel Services)
+  return Capacitor.isNativePlatform() ? DEFAULT_UPDATE_SERVER_URL : '';
 }
 
 export function setConfiguredUpdateServerUrl(url) {
@@ -125,23 +126,22 @@ export async function checkForAppUpdate(platformHint) {
         : 'windows');
 
   const serverUrl = getConfiguredUpdateServerUrl();
-  if (serverUrl) {
-    try {
-      const apiUrl = `${serverUrl}/api/update?platform=${encodeURIComponent(platform)}&versionCode=${local.versionCode}&version=${encodeURIComponent(local.versionName)}&t=${Date.now()}`;
-      const data = await fetchJsonSmart(apiUrl);
-      if (data && (data.versionCode || data.latestVersionCode || data.versionName)) {
-        return buildResult(
-          local,
-          Number(data.versionCode || data.latestVersionCode) || local.versionCode,
-          String(data.versionName || data.latestVersion || local.versionName),
-          data.downloadUrl || data.apkUrl || DEFAULT_APK_URL,
-          data.releaseNotes,
-          String(data.updatedAt || '')
-        );
-      }
-    } catch {
-      // Fall through to Supabase / CDN mirrors
+  const updateBase = serverUrl || (Capacitor.isNativePlatform() ? DEFAULT_UPDATE_SERVER_URL : '');
+  try {
+    const apiUrl = `${updateBase}/api/update?platform=${encodeURIComponent(platform)}&versionCode=${local.versionCode}&version=${encodeURIComponent(local.versionName)}&t=${Date.now()}`;
+    const data = await fetchJsonSmart(apiUrl);
+    if (data && (data.versionCode || data.latestVersionCode || data.versionName)) {
+      return buildResult(
+        local,
+        Number(data.versionCode || data.latestVersionCode) || local.versionCode,
+        String(data.versionName || data.latestVersion || local.versionName),
+        data.downloadUrl || data.apkUrl || DEFAULT_APK_URL,
+        data.releaseNotes,
+        String(data.updatedAt || '')
+      );
     }
+  } catch {
+    // Fall through to Supabase / CDN mirrors
   }
 
   if (supabase) {
