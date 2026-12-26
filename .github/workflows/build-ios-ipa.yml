@@ -7,10 +7,15 @@ on:
       - main
       - master
 
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ipa:
     name: Build Clan1 iOS (.ipa)
-    runs-on: macos-latest
+    runs-on: macos-14
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository

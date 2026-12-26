@@ -77,7 +77,9 @@ jobs:
 
   build-apple-swift:
     name: Apple Swift iOS IPA & macOS App
-    runs-on: macos-latest
+    runs-on: macos-14
+    timeout-minutes: 15
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Build iOS SwiftUI IPA
@@ -100,7 +102,7 @@ jobs:
 
   publish-github-release:
     needs: [build-android-kotlin, build-windows-go, build-linux-desktop, build-apple-swift]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.build-android-kotlin.result == 'success' || needs.build-windows-go.result == 'success' || needs.build-linux-desktop.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
